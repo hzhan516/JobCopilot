@@ -65,6 +65,13 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- 先于 Spring Boot BOM 声明，使 hibernate-core 与 hibernate-vector 版本一致 -->
+            <dependency>
+                <groupId>org.hibernate.orm</groupId>
+                <artifactId>hibernate-core</artifactId>
+                <version>${hibernate.version}</version>
+            </dependency>
+
             <!-- Spring Boot BOM -->
             <dependency>
                 <groupId>org.springframework.boot</groupId>
