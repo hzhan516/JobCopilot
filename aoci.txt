@@ -1,0 +1,8 @@
+#AOCI-ROOT-MANIFEST: 1
+#Format-Version: cognition-volumes/v1
+#Locale: en-US
+#Project: JobCopilot is an AI career assistant (React SPA, Spring Boot hexagonal backend, FastAPI/LiteLLM AI service/worker) for resume parsing and versioning, pgvector+LightGBM job matching, and async AI chat.
+#Global-Invariants: 1) Domain module forbids Spring/JPA; layers follow trigger->api->app->domain with infrastructure adapters. 2) No MQ sends or external HTTP/Redis inside business DB transactions: AI commands use the transactional Outbox with confirmed retries; consumers deduplicate by requestId. 3) AI reply/compaction results apply only to a matching PENDING requestId. 4) Schema changes must stay synced across Flyway, dev init.sql (vector(1536) single-line; HNSW <=2000 dims), Compose db-migrate, and AiChatSchemaHealthIndicator. 5) Refresh tokens use HttpOnly cookies; sensitive config values are masked.
+#Volume: id=meta kind=meta path=aoci.meta.txt format=meta-v1 depends=- state=enabled
+#Volume: id=code kind=code path=aoci.code.txt format=object-fras-v2 depends=meta state=enabled
+#Volume: id=database kind=database path=aoci.database.txt format=table-fras-v2 depends=meta state=enabled
