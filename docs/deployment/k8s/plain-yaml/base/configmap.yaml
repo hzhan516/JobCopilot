@@ -18,6 +18,9 @@ data:
   SPRING_DATASOURCE_URL: "jdbc:postgresql://jobcopilot-postgres:5432/resume_assistant"
   SPRING_RABBITMQ_HOST: "jobcopilot-rabbitmq"
   SPRING_RABBITMQ_PORT: "5672"
+  # The AI service and worker read their own names and default to localhost.
+  RABBITMQ_HOST: "jobcopilot-rabbitmq"
+  RABBITMQ_PORT: "5672"
   REDIS_HOST: "jobcopilot-redis"
   REDIS_PORT: "6379"
   AI_SERVICE_BASE_URL: "http://jobcopilot-ai-service:8000"
