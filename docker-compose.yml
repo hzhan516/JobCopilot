@@ -152,6 +152,7 @@ services:
         psql -v ON_ERROR_STOP=1 -f /migrations/V12__dynamic_config.sql
         psql -v ON_ERROR_STOP=1 -f /migrations/V25__chat_context_compaction.sql
         psql -v ON_ERROR_STOP=1 -f /migrations/V26__ai_chat_request_state_and_outbox_retry.sql
+        psql -v ON_ERROR_STOP=1 -f /migrations/V27__operational_error_events.sql
     networks:
       - db-network
     depends_on:

@@ -82,6 +82,7 @@ def main() -> int:
             "/migrations/V12__dynamic_config.sql",
             "/migrations/V25__chat_context_compaction.sql",
             "/migrations/V26__ai_chat_request_state_and_outbox_retry.sql",
+            "/migrations/V27__operational_error_events.sql",
             "condition: service_completed_successfully",
         }
         require_all(compose, compose_markers, "Compose dev upgrade gate", failures)
@@ -95,10 +96,12 @@ def main() -> int:
                 "idx_conversations_ai_reply_pending",
                 "idx_outbox_due",
                 "idx_outbox_stale_processing",
+                "operational_error_events",
+                "idx_operational_error_occurred",
                 "admin_audit_log",
             }
         )
-        for table in ("admin_audit_log",):
+        for table in ("admin_audit_log", "operational_error_events"):
             if f"CREATE TABLE IF NOT EXISTS {table}" not in init_sql:
                 failures.append(f"dev init.sql does not include {table}")
 

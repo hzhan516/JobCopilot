@@ -1,5 +1,7 @@
 package io.jobcopilot.resumeassistant.application.job.service;
 
+import io.jobcopilot.resumeassistant.domain.admin.entity.OperationalError;
+import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRepository;
 import io.jobcopilot.resumeassistant.domain.job.entity.Job;
 import io.jobcopilot.resumeassistant.domain.job.exception.JobException;
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
@@ -8,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
 
 /**
  * Encapsulates pure DB operations for job result processing.
@@ -21,6 +25,7 @@ class JobResultTransactionService {
 
     private final JobRepository jobRepository;
     private final JobDatasetSyncService jobDatasetSyncService;
+    private final OperationalErrorRepository errorRepository;
 
     /**
      * Processes the AI result: updates job status and syncs to training dataset.
@@ -39,17 +44,17 @@ class JobResultTransactionService {
             try {
                 job.markCompleted(jobDatasetSyncService.mapToParsedContent(event.data()));
             } catch (Exception e) {
-                job.markFailed("Failed to deserialize AI result data");
-                jobRepository.save(job);
+                fail(job, "JOB_RESULT_INVALID", "Failed to deserialize AI result data");
                 log.error("Deserialization error for job {}: ", event.referenceId(), e);
                 return false;
             }
             jobDatasetSyncService.sync(job, event);
             completed = true;
         } else {
-            job.markFailed(event.errorMessage() != null
+            fail(job, "JOB_PARSE_FAILED", event.errorMessage() != null
                     ? event.errorMessage()
                     : "Unknown AI processing error");
+            return false;
         }
         jobRepository.save(job);
         log.info("Job {} updated to status {}", job.getId(), job.getStatus());
@@ -64,7 +69,13 @@ class JobResultTransactionService {
     public void failSubmission(String jobId, String reason) {
         Job job = jobRepository.findById(jobId)
                 .orElseThrow(() -> new JobException("job.not.found"));
+        fail(job, "JOB_PUBLISH_FAILED", reason);
+    }
+
+    private void fail(Job job, String errorCode, String reason) {
         job.markFailed(reason);
         jobRepository.save(job);
+        errorRepository.recordOnce(OperationalError.of(OperationalError.Source.JOB, errorCode,
+                job.getId(), job.getId(), reason, LocalDateTime.now()));
     }
 }

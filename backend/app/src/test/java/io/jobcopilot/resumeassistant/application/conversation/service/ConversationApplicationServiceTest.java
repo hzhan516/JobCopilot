@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.application.conversation.service;
 
+import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRepository;
 import io.jobcopilot.resumeassistant.application.conversation.command.CreateConversationCommand;
 import io.jobcopilot.resumeassistant.application.conversation.command.SendMessageCommand;
 import io.jobcopilot.resumeassistant.domain.conversation.entity.Conversation;
@@ -88,7 +89,8 @@ class ConversationApplicationServiceTest {
                 conversationRepository, lifecycleService, fileStorageService, new StorageProperties());
         ConversationMessageService messageService = new ConversationMessageService(
                 conversationRepository, lifecycleService, contextService, attachmentService,
-                aiOptimizedResumeService, streamPort);
+                aiOptimizedResumeService, streamPort,
+                mock(OperationalErrorRepository.class));
         applicationService = new ConversationApplicationService(lifecycleService, messageService, attachmentService);
     }
 

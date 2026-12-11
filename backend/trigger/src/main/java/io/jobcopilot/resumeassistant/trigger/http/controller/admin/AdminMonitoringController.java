@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.trigger.http.controller.admin;
 
+import io.jobcopilot.resumeassistant.api.admin.facade.AdminErrorFacade;
 import io.jobcopilot.resumeassistant.api.common.dto.ApiResponse;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ public class AdminMonitoringController {
 
     private final MeterRegistry meterRegistry;
     private final RestTemplate restTemplate;
+    private final AdminErrorFacade errorFacade;
 
     @Value("${ai.service.base-url}")
     private String aiServiceBaseUrl;
@@ -49,7 +51,7 @@ public class AdminMonitoringController {
 
     @GetMapping("/errors")
     public ApiResponse<java.util.List<String>> getErrors() {
-        return ApiResponse.success(java.util.List.of());
+        return ApiResponse.success(errorFacade.recentErrors());
     }
 
     @GetMapping("/queues")

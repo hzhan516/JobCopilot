@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.application.job.service;
 
+import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRepository;
 import io.jobcopilot.resumeassistant.api.job.dto.request.SubmitJobRequest;
 import io.jobcopilot.resumeassistant.api.job.dto.response.JobResponse;
 import io.jobcopilot.resumeassistant.domain.embedding.port.VectorGenerationPort;
@@ -75,7 +76,8 @@ class JobApplicationServiceTest {
         JobAccessControl accessControl = new JobAccessControl(jobRepository);
         JobSubmissionService submissionService = new JobSubmissionService(jobRepository);
         JobResultTransactionService resultTransactionService =
-                new JobResultTransactionService(jobRepository, datasetSyncService);
+                new JobResultTransactionService(jobRepository, datasetSyncService,
+                        mock(OperationalErrorRepository.class));
         JobScoringContextLoader contextLoader = new JobScoringContextLoader(
                 jobRepository, resumeVersionRepository, resumeGroupRepository);
         JobScoringResultSaver resultSaver = new JobScoringResultSaver(jobScoreRepository);

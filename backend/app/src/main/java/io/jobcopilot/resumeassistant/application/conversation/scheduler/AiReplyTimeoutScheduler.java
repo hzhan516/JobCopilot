@@ -1,5 +1,7 @@
 package io.jobcopilot.resumeassistant.application.conversation.scheduler;
 
+import io.jobcopilot.resumeassistant.domain.admin.entity.OperationalError;
+import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRepository;
 import io.jobcopilot.resumeassistant.domain.conversation.entity.Conversation;
 import io.jobcopilot.resumeassistant.domain.conversation.repository.ConversationRepository;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import java.time.LocalDateTime;
 public class AiReplyTimeoutScheduler {
 
     private final ConversationRepository conversationRepository;
+    private final OperationalErrorRepository errorRepository;
 
     @Value("${app.ai-chat.end-to-end-deadline-seconds:120}")
     private long deadlineSeconds;
@@ -32,6 +35,9 @@ public class AiReplyTimeoutScheduler {
             var requestId = conversation.getAiReplyState().requestId();
             if (requestId != null && conversation.timeoutAiReply(requestId)) {
                 conversationRepository.save(conversation);
+                errorRepository.recordOnce(OperationalError.of(OperationalError.Source.AI_REPLY,
+                        conversation.getAiReplyState().errorCode(), conversation.getId().toString(),
+                        requestId.toString(), "AI reply timed out", LocalDateTime.now()));
                 log.warn("AI reply timed out: conversation={}, requestId={}",
                         conversation.getId(), requestId);
             }

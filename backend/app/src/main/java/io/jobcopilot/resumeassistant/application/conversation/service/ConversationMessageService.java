@@ -1,5 +1,7 @@
 package io.jobcopilot.resumeassistant.application.conversation.service;
 
+import io.jobcopilot.resumeassistant.domain.admin.entity.OperationalError;
+import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRepository;
 import io.jobcopilot.resumeassistant.api.conversation.port.ConversationStreamPort;
 import io.jobcopilot.resumeassistant.application.conversation.command.SendMessageCommand;
 import io.jobcopilot.resumeassistant.domain.conversation.entity.Conversation;
@@ -12,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.List;
 
@@ -31,6 +34,7 @@ public class ConversationMessageService {
     private final ConversationAttachmentService attachmentService;
     private final AiOptimizedResumeService aiOptimizedResumeService;
     private final ConversationStreamPort streamPort;
+    private final OperationalErrorRepository errorRepository;
 
     @Transactional(timeout = 30)
     public Conversation sendMessage(SendMessageCommand command) {
@@ -99,6 +103,8 @@ public class ConversationMessageService {
             return false;
         }
         conversationRepository.save(conversation);
+        errorRepository.recordOnce(OperationalError.of(OperationalError.Source.AI_REPLY, errorCode,
+                conversationId.toString(), requestId.toString(), "AI reply failed", LocalDateTime.now()));
         return true;
     }
 

@@ -41,12 +41,14 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
                     ('outbox_message', 'last_error_code'),
                     ('outbox_message', 'locked_at'),
                     ('outbox_message', 'worker_id'),
-                    ('admin_audit_log', 'details')
+                    ('admin_audit_log', 'details'),
+                    ('operational_error_events', 'attempt_id')
             ), required_indexes(index_name) AS (
                 VALUES
                     ('idx_conversations_ai_reply_pending'),
                     ('idx_outbox_due'),
-                    ('idx_outbox_stale_processing')
+                    ('idx_outbox_stale_processing'),
+                    ('idx_operational_error_occurred')
             )
             SELECT 'column:' || required.table_name || '.' || required.column_name
             FROM required_columns required
