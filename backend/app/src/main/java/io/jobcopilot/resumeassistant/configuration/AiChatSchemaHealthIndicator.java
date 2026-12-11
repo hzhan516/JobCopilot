@@ -40,7 +40,8 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
                     ('outbox_message', 'next_attempt_at'),
                     ('outbox_message', 'last_error_code'),
                     ('outbox_message', 'locked_at'),
-                    ('outbox_message', 'worker_id')
+                    ('outbox_message', 'worker_id'),
+                    ('admin_audit_log', 'details')
             ), required_indexes(index_name) AS (
                 VALUES
                     ('idx_conversations_ai_reply_pending'),

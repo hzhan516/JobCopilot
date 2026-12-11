@@ -78,6 +78,7 @@ def main() -> int:
 
         compose_markers = {
             "db-migrate:",
+            "/migrations/V11__admin_infrastructure.sql",
             "/migrations/V12__dynamic_config.sql",
             "/migrations/V25__chat_context_compaction.sql",
             "/migrations/V26__ai_chat_request_state_and_outbox_retry.sql",
@@ -94,8 +95,13 @@ def main() -> int:
                 "idx_conversations_ai_reply_pending",
                 "idx_outbox_due",
                 "idx_outbox_stale_processing",
+                "admin_audit_log",
             }
         )
+        for table in ("admin_audit_log",):
+            if f"CREATE TABLE IF NOT EXISTS {table}" not in init_sql:
+                failures.append(f"dev init.sql does not include {table}")
+
         require_all(health, required_health_objects, "AI Chat schema health indicator", failures)
     except (OSError, ValueError) as exception:
         failures.append(str(exception))

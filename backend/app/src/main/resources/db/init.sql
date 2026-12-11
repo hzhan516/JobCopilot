@@ -881,3 +881,19 @@ CREATE INDEX IF NOT EXISTS idx_outbox_due
 CREATE INDEX IF NOT EXISTS idx_outbox_stale_processing
     ON outbox_message (status, locked_at);
 COMMENT ON COLUMN job_matching_models.optimistic_version IS 'Optimistic locking version / 乐观锁版本号（与业务 model_version 区分）';
+
+-- ==========================================
+-- V11: Admin audit log
+-- ==========================================
+CREATE TABLE IF NOT EXISTS admin_audit_log (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    admin_user_id UUID NOT NULL REFERENCES users(id),
+    action VARCHAR(100) NOT NULL,
+    target_type VARCHAR(50),
+    target_id VARCHAR(255),
+    details JSONB,
+    ip_address VARCHAR(45),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_audit_log_admin ON admin_audit_log(admin_user_id);
+CREATE INDEX IF NOT EXISTS idx_audit_log_created ON admin_audit_log(created_at DESC);
