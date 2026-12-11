@@ -22,6 +22,8 @@ from app.config import (
     JOB_PARSE_REQUEST_QUEUE,
     JOB_RANK_REQUEST_QUEUE,
     MINIO_ENDPOINT,
+    MINIO_PROBE_CONNECT_TIMEOUT_SECONDS,
+    MINIO_PROBE_TIMEOUT_SECONDS,
     RABBITMQ_HOST,
     RABBITMQ_PASSWORD,
     RABBITMQ_PORT,
@@ -47,7 +49,9 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 START_TIME = time.time()
-MINIO_PROBE_TIMEOUT = httpx.Timeout(3.0, connect=2.0)
+MINIO_PROBE_TIMEOUT = httpx.Timeout(
+    MINIO_PROBE_TIMEOUT_SECONDS, connect=MINIO_PROBE_CONNECT_TIMEOUT_SECONDS
+)
 
 # ─── Security ───
 

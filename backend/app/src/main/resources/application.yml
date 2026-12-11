@@ -26,8 +26,18 @@ app:
   version: ${APP_VERSION:0.1.0}
   internal-api-key: ${INTERNAL_API_KEY:}
   admin:
+    # Mandatory: the backend refuses to start without an administrator account.
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}
+    errors:
+      # How long failures stay visible in the console and before the nightly cleanup deletes them.
+      retention-days: ${ADMIN_ERROR_RETENTION_DAYS:30}
+      # How many of the newest failures the console lists.
+      max-results: ${ADMIN_ERROR_MAX_RESULTS:100}
+      cleanup-cron: ${ADMIN_ERROR_CLEANUP_CRON:0 30 3 * * ?}
+  config:
+    # Upper bound on how long a replica can serve a stale value after missing a change notification.
+    cache-ttl-seconds: ${APP_CONFIG_CACHE_TTL_SECONDS:30}
 
 info:
   app:

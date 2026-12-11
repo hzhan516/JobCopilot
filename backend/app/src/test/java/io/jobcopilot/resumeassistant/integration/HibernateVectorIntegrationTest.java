@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.integration;
 
+import io.jobcopilot.resumeassistant.application.admin.AdminUserInitializer;
 import io.jobcopilot.resumeassistant.domain.embedding.valueobject.VectorStatus;
 import io.jobcopilot.resumeassistant.infrastructure.config.EmbeddingProperties;
 import io.jobcopilot.resumeassistant.infrastructure.persistence.entity.embedding.JobVectorJpaEntity;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -29,6 +31,10 @@ class HibernateVectorIntegrationTest extends AbstractIntegrationTest {
 
     private static final String MATCH_JOB_ID = "job-vector-match";
     private static final String NON_MATCH_JOB_ID = "job-vector-non-match";
+
+    // This test creates only the vector table, so the administrator seed would hit a missing users table.
+    @MockitoBean
+    private AdminUserInitializer adminUserInitializer;
 
     @Autowired
     private JobVectorJpaRepository repository;

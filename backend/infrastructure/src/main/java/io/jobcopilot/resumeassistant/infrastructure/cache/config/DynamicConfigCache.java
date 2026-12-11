@@ -4,6 +4,7 @@ import io.jobcopilot.resumeassistant.domain.config.entity.DynamicConfig;
 import io.jobcopilot.resumeassistant.domain.config.repository.DynamicConfigRepository;
 import io.jobcopilot.resumeassistant.domain.config.service.DynamicConfigReader;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -22,19 +23,24 @@ import java.util.function.LongSupplier;
 @Component
 public class DynamicConfigCache implements DynamicConfigReader {
 
-    static final Duration TTL = Duration.ofSeconds(30);
-
     private final ConcurrentHashMap<String, Entry> entries = new ConcurrentHashMap<>();
     private final DynamicConfigRepository repository;
+    private final Duration ttl;
     private final LongSupplier nanoClock;
 
+    /** @param ttlSeconds how long a replica may serve a value after loading it (APP_CONFIG_CACHE_TTL_SECONDS) */
     @Autowired
-    public DynamicConfigCache(DynamicConfigRepository repository) {
-        this(repository, System::nanoTime);
+    public DynamicConfigCache(DynamicConfigRepository repository,
+                              @Value("${app.config.cache-ttl-seconds:30}") long ttlSeconds) {
+        this(repository, Duration.ofSeconds(ttlSeconds), System::nanoTime);
     }
 
-    DynamicConfigCache(DynamicConfigRepository repository, LongSupplier nanoClock) {
+    DynamicConfigCache(DynamicConfigRepository repository, Duration ttl, LongSupplier nanoClock) {
+        if (ttl.isZero() || ttl.isNegative()) {
+            throw new IllegalArgumentException("app.config.cache-ttl-seconds must be positive");
+        }
         this.repository = repository;
+        this.ttl = ttl;
         this.nanoClock = nanoClock;
     }
 
@@ -50,7 +56,7 @@ public class DynamicConfigCache implements DynamicConfigReader {
     }
 
     private boolean isExpired(Entry entry) {
-        return nanoClock.getAsLong() - entry.loadedAt() >= TTL.toNanos();
+        return nanoClock.getAsLong() - entry.loadedAt() >= ttl.toNanos();
     }
 
     private Entry load(String key) {

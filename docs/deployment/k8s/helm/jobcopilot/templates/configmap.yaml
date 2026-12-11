@@ -35,6 +35,14 @@ data:
   BACKEND_SERVICE_URL: {{ printf "http://%s-backend:8080" (include "jobcopilot.fullname" .) | quote }}
   {{- end }}
 
+  # Operational tuning / 运行参数
+  APP_CONFIG_CACHE_TTL_SECONDS: {{ .Values.backend.tuning.configCacheTtlSeconds | quote }}
+  ADMIN_ERROR_RETENTION_DAYS: {{ .Values.backend.tuning.errorRetentionDays | quote }}
+  ADMIN_ERROR_MAX_RESULTS: {{ .Values.backend.tuning.errorMaxResults | quote }}
+  ADMIN_ERROR_CLEANUP_CRON: {{ .Values.backend.tuning.errorCleanupCron | quote }}
+  MINIO_PROBE_TIMEOUT_SECONDS: {{ .Values.aiService.minioProbeTimeoutSeconds | quote }}
+  MINIO_PROBE_CONNECT_TIMEOUT_SECONDS: {{ .Values.aiService.minioProbeConnectTimeoutSeconds | quote }}
+
   # Embedding / 嵌入向量
   LLM_EMBEDDING_MODEL_DIMENSION: {{ .Values.aiService.llmEmbeddingDimension | quote }}
   LLM_EMBEDDING_MODEL: {{ .Values.aiService.llmEmbeddingModel | quote }}

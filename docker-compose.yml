@@ -216,6 +216,13 @@ services:
       # Mandatory: without an administrator the installation cannot be maintained.
       - ADMIN_EMAIL=${ADMIN_EMAIL:?ADMIN_EMAIL must be provided in .env}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD must be provided in .env}
+      # --- Operational tuning (defaults shown) ---
+      - APP_CONFIG_CACHE_TTL_SECONDS=${APP_CONFIG_CACHE_TTL_SECONDS:-30}
+      - ADMIN_ERROR_RETENTION_DAYS=${ADMIN_ERROR_RETENTION_DAYS:-30}
+      - ADMIN_ERROR_MAX_RESULTS=${ADMIN_ERROR_MAX_RESULTS:-100}
+      - ADMIN_ERROR_CLEANUP_CRON=${ADMIN_ERROR_CLEANUP_CRON:-0 30 3 * * ?}
+      - FLYWAY_BASELINE_ON_MIGRATE=${FLYWAY_BASELINE_ON_MIGRATE:-true}
+      - FLYWAY_BASELINE_VERSION=${FLYWAY_BASELINE_VERSION:-31}
 
       # --- Embedding Dimension ---
       # Must match the output dimension of the embedding model configured in
@@ -392,6 +399,8 @@ services:
       # --- AI Model Artifact Storage ---
       # Model artifacts are stored in MinIO so ai-service and ai-worker can
       # share trained ranking models without baking them into the Docker image.
+      - MINIO_PROBE_TIMEOUT_SECONDS=${MINIO_PROBE_TIMEOUT_SECONDS:-3}
+      - MINIO_PROBE_CONNECT_TIMEOUT_SECONDS=${MINIO_PROBE_CONNECT_TIMEOUT_SECONDS:-2}
       - MINIO_ENDPOINT=${MINIO_ENDPOINT:-http://minio:9000}
       - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:?MinIO access key is required}
       - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?MinIO secret key is required}

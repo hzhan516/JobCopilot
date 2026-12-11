@@ -23,7 +23,29 @@ class DynamicConfigCacheTest {
 
     private final StubRepository repository = new StubRepository();
     private final AtomicLong now = new AtomicLong();
-    private final DynamicConfigCache cache = new DynamicConfigCache(repository, now::get);
+    private final DynamicConfigCache cache = new DynamicConfigCache(repository, Duration.ofSeconds(30), now::get);
+
+    @Test
+    @DisplayName("The configured TTL decides when a cached value expires")
+    void configuredTtlIsHonoured() {
+        DynamicConfigCache shortLived = new DynamicConfigCache(repository, Duration.ofSeconds(5), now::get);
+        repository.values.put(KEY, "80");
+        shortLived.get(KEY);
+        repository.values.put(KEY, "50");
+
+        now.addAndGet(Duration.ofSeconds(4).toNanos());
+        assertThat(shortLived.get(KEY)).contains("80");
+        now.addAndGet(Duration.ofSeconds(1).toNanos());
+        assertThat(shortLived.get(KEY)).contains("50");
+    }
+
+    @Test
+    @DisplayName("A non-positive TTL is rejected at startup")
+    void rejectsNonPositiveTtl() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> new DynamicConfigCache(repository, Duration.ZERO, now::get))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 
     @Test
     @DisplayName("First read loads the committed value, not a built-in default")

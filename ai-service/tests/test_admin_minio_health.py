@@ -66,3 +66,19 @@ def test_probe_requires_internal_key_outside_dev(client, monkeypatch):
     monkeypatch.setattr(admin_router, "INTERNAL_API_KEY", "expected")
 
     assert client.get("/admin/minio-health").status_code == 401
+
+
+def test_probe_timeouts_come_from_environment(monkeypatch):
+    import importlib
+
+    from app import config
+
+    monkeypatch.setenv("MINIO_PROBE_TIMEOUT_SECONDS", "7")
+    monkeypatch.setenv("MINIO_PROBE_CONNECT_TIMEOUT_SECONDS", "4")
+    importlib.reload(config)
+    try:
+        assert config.MINIO_PROBE_TIMEOUT_SECONDS == 7.0
+        assert config.MINIO_PROBE_CONNECT_TIMEOUT_SECONDS == 4.0
+    finally:
+        monkeypatch.undo()
+        importlib.reload(config)

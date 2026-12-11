@@ -13,7 +13,7 @@ public class OperationalErrorCleanupScheduler {
 
     private final AdminErrorFacade errorFacade;
 
-    @Scheduled(cron = "0 30 3 * * ?")
+    @Scheduled(cron = "${app.admin.errors.cleanup-cron:0 30 3 * * ?}")
     @SchedulerLock(name = "OperationalErrorCleanup", lockAtMostFor = "30m", lockAtLeastFor = "1m")
     public void cleanup() {
         errorFacade.purgeExpired();

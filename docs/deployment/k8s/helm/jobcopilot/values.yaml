@@ -293,6 +293,12 @@ backend:
         - ALL
   # Spring Boot profile / Spring Boot 配置文件
   springProfilesActive: dev
+  # Operational tuning (all optional; these are the defaults).
+  tuning:
+    configCacheTtlSeconds: 30        # max staleness of an admin config change on a replica that missed the notification
+    errorRetentionDays: 30           # how long failures stay in the admin console before the nightly cleanup deletes them
+    errorMaxResults: 100             # newest failures listed in the console
+    errorCleanupCron: "0 30 3 * * ?" # Spring cron for the cleanup
   # Storage configuration / 存储配置
   storageType: local
   # Managed middleware connection strings (used when global.infraMode=managed)
@@ -351,6 +357,8 @@ aiService:
   backendQueryTimeout: 5
   backendBatchUpsertTimeout: 30
   backendBatchSize: 100
+  minioProbeTimeoutSeconds: 3          # readiness probe the monitoring page relies on
+  minioProbeConnectTimeoutSeconds: 2
   minioEndpoint: ""
   minioModelBucket: "ai-models"
 

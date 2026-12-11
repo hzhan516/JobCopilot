@@ -124,6 +124,11 @@ REDIS_KEY_PREFIX = os.getenv("AI_REDIS_KEY_PREFIX", "ai:")
 
 # MinIO for Model Registry
 MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT")
+# Upper bounds (seconds) for the readiness probe the backend monitoring page relies on.
+MINIO_PROBE_TIMEOUT_SECONDS = float(os.getenv("MINIO_PROBE_TIMEOUT_SECONDS", "3"))
+MINIO_PROBE_CONNECT_TIMEOUT_SECONDS = float(
+    os.getenv("MINIO_PROBE_CONNECT_TIMEOUT_SECONDS", "2")
+)
 MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY")
 MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY")
 MINIO_MODEL_BUCKET = os.getenv("MINIO_MODEL_BUCKET", "ai-models")
