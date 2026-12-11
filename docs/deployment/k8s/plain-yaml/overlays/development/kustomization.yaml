@@ -6,12 +6,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-namespace: jobcopilot-dev
+namespace: jobcopilot-kustomize
 
 resources:
   - ../../base
 
-namePrefix: dev-
+# No namePrefix: the app ConfigMap and the Nginx config embed short Service names
+# in strings, which Kustomize does not rewrite.
 
 commonLabels:
   environment: development
@@ -23,4 +24,4 @@ patches:
     patch: |
       - op: replace
         path: /spec/rules/0/host
-        value: dev.jobcopilot.local
+        value: kustomize.jobcopilot.local

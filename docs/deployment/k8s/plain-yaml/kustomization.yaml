@@ -9,28 +9,4 @@ kind: Kustomization
 namespace: jobcopilot
 
 resources:
-  - base/namespace.yaml
-  - base/configmap.yaml
-  - base/secrets-placeholder.yaml
-  - base/network-policies.yaml
-  - base/ingress.yaml
-  - base/postgres/service.yaml
-  - base/postgres/statefulset.yaml
-  - base/rabbitmq/service.yaml
-  - base/rabbitmq/statefulset.yaml
-  - base/redis/service.yaml
-  - base/redis/statefulset.yaml
-  - base/minio/service.yaml
-  - base/minio/statefulset.yaml
-  - base/backend/service.yaml
-  - base/backend/deployment.yaml
-  - base/ai-service/service.yaml
-  - base/ai-service/deployment.yaml
-  - base/ai-worker/deployment.yaml
-  - base/frontend/configmap-nginx.yaml
-  - base/frontend/service.yaml
-  - base/frontend/deployment.yaml
-
-commonLabels:
-  app.kubernetes.io/name: jobcopilot
-  app.kubernetes.io/managed-by: kustomize
+  - base
