@@ -2,6 +2,7 @@ package io.jobcopilot.resumeassistant.trigger.http.controller.admin;
 
 import io.jobcopilot.resumeassistant.api.admin.facade.AdminErrorFacade;
 import io.jobcopilot.resumeassistant.api.common.dto.ApiResponse;
+import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
@@ -61,12 +63,22 @@ public class AdminMonitoringController {
 
     @PostMapping("/queues/{name}/purge")
     public ResponseEntity<String> purgeQueue(@PathVariable String name) {
-        return proxy(HttpMethod.POST, "/admin/queue/purge/" + name);
+        return queueOperation("/admin/queue/purge/", name);
     }
 
     @PostMapping("/queues/{name}/retry-dlq")
     public ResponseEntity<String> retryDlq(@PathVariable String name) {
-        return proxy(HttpMethod.POST, "/admin/queue/retry-dlq/" + name);
+        return queueOperation("/admin/queue/retry-dlq/", name);
+    }
+
+    private ResponseEntity<String> queueOperation(String path, String name) {
+        try {
+            return proxy(HttpMethod.POST, path + name);
+        } catch (HttpClientErrorException e) {
+            // The catch-all would turn a refusal into "system busy", which tells the admin nothing.
+            log.warn("AI service refused a queue operation on {}: {}", name, e.getStatusCode());
+            throw new AdminOperationException("admin.queue.operation.refused", name);
+        }
     }
 
     private ResponseEntity<String> proxy(HttpMethod method, String path) {

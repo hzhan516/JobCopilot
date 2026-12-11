@@ -15,8 +15,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
+import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -116,5 +120,22 @@ class AdminMonitoringControllerTest {
         mockMvc.perform(get("/api/admin/v1/monitoring/queues"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(INTERNAL_KEY));
+    }
+
+    @Test
+    @DisplayName("Should report an operation the AI service refuses as a bad request naming the queue")
+    void shouldReportRefusedQueueOperation() {
+        when(restTemplate.exchange(
+                eq(AI_BASE_URL + "/admin/queue/purge/ai.queue.nope"),
+                eq(HttpMethod.POST),
+                any(HttpEntity.class),
+                eq(String.class)
+        )).thenThrow(new HttpClientErrorException(HttpStatus.BAD_REQUEST));
+
+        assertThatThrownBy(() -> controller.purgeQueue("ai.queue.nope"))
+                .isInstanceOfSatisfying(AdminOperationException.class, refused -> {
+                    assertThat(refused.getMessageKey()).isEqualTo("admin.queue.operation.refused");
+                    assertThat(refused.getArgs()).containsExactly("ai.queue.nope");
+                });
     }
 }
