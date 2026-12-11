@@ -7,6 +7,7 @@ import io.jobcopilot.resumeassistant.domain.conversation.repository.Conversation
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
 import io.jobcopilot.resumeassistant.domain.tracking.repository.ApplicationTrackingRepository;
+import io.jobcopilot.resumeassistant.domain.admin.repository.AiUsageRepository;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,6 +39,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("Admin System Facade Tests")
 class AdminSystemFacadeImplTest {
 
+    @Mock private AiUsageRepository aiUsageRepository;
     @Mock private UserRepository userRepository;
     @Mock private ResumeGroupRepository resumeGroupRepository;
     @Mock private JobRepository jobRepository;
@@ -58,7 +60,7 @@ class AdminSystemFacadeImplTest {
         when(resumeGroupRepository.count()).thenReturn(20L);
         when(jobRepository.count()).thenReturn(30L);
         when(conversationRepository.count()).thenReturn(40L);
-        when(auditLogRepository.countByActionContaining("ai")).thenReturn(50L);
+        when(aiUsageRepository.countAiRequests()).thenReturn(50L);
         when(applicationTrackingRepository.count()).thenReturn(60L);
 
         when(jdbcTemplate.queryForObject(eq("SELECT 1"), eq(Integer.class))).thenReturn(1);

@@ -4,11 +4,11 @@ import io.jobcopilot.resumeassistant.api.admin.dto.ComponentHealthResponse;
 import io.jobcopilot.resumeassistant.api.admin.dto.SystemStatsResponse;
 import io.jobcopilot.resumeassistant.api.admin.facade.AdminSystemFacade;
 import io.jobcopilot.resumeassistant.api.version.dto.VersionResponse;
-import io.jobcopilot.resumeassistant.domain.admin.repository.AuditLogRepository;
 import io.jobcopilot.resumeassistant.domain.conversation.repository.ConversationRepository;
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
 import io.jobcopilot.resumeassistant.domain.tracking.repository.ApplicationTrackingRepository;
+import io.jobcopilot.resumeassistant.domain.admin.repository.AiUsageRepository;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,7 +38,7 @@ public class AdminSystemFacadeImpl implements AdminSystemFacade {
     private final JobRepository jobRepository;
     private final ConversationRepository conversationRepository;
     private final ApplicationTrackingRepository applicationTrackingRepository;
-    private final AuditLogRepository auditLogRepository;
+    private final AiUsageRepository aiUsageRepository;
 
     private final JdbcTemplate jdbcTemplate;
     private final StringRedisTemplate stringRedisTemplate;
@@ -58,7 +58,7 @@ public class AdminSystemFacadeImpl implements AdminSystemFacade {
                 .resumeCount(resumeGroupRepository.count())
                 .jobCount(jobRepository.count())
                 .conversationCount(conversationRepository.count())
-                .aiCallCount(auditLogRepository.countByActionContaining("ai"))
+                .aiCallCount(aiUsageRepository.countAiRequests())
                 .applicationCount(applicationTrackingRepository.count())
                 .build();
     }
