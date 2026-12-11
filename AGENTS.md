@@ -1,0 +1,74 @@
+# AGENTS.md
+
+Operating guide for AI coding agents working in this repository. Human contributors should read [CONTRIBUTING.md](CONTRIBUTING.md); this file links there instead of repeating it.
+
+## Project overview
+
+JobCopilot is an AI career assistant: resume parsing and versioning, pgvector + LightGBM job matching, and async AI chat.
+
+- `backend/`: Java 25, Spring Boot 3.5, hexagonal Maven multi-module. See [backend/AGENTS.md](backend/AGENTS.md).
+- `ai-service/`: Python 3.11, FastAPI + LiteLLM API and RabbitMQ worker. See [ai-service/AGENTS.md](ai-service/AGENTS.md).
+- `frontend/`: React 19, Vite, TypeScript SPA served by Nginx. See [frontend/AGENTS.md](frontend/AGENTS.md).
+- Infrastructure: PostgreSQL 15 + pgvector, RabbitMQ, Redis, MinIO, wired in `docker-compose.yml`.
+
+Further reading: [README.md](README.md), [docs/architecture/Architecture.md](docs/architecture/Architecture.md), ADRs in [docs/adr/](docs/adr/).
+
+## Repository map
+
+- `contracts/ai-chat/v1/`: shared backend <-> AI service chat contract.
+- `docs/adr/`: architecture decisions (hexagonal, pgvector, RabbitMQ outbox, Redis, embedding port, Compose networks).
+- `docs/i18n/<lang>/`: translations of English docs.
+- `scripts/`: repo checks (`check-ai-chat-schema-sync.py`, `check-version-sync.sh`, `check-markdown-links.py`) and release tooling.
+- `middleware/postgres/`: database container setup.
+
+## Hard invariants
+
+Do not violate these. Ask before changing any of them.
+
+1. The domain module must not depend on Spring or JPA. Backend layers follow `trigger -> api -> app -> domain`, with `infrastructure` as adapters. ArchUnit tests enforce this.
+2. Never send MQ messages or call external HTTP/Redis inside a business DB transaction. AI commands go through the transactional Outbox with confirmed retries; consumers deduplicate by `requestId`.
+3. AI reply and compaction results apply only to a matching `PENDING` `requestId`.
+4. Schema changes must stay in sync across all four places:
+   - Flyway migrations in `backend/app/src/main/resources/db/migration/`
+   - Dev `backend/app/src/main/resources/db/init.sql` (`vector(1536)` on a single line; HNSW indexes need <= 2000 dims)
+   - The `db-migrate` service in `docker-compose.yml`
+   - `AiChatSchemaHealthIndicator` in `backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/`
+5. Refresh tokens live in HttpOnly cookies. Sensitive config values are masked in logs and responses.
+
+## Workflow
+
+- Behavior changes are test-first: write a failing test, make it pass, then refactor.
+- Keep changes scoped to the task. No unrequested refactors, features, or dependency additions.
+- Never hardcode secrets, keys, or tokens. Read them from environment variables; document new ones in `.env.example`.
+- If you find an existing hardcoded secret, stop and report it instead of editing it.
+
+## Verification
+
+Before calling a change done, run the checks for every service you touched (these mirror `.github/workflows/ci.yml`):
+
+| Area | Directory | Command |
+|------|-----------|---------|
+| Backend | `backend/` | `mvn test --batch-mode` |
+| AI service | `ai-service/` | `ruff check . && black --check . && pytest --timeout=60 -q` |
+| Frontend | `frontend/` | `npm run lint && npm run type-check && npm run test:run` |
+| Schema / AI chat contract | repo root | `python3 scripts/check-ai-chat-schema-sync.py` |
+
+Run the schema check whenever you touch migrations, `init.sql`, `contracts/ai-chat/`, or the AI chat persistence code.
+
+## Git
+
+- Conventional Commits: `type(scope)!: subject`. Use the template in [.gitmessage](.gitmessage).
+- GitHub Flow with short-lived branches off `main`. Details in [docs/BRANCHING_AND_COMMITS.md](docs/BRANCHING_AND_COMMITS.md).
+
+## Code intelligence tools
+
+- Order of use: read `aoci.txt` (and its volumes) for project context, then CodeGraph to locate code and call paths, then Serena for symbol-level lookup and refactoring.
+- `aoci.txt`, `aoci.code.txt`, `aoci.meta.txt`, and `aoci.database.txt` are maintained only through the aoci tools. Never edit them by hand.
+- Never run any tool's `init` command.
+- `.aoci/`, `.codegraph/`, `.serena/`, `.tower/`, and `.ua/` are tool-managed. Do not edit them.
+
+## Docs and i18n
+
+- Docs with translations under `docs/i18n/zh-Hans-CN/` and `docs/i18n/zh-Hant-TW/` must have every translation updated in the same change as the English source.
+- UI strings must be added to all of `frontend/src/locales/en.json`, `zh-CN.json`, and `zh-TW.json`. `i18nParity.test.ts` enforces parity.
+- If you change anything an `AGENTS.md` documents, update that `AGENTS.md`.

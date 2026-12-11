@@ -41,7 +41,7 @@ This project adheres to a standard of respectful, constructive collaboration. By
 
 | Component | Minimum Version | Recommended |
 |-----------|----------------|-------------|
-| Java      | 21             | 21 (LTS)    |
+| Java      | 25             | 25          |
 | Maven     | 3.9.6          | 3.9.9       |
 | Node.js   | 20.11.0        | 20.x LTS    |
 | Python    | 3.11           | 3.11+       |
