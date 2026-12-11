@@ -69,11 +69,35 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+            - name: init-script
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+            - name: init-template
+              mountPath: /docker-entrypoint-initdb.d/templates
+              readOnly: true
           securityContext:
+            # With all capabilities dropped the image cannot switch users itself.
+            runAsUser: 999
+            runAsGroup: 999
             allowPrivilegeEscalation: false
             capabilities:
               drop:
                 - ALL
+      volumes:
+        # Created before install from backend/app/src/main/resources/db (see README).
+        - name: init-script
+          configMap:
+            name: jobcopilot-postgres-init
+            items:
+              - key: init-db.sh
+                path: init-db.sh
+                mode: 0755
+        - name: init-template
+          configMap:
+            name: jobcopilot-postgres-init
+            items:
+              - key: init.sql
+                path: init.sql
   volumeClaimTemplates:
     - metadata:
         name: data

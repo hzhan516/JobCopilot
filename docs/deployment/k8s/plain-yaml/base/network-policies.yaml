@@ -48,8 +48,10 @@ spec:
     - from:
         - namespaceSelector: {}
           podSelector:
-            matchLabels:
-              app.kubernetes.io/name: ingress-nginx
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [ingress-nginx, traefik]
   egress:
     - to:
         - namespaceSelector: {}
@@ -81,6 +83,17 @@ spec:
     - Ingress
     - Egress
   ingress:
+    # The Ingress routes /api directly to the backend.
+    - from:
+        - namespaceSelector: {}
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [ingress-nginx, traefik]
+      ports:
+        - protocol: TCP
+          port: 8080
     - from:
         - podSelector:
             matchLabels:

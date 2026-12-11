@@ -67,6 +67,9 @@ spec:
             - name: data
               mountPath: /var/lib/rabbitmq
           securityContext:
+            # With all capabilities dropped the image cannot switch users itself.
+            runAsUser: 999
+            runAsGroup: 999
             allowPrivilegeEscalation: false
             capabilities:
               drop:
