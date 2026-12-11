@@ -155,6 +155,7 @@ services:
         psql -v ON_ERROR_STOP=1 -f /migrations/V29__ai_chat_request_state_and_outbox_retry.sql
         psql -v ON_ERROR_STOP=1 -f /migrations/V30__operational_error_events.sql
         psql -v ON_ERROR_STOP=1 -f /migrations/V31__align_job_vectors.sql
+        psql -v ON_ERROR_STOP=1 -f /migrations/V32__user_deletion_keeps_history.sql
     networks:
       - db-network
     depends_on:
@@ -222,7 +223,7 @@ services:
       - ADMIN_ERROR_MAX_RESULTS=${ADMIN_ERROR_MAX_RESULTS:-100}
       - ADMIN_ERROR_CLEANUP_CRON=${ADMIN_ERROR_CLEANUP_CRON:-0 30 3 * * ?}
       - FLYWAY_BASELINE_ON_MIGRATE=${FLYWAY_BASELINE_ON_MIGRATE:-true}
-      - FLYWAY_BASELINE_VERSION=${FLYWAY_BASELINE_VERSION:-31}
+      - FLYWAY_BASELINE_VERSION=${FLYWAY_BASELINE_VERSION:-32}
 
       # --- Embedding Dimension ---
       # Must match the output dimension of the embedding model configured in

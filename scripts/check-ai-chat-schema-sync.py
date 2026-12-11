@@ -85,6 +85,7 @@ def main() -> int:
             "/migrations/V29__ai_chat_request_state_and_outbox_retry.sql",
             "/migrations/V30__operational_error_events.sql",
             "/migrations/V31__align_job_vectors.sql",
+            "/migrations/V32__user_deletion_keeps_history.sql",
             "condition: service_completed_successfully",
         }
         require_all(compose, compose_markers, "Compose dev upgrade gate", failures)

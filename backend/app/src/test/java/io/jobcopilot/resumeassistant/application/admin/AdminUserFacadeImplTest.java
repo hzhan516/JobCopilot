@@ -6,6 +6,7 @@ import io.jobcopilot.resumeassistant.domain.conversation.repository.Conversation
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
+import io.jobcopilot.resumeassistant.application.user.AccountPurgeService;
 import io.jobcopilot.resumeassistant.domain.user.entity.User;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import io.jobcopilot.resumeassistant.types.common.PageResult;
@@ -42,6 +43,7 @@ class AdminUserFacadeImplTest {
     private static final UUID USER_ID = UUID.randomUUID();
 
     @Mock private UserRepository userRepository;
+    @Mock private AccountPurgeService accountPurgeService;
     @Mock private AuditLogRepository auditLogRepository;
     @Mock private ResumeGroupRepository resumeGroupRepository;
     @Mock private JobRepository jobRepository;
@@ -137,14 +139,15 @@ class AdminUserFacadeImplTest {
     }
 
     @Test
-    @DisplayName("Should soft-delete user by setting DELETED status")
-    void shouldSoftDeleteUser() {
+    @DisplayName("Should permanently delete the user and record the action")
+    void shouldPermanentlyDeleteUser() {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
-        when(userRepository.save(any())).thenReturn(testUser);
 
         facade.deleteUser(USER_ID, ADMIN_ID);
 
-        assertThat(testUser.getStatus()).isEqualTo(UserStatus.DELETED);
+        verify(accountPurgeService).purge(USER_ID);
+        verify(userRepository, never()).save(any());
+        verify(auditLogRepository).save(any());
     }
 
     @Test
@@ -181,6 +184,7 @@ class AdminUserFacadeImplTest {
         assertThatThrownBy(() -> facade.deleteUser(lastAdmin, ADMIN_ID))
                 .isInstanceOf(AdminOperationException.class);
         verify(userRepository, never()).save(any());
+        verify(accountPurgeService, never()).purge(any());
     }
 
     @Test

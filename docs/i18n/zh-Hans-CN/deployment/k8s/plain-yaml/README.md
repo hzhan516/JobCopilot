@@ -100,7 +100,7 @@ development overlay 部署到 `jobcopilot-kustomize` 命名空间，访问域名
 `dev` profile 不执行迁移，PostgreSQL 初始化脚本也只在空数据卷上运行。发布新版 backend 之前，请在仓库根目录补建新增的表（可重复执行）；这些表不存在时 backend 会一直处于 NotReady。请按你的 release 或 overlay 调整命名空间和 Pod 名。请先创建第 2 步中的 `jobcopilot-postgres-init` ConfigMap。
 
 ```bash
-for f in V25__admin_infrastructure.sql V30__operational_error_events.sql; do
+for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
   kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
     psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
     < "backend/app/src/main/resources/db/migration/$f"

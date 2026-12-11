@@ -3,6 +3,7 @@ package io.jobcopilot.resumeassistant.trigger.http.controller.user;
 import io.jobcopilot.resumeassistant.api.user.dto.request.UpdateAvatarRequest;
 import io.jobcopilot.resumeassistant.api.user.dto.request.UpdateProfileRequest;
 import io.jobcopilot.resumeassistant.api.user.dto.response.ProfileResponse;
+import io.jobcopilot.resumeassistant.api.user.facade.AccountFacade;
 import io.jobcopilot.resumeassistant.api.user.facade.ProfileFacade;
 import io.jobcopilot.resumeassistant.trigger.http.security.CurrentUserArgumentResolver;
 import org.jetbrains.annotations.NotNull;
@@ -23,7 +24,9 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -43,6 +46,9 @@ class ProfileControllerTest {
 
     @Mock
     private ProfileFacade profileFacade;
+
+    @Mock
+    private AccountFacade accountFacade;
 
     @InjectMocks
     private ProfileController profileController;
@@ -117,6 +123,17 @@ class ProfileControllerTest {
                 .andExpect(jsonPath("$.data.fullName").value("Alice Zhang Updated"))
                 .andExpect(jsonPath("$.data.targetPosition").value("Senior Software Engineer"))
                 .andExpect(jsonPath("$.data.preferredLocation").value("Remote"));
+    }
+
+    @Test
+    @DisplayName("Should delete the caller's own account with the typed email")
+    void shouldDeleteOwnAccount() throws Exception {
+        mockMvc.perform(delete("/v1/profile/account")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"me@example.com\"}"))
+                .andExpect(status().isOk());
+
+        verify(accountFacade).deleteOwnAccount(USER_ID, "me@example.com");
     }
 
     @Test

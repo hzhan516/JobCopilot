@@ -3,6 +3,7 @@ package io.jobcopilot.resumeassistant.application.admin;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserListRequest;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserResponse;
 import io.jobcopilot.resumeassistant.api.admin.facade.AdminUserFacade;
+import io.jobcopilot.resumeassistant.application.user.AccountPurgeService;
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
 import io.jobcopilot.resumeassistant.domain.admin.entity.AuditLog;
 import io.jobcopilot.resumeassistant.domain.admin.repository.AuditLogRepository;
@@ -29,6 +30,7 @@ import java.util.UUID;
 public class AdminUserFacadeImpl implements AdminUserFacade {
 
     private final UserRepository userRepository;
+    private final AccountPurgeService accountPurgeService;
     private final AuditLogRepository auditLogRepository;
     private final ResumeGroupRepository resumeGroupRepository;
     private final JobRepository jobRepository;
@@ -87,8 +89,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         requireAnotherActiveAdmin(user);
-        user.updateStatus(UserStatus.DELETED);
-        userRepository.save(user);
+        accountPurgeService.purge(id);
         audit(adminUserId, "DELETE_USER", "user", id.toString(), null);
     }
 

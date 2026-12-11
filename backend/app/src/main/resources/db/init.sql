@@ -739,7 +739,7 @@ CREATE TABLE IF NOT EXISTS dynamic_config (
     value_type VARCHAR(20) NOT NULL DEFAULT 'STRING',
     is_sensitive BOOLEAN DEFAULT FALSE,
     is_readonly BOOLEAN DEFAULT FALSE,
-    updated_by UUID REFERENCES users(id),
+    updated_by UUID REFERENCES users(id) ON DELETE SET NULL,
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -887,7 +887,7 @@ COMMENT ON COLUMN job_matching_models.optimistic_version IS 'Optimistic locking 
 -- ==========================================
 CREATE TABLE IF NOT EXISTS admin_audit_log (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    admin_user_id UUID NOT NULL REFERENCES users(id),
+    admin_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
     action VARCHAR(100) NOT NULL,
     target_type VARCHAR(50),
     target_id VARCHAR(255),

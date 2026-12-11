@@ -53,7 +53,7 @@ helm upgrade jobcopilot . \
 The `dev` profile runs no migrations, and PostgreSQL init scripts run only on an empty volume. Before rolling out a newer backend, apply the added tables from the repository root (safe to run again). The backend stays NotReady until they exist. Adjust the namespace and Pod name to your release or overlay.
 
 ```bash
-for f in V25__admin_infrastructure.sql V30__operational_error_events.sql; do
+for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
   kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
     psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
     < "backend/app/src/main/resources/db/migration/$f"
