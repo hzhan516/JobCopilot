@@ -614,6 +614,14 @@
     "backHome": "返回首頁"
   },
   "admin": {
+    "stats": {
+      "users": "使用者",
+      "resumes": "履歷",
+      "jobs": "職缺",
+      "conversations": "對話",
+      "applications": "投遞紀錄",
+      "aiCalls": "AI 呼叫"
+    },
     "users": {
       "suspend": "停用",
       "activate": "啟用"

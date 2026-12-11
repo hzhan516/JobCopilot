@@ -106,4 +106,19 @@ describe('AdminMonitoring', () => {
       expect(screen.getAllByText('common.confirm').length).toBeGreaterThanOrEqual(1);
     });
   });
+
+  it('labels each statistic with what it counts', async () => {
+    mockStore.stats = {
+      userCount: 11, resumeCount: 22, jobCount: 33,
+      conversationCount: 44, applicationCount: 55, aiCallCount: 66,
+    } as never;
+
+    render(<AdminMonitoring />);
+
+    for (const [label, value] of [['users', '11'], ['resumes', '22'], ['jobs', '33'],
+      ['conversations', '44'], ['applications', '55'], ['aiCalls', '66']]) {
+      const card = screen.getByText(`admin.stats.${label}`).closest('[data-testid="stat-card"]');
+      expect(card).toHaveTextContent(value);
+    }
+  });
 });

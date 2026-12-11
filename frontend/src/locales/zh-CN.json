@@ -614,6 +614,14 @@
     "backHome": "返回首页"
   },
   "admin": {
+    "stats": {
+      "users": "用户",
+      "resumes": "简历",
+      "jobs": "职位",
+      "conversations": "对话",
+      "applications": "投递记录",
+      "aiCalls": "AI 调用"
+    },
     "users": {
       "suspend": "停用",
       "activate": "启用"

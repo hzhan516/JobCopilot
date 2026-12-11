@@ -148,32 +148,32 @@ export default function AdminMonitoring() {
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
             <StatCard
-              title={t('dashboard.stats.resumes')}
+              title={t('admin.stats.resumes')}
               value={stats?.resumeCount ?? '-'}
               icon={<FileText className="w-5 h-5" />}
             />
             <StatCard
-              title={t('dashboard.stats.matches')}
+              title={t('admin.stats.jobs')}
               value={stats?.jobCount ?? '-'}
               icon={<Briefcase className="w-5 h-5" />}
             />
             <StatCard
-              title={t('dashboard.stats.chats')}
+              title={t('admin.stats.conversations')}
               value={stats?.conversationCount ?? '-'}
               icon={<MessageSquare className="w-5 h-5" />}
             />
             <StatCard
-              title={t('tracking.stats.applied')}
+              title={t('admin.stats.applications')}
               value={stats?.applicationCount ?? '-'}
               icon={<Activity className="w-5 h-5" />}
             />
             <StatCard
-              title={t('dashboard.stats.applications')}
+              title={t('admin.stats.aiCalls')}
               value={stats?.aiCallCount ?? '-'}
               icon={<Server className="w-5 h-5" />}
             />
             <StatCard
-              title={t('admin.monitoring.queueStatus')}
+              title={t('admin.stats.users')}
               value={stats?.userCount ?? '-'}
               icon={<Users className="w-5 h-5" />}
             />

@@ -614,6 +614,14 @@
     "backHome": "Back to Home"
   },
   "admin": {
+    "stats": {
+      "users": "Users",
+      "resumes": "Resumes",
+      "jobs": "Jobs",
+      "conversations": "Conversations",
+      "applications": "Applications",
+      "aiCalls": "AI Calls"
+    },
     "users": {
       "suspend": "Suspend",
       "activate": "Activate"
