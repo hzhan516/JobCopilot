@@ -64,8 +64,8 @@ public class JobApplicationService {
                     job.getId(), job.getOriginalUrl(), job.isImageCheckEnabled(), request.screenshotBase64()));
         } catch (Exception e) {
             log.error("Failed to publish job processing request: {}", job.getId(), e);
-            job.markFailed("Failed to publish job processing request: " + e.getMessage());
-            jobRepository.save(job);
+            jobResultTxService.failSubmission(job.getId(),
+                    "Failed to publish job processing request: " + e.getMessage());
             throw new RuntimeException("Failed to submit job: " + e.getMessage(), e);
         }
         return io.jobcopilot.resumeassistant.application.job.mapper.JobResponseMapper.toResponse(job);

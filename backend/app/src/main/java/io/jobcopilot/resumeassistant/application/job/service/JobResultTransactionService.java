@@ -55,4 +55,16 @@ class JobResultTransactionService {
         log.info("Job {} updated to status {}", job.getId(), job.getStatus());
         return completed;
     }
+
+    /**
+     * Records a submission that never reached the queue. The job is reloaded
+     * because earlier saves advanced its optimistic lock version.
+     */
+    @Transactional(timeout = 30)
+    public void failSubmission(String jobId, String reason) {
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new JobException("job.not.found"));
+        job.markFailed(reason);
+        jobRepository.save(job);
+    }
 }

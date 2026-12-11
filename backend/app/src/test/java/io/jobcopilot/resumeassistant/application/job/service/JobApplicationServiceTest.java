@@ -105,6 +105,20 @@ class JobApplicationServiceTest {
     }
 
     @Test
+    @DisplayName("A job whose parse request cannot be published is stored as failed")
+    void submitJob_PublishFailureFailsReloadedJob() {
+        UUID userId = UUID.randomUUID();
+        Job reloaded = Job.create(userId, "http://example.com/job", false);
+        when(jobRepository.findById(anyString())).thenReturn(java.util.Optional.of(reloaded));
+        doThrow(new RuntimeException("broker down")).when(aiMessagePublisherPort).sendJobForParsing(any());
+
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> jobApplicationService
+                .submitJob(userId, new SubmitJobRequest("http://example.com/job", false, null)));
+
+        org.junit.jupiter.api.Assertions.assertEquals("FAILED", reloaded.getStatus().name());
+    }
+
+    @Test
     @DisplayName("Should publish parse event to MQ on submit")
     void submitJob_PublishesParseEvent() {
         // 准备 / Given
