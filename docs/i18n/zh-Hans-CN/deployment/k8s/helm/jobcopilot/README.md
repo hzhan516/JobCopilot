@@ -72,7 +72,7 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 
 ## 配置
 
-要创建首个管理员账号：使用方式一时设置 `secrets.adminEmail` 和 `secrets.adminPassword`；使用方式二时在自建 Secret 中加入 `ADMIN_EMAIL` 和 `ADMIN_PASSWORD`。密码应在安装时传入或来自密钥管理系统，不要提交到仓库。
+首个管理员账号是必填项（缺失时后端拒绝启动，`helm template` 也会失败）：使用方式一时设置 `secrets.adminEmail` 和 `secrets.adminPassword`；使用方式二时在自建 Secret 中加入 `ADMIN_EMAIL` 和 `ADMIN_PASSWORD`。密码应在安装时传入或来自密钥管理系统，不要提交到仓库。
 
 ### 关键参数
 
@@ -193,10 +193,11 @@ chart 会创建独立 Secret，并以只读卷挂载到 `/app/credentials/gcp-se
 
 ```bash
 # Lint
-helm lint .
+helm lint . --set secrets.adminEmail=you@example.com --set secrets.adminPassword=change-me
 
 # 只渲染模板，不安装
 helm template jobcopilot . \
+  --set secrets.adminEmail=you@example.com --set secrets.adminPassword=change-me \
   -f values.yaml \
   -f values-production.yaml > rendered.yaml
 

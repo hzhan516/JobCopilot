@@ -56,7 +56,7 @@ secrets:
   # If existingSecret is empty, the chart creates a Secret from the values below.
   # 如果 existingSecret 为空，Chart 会根据以下值创建 Secret。
   jwtSecret: "change-this-to-a-long-random-secret-at-least-32-characters"
-  # Set both to create the first administrator account.
+  # Both are required (or supply them through existingSecret): the backend refuses to start without an administrator.
   adminEmail: ""
   adminPassword: ""
   internalApiKey: ""

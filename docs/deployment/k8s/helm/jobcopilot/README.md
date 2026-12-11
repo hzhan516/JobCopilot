@@ -111,7 +111,7 @@ secrets:
   postgresPassword: "your-password"
 ```
 
-To create the first administrator, set `secrets.adminEmail` and `secrets.adminPassword` (Option 1), or add `ADMIN_EMAIL` and `ADMIN_PASSWORD` to your own Secret (Option 2). Pass the password at install time or from a secret store; never commit it.
+The first administrator is mandatory (the backend refuses to start without one and `helm template` fails). Set `secrets.adminEmail` and `secrets.adminPassword` (Option 1), or add `ADMIN_EMAIL` and `ADMIN_PASSWORD` to your own Secret (Option 2). Pass the password at install time or from a secret store; never commit it.
 
 ### Option 2: Pre-created Secret (production recommended)
 
@@ -193,10 +193,11 @@ The chart will create a separate Secret and mount it as a read-only volume at `/
 
 ```bash
 # Lint
-helm lint .
+helm lint . --set secrets.adminEmail=you@example.com --set secrets.adminPassword=change-me
 
 # Render templates without installing
 helm template jobcopilot . \
+  --set secrets.adminEmail=you@example.com --set secrets.adminPassword=change-me \
   -f values.yaml \
   -f values-production.yaml > rendered.yaml
 

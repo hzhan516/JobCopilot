@@ -10,6 +10,7 @@ import io.jobcopilot.resumeassistant.domain.user.service.PasswordEncoder;
 import io.jobcopilot.resumeassistant.types.enums.CredentialType;
 import io.jobcopilot.resumeassistant.types.enums.OAuthProvider;
 import io.jobcopilot.resumeassistant.types.enums.UserRole;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,7 +19,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 首次启动自动创建管理员 / Auto-create admin user on first startup */
+/** Creates the administrator on first startup; ADMIN_EMAIL and ADMIN_PASSWORD are mandatory. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -35,16 +36,20 @@ public class AdminUserInitializer implements ApplicationRunner {
     private final UserCredentialRepository userCredentialRepository;
     private final PasswordEncoder passwordEncoder;
 
+    /** Refuses to start without credentials: an installation with no administrator cannot be maintained. */
+    @PostConstruct
+    void requireCredentials() {
+        if (adminEmail == null || adminEmail.isBlank()) {
+            throw new IllegalStateException("ADMIN_EMAIL must be set to a non-empty address");
+        }
+        if (adminPassword == null || adminPassword.isBlank()) {
+            throw new IllegalStateException("ADMIN_PASSWORD must be set to a non-empty password");
+        }
+    }
+
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (adminEmail.isBlank()) {
-            return;
-        }
-        if (adminPassword == null || adminPassword.isBlank()) {
-            log.warn("ADMIN_EMAIL is set but ADMIN_PASSWORD is empty — skipping admin seed");
-            return;
-        }
         if (userRepository.existsByEmail(adminEmail)) {
             log.info("Admin user already exists: {}", adminEmail);
             return;

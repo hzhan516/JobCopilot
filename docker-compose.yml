@@ -212,6 +212,10 @@ services:
       #   openssl rand -base64 48
       # If this key is compromised, all active user sessions become invalid.
       - JWT_SECRET=${JWT_SECRET:?JWT Secret must be provided in .env}
+      # --- Bootstrap administrator ---
+      # Mandatory: without an administrator the installation cannot be maintained.
+      - ADMIN_EMAIL=${ADMIN_EMAIL:?ADMIN_EMAIL must be provided in .env}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD must be provided in .env}
 
       # --- Embedding Dimension ---
       # Must match the output dimension of the embedding model configured in

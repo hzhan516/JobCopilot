@@ -12,9 +12,9 @@ import org.springframework.boot.test.context.ConfigDataApplicationContextInitial
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import io.jobcopilot.resumeassistant.domain.user.service.PasswordEncoder;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -45,13 +45,17 @@ class AdminUserInitializerTest {
     }
 
     @Test
-    @DisplayName("Nothing is seeded when ADMIN_EMAIL is unset")
-    void skipsWithoutEmail() {
-        runner().run(context -> {
-            for (ApplicationRunner seed : context.getBeansOfType(ApplicationRunner.class).values()) {
-                seed.run(new DefaultApplicationArguments());
-            }
-            verify(users, never()).save(any(User.class));
-        });
+    @DisplayName("Startup fails when ADMIN_EMAIL is unset, so the system can never lack an administrator")
+    void failsWithoutEmail() {
+        runner().withSystemProperties("ADMIN_PASSWORD=Test-only-1").run(context -> assertThat(context)
+                .hasFailed().getFailure().rootCause().hasMessageContaining("ADMIN_EMAIL"));
+    }
+
+    @Test
+    @DisplayName("Startup fails when ADMIN_PASSWORD is empty")
+    void failsWithoutPassword() {
+        runner().withSystemProperties("ADMIN_EMAIL=root@example.com", "ADMIN_PASSWORD=  ")
+                .run(context -> assertThat(context).hasFailed().getFailure().rootCause()
+                        .hasMessageContaining("ADMIN_PASSWORD"));
     }
 }
