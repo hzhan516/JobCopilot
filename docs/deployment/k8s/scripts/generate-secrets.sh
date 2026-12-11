@@ -24,6 +24,8 @@ fi
 # Read values from .env / 从 .env 读取值
 JWT_SECRET="${JWT_SECRET:-$(grep '^JWT_SECRET=' "$ENV_FILE" | cut -d= -f2- || true)}"
 INTERNAL_API_KEY="${INTERNAL_API_KEY:-$(grep '^INTERNAL_API_KEY=' "$ENV_FILE" | cut -d= -f2- || true)}"
+ADMIN_EMAIL="${ADMIN_EMAIL:-$(grep '^ADMIN_EMAIL=' "$ENV_FILE" | cut -d= -f2- || true)}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD:-$(grep '^ADMIN_PASSWORD=' "$ENV_FILE" | cut -d= -f2- || true)}"
 POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-$(grep '^POSTGRES_PASSWORD=' "$ENV_FILE" | cut -d= -f2- || true)}"
 RABBITMQ_PASSWORD="${RABBITMQ_PASSWORD:-$(grep '^RABBITMQ_PASSWORD=' "$ENV_FILE" | cut -d= -f2- || true)}"
 REDIS_PASSWORD="${REDIS_PASSWORD:-$(grep '^REDIS_PASSWORD=' "$ENV_FILE" | cut -d= -f2- || true)}"
@@ -56,6 +58,8 @@ type: Opaque
 stringData:
   JWT_SECRET: "${JWT_SECRET}"
   INTERNAL_API_KEY: "${INTERNAL_API_KEY}"
+  ADMIN_EMAIL: "${ADMIN_EMAIL}"
+  ADMIN_PASSWORD: "${ADMIN_PASSWORD}"
   SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER}"
   SPRING_DATASOURCE_PASSWORD: "${POSTGRES_PASSWORD}"
   POSTGRES_USER: "${POSTGRES_USER}"

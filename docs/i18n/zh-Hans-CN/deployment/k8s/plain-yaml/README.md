@@ -48,6 +48,8 @@ kubectl create namespace jobcopilot
 kubectl create secret generic jobcopilot-secrets \
   --namespace=jobcopilot \
   --from-literal=JWT_SECRET=your-secret \
+  --from-literal=ADMIN_EMAIL=admin@example.com \
+  --from-literal=ADMIN_PASSWORD=your-admin-password \
   --from-literal=POSTGRES_PASSWORD=your-password \
   --from-literal=RABBITMQ_PASSWORD=your-rabbitmq-password \
   --from-literal=REDIS_PASSWORD=your-redis-password \
