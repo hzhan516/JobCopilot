@@ -637,7 +637,15 @@
       "retryDlqSuccess": "死信訊息重試成功",
       "retryDlqError": "死信訊息重試失敗",
       "loadError": "載入監控資料失敗",
-      "noQueues": "暫無佇列資料"
+      "noQueues": "暫無佇列資料",
+      "recentErrors": "最近錯誤",
+      "noErrors": "最近 30 天內沒有錯誤",
+      "errorsLoadError": "載入最近錯誤失敗，請重新整理再試。",
+      "minioStatus": {
+        "ready": "就緒",
+        "unavailable": "無法使用",
+        "unknown": "未知"
+      }
     },
     "config": {
       "title": "動態設定",

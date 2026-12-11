@@ -637,7 +637,15 @@
       "retryDlqSuccess": "DLQ messages retried successfully",
       "retryDlqError": "Failed to retry DLQ messages",
       "loadError": "Failed to load monitoring data",
-      "noQueues": "No queue data available"
+      "noQueues": "No queue data available",
+      "recentErrors": "Recent Errors",
+      "noErrors": "No errors in the last 30 days",
+      "errorsLoadError": "Failed to load recent errors. Refresh to try again.",
+      "minioStatus": {
+        "ready": "Ready",
+        "unavailable": "Unavailable",
+        "unknown": "Unknown"
+      }
     },
     "config": {
       "title": "Dynamic Configuration",

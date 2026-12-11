@@ -16,6 +16,7 @@ export interface SystemStats {
 export interface ComponentHealth {
   postgres: boolean; redis: boolean; rabbitmq: boolean;
   aiService: boolean; minio: boolean;
+  minioStatus: 'ready' | 'unavailable' | 'unknown';
 }
 
 export interface AuditLog {
@@ -161,6 +162,10 @@ export const adminService = {
   },
 
   // ─── Monitoring (proxied to AI service) ───
+  getRecentErrors: async () => {
+    const res = await apiClient.get<ApiResponse<string[]>>('/api/admin/v1/monitoring/errors');
+    return res.data.data;
+  },
   getQueueStats: async () => {
     const res = await apiClient.get<QueueStats>('/api/admin/v1/monitoring/queues');
     return res.data;

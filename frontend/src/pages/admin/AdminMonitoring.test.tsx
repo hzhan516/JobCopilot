@@ -23,6 +23,10 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+vi.mock('@/services/adminService', () => ({
+  adminService: { getRecentErrors: vi.fn().mockResolvedValue([]) },
+}));
+
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),

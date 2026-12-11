@@ -637,7 +637,15 @@
       "retryDlqSuccess": "死信消息重试成功",
       "retryDlqError": "死信消息重试失败",
       "loadError": "加载监控数据失败",
-      "noQueues": "暂无队列数据"
+      "noQueues": "暂无队列数据",
+      "recentErrors": "最近错误",
+      "noErrors": "最近 30 天内没有错误",
+      "errorsLoadError": "加载最近错误失败，请刷新重试。",
+      "minioStatus": {
+        "ready": "就绪",
+        "unavailable": "不可用",
+        "unknown": "未知"
+      }
     },
     "config": {
       "title": "动态配置",

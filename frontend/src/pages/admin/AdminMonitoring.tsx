@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
-  AlertCircle,
-  CheckCircle2,
   FileText,
   Briefcase,
   MessageSquare,
@@ -18,6 +16,8 @@ import { toast } from 'sonner';
 
 import { useAdminStore } from '@/store/admin.store';
 import StatCard from '@/components/admin/StatCard';
+import ComponentHealthGrid from '@/components/admin/ComponentHealthGrid';
+import RecentErrors from '@/components/admin/RecentErrors';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -30,14 +30,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-import type { ComponentHealth } from '@/services/adminService';
-
 const AUTO_REFRESH_INTERVAL_MS = 30_000;
 
 export default function AdminMonitoring() {
   const { t } = useTranslation();
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshToken, setRefreshToken] = useState(0);
   const [confirmAction, setConfirmAction] = useState<
     { type: 'purge' | 'retry'; queue: string } | null
   >(null);
@@ -55,6 +54,7 @@ export default function AdminMonitoring() {
 
   const refresh = async () => {
     setRefreshing(true);
+    setRefreshToken((token) => token + 1);
     try {
       await Promise.all([fetchStats(), fetchQueueStats()]);
     } catch {
@@ -83,14 +83,6 @@ export default function AdminMonitoring() {
     const id = setInterval(refresh, AUTO_REFRESH_INTERVAL_MS);
     return () => clearInterval(id);
   }, [autoRefresh]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const healthItems: { key: keyof ComponentHealth; label: string }[] = [
-    { key: 'postgres', label: 'PostgreSQL' },
-    { key: 'redis', label: 'Redis' },
-    { key: 'rabbitmq', label: 'RabbitMQ' },
-    { key: 'aiService', label: 'AI Service' },
-    { key: 'minio', label: 'MinIO' },
-  ];
 
   const handleConfirm = async () => {
     if (!confirmAction) return;
@@ -145,28 +137,7 @@ export default function AdminMonitoring() {
           <CardTitle className="text-base">{t('admin.monitoring.componentHealth')}</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {healthItems.map(({ key, label }) => {
-              const ok = health?.[key] ?? false;
-              return (
-                <div
-                  key={key}
-                  className={`flex items-center gap-2 rounded-lg border px-4 py-3 ${
-                    ok
-                      ? 'bg-green-50 border-green-200 text-green-800'
-                      : 'bg-red-50 border-red-200 text-red-800'
-                  }`}
-                >
-                  {ok ? (
-                    <CheckCircle2 className="w-5 h-5" />
-                  ) : (
-                    <AlertCircle className="w-5 h-5" />
-                  )}
-                  <span className="text-sm font-medium">{label}</span>
-                </div>
-              );
-            })}
-          </div>
+          <ComponentHealthGrid health={health} />
         </CardContent>
       </Card>
 
@@ -263,6 +234,8 @@ export default function AdminMonitoring() {
           </div>
         </CardContent>
       </Card>
+
+      <RecentErrors refreshToken={refreshToken} />
 
       <Dialog open={!!confirmAction} onOpenChange={(open) => !open && setConfirmAction(null)}>
         <DialogContent>
