@@ -18,7 +18,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 @Component
@@ -26,6 +28,10 @@ import org.springframework.web.client.RestTemplate;
 @Transactional(readOnly = true)
 @Slf4j
 public class AdminSystemFacadeImpl implements AdminSystemFacade {
+
+    private static final String MINIO_READY = "ready";
+    private static final String MINIO_UNAVAILABLE = "unavailable";
+    private static final String MINIO_UNKNOWN = "unknown";
 
     private final UserRepository userRepository;
     private final ResumeGroupRepository resumeGroupRepository;
@@ -57,14 +63,18 @@ public class AdminSystemFacadeImpl implements AdminSystemFacade {
                 .build();
     }
 
+    // Remote probes must not hold a database connection.
     @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ComponentHealthResponse getHealth() {
+        String minioStatus = checkMinio();
         return ComponentHealthResponse.builder()
                 .postgres(checkPostgres())
                 .redis(checkRedis())
                 .rabbitmq(checkRabbitMq())
                 .aiService(checkAiService())
-                .minio(checkMinio())
+                .minio(MINIO_READY.equals(minioStatus))
+                .minioStatus(minioStatus)
                 .build();
     }
 
@@ -117,8 +127,19 @@ public class AdminSystemFacadeImpl implements AdminSystemFacade {
         }
     }
 
-    private boolean checkMinio() {
-        // MinIO health is currently delegated to the AI service proxy or considered N/A.
-        return true;
+    private String checkMinio() {
+        try {
+            MinioProbe probe = restTemplate.getForObject(aiServiceUrl + "/admin/minio-health", MinioProbe.class);
+            if (probe != null && (MINIO_READY.equals(probe.status()) || MINIO_UNAVAILABLE.equals(probe.status()))) {
+                return probe.status();
+            }
+            log.warn("MinIO probe returned an unexpected answer");
+        } catch (RestClientException e) {
+            log.warn("MinIO probe unreachable through the AI service", e);
+        }
+        return MINIO_UNKNOWN;
+    }
+
+    private record MinioProbe(String status) {
     }
 }

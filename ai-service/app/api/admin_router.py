@@ -8,6 +8,7 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
+import httpx
 import pika
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
@@ -20,6 +21,7 @@ from app.config import (
     INTERNAL_API_KEY,
     JOB_PARSE_REQUEST_QUEUE,
     JOB_RANK_REQUEST_QUEUE,
+    MINIO_ENDPOINT,
     RABBITMQ_HOST,
     RABBITMQ_PASSWORD,
     RABBITMQ_PORT,
@@ -45,6 +47,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 START_TIME = time.time()
+MINIO_PROBE_TIMEOUT = httpx.Timeout(3.0, connect=2.0)
 
 # ─── Security ───
 
@@ -78,6 +81,26 @@ async def admin_status():
         "model_trained_at": meta.get("trained_at") if meta else None,
         "mq_connected": app_main._mq_is_connected,
     }
+
+
+async def _minio_is_ready() -> bool:
+    if not MINIO_ENDPOINT:
+        logger.warning("MinIO readiness probe skipped: MINIO_ENDPOINT is not set")
+        return False
+    url = f"{MINIO_ENDPOINT.rstrip('/')}/minio/health/ready"
+    try:
+        async with httpx.AsyncClient(timeout=MINIO_PROBE_TIMEOUT) as client:
+            response = await client.get(url)
+    except (httpx.HTTPError, httpx.InvalidURL) as error:
+        logger.warning("MinIO readiness probe failed: %s", type(error).__name__)
+        return False
+    return response.is_success
+
+
+@router.get("/minio-health")
+async def minio_health(_=Depends(verify_internal_key)) -> dict[str, str]:
+    """Report MinIO readiness as observed from this service."""
+    return {"status": "ready" if await _minio_is_ready() else "unavailable"}
 
 
 @router.get("/queue-stats")

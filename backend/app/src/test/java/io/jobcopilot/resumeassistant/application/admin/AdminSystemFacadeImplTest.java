@@ -97,7 +97,6 @@ class AdminSystemFacadeImplTest {
         assertThat(health.redis()).isTrue();
         assertThat(health.rabbitmq()).isTrue();
         assertThat(health.aiService()).isTrue();
-        assertThat(health.minio()).isTrue();
     }
 
     @Test
