@@ -20,7 +20,7 @@ import io.jobcopilot.resumeassistant.domain.shared.event.ai.ConversationRequestC
 import io.jobcopilot.resumeassistant.domain.shared.port.AiMessagePublisherPort;
 import io.jobcopilot.resumeassistant.domain.shared.service.FileStorageService;
 import io.jobcopilot.resumeassistant.domain.shared.service.MessageProvider;
-import io.jobcopilot.resumeassistant.infrastructure.storage.config.StorageProperties;
+import io.jobcopilot.resumeassistant.domain.shared.service.StorageReferencePolicy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -85,8 +85,11 @@ class ConversationApplicationServiceTest {
                 conversationRepository, jobRepository, resumeVersionRepository, messageProvider, contextService);
         AiOptimizedResumeService aiOptimizedResumeService = new AiOptimizedResumeService(
                 conversationRepository, resumeVersionRepository, resumeGroupRepository);
+        StorageReferencePolicy storageReferencePolicy = mock(StorageReferencePolicy.class);
+        lenient().when(storageReferencePolicy.presignedUrlExpirationHours()).thenReturn(7);
+        lenient().when(storageReferencePolicy.isManagedReference(anyString())).thenReturn(true);
         ConversationAttachmentService attachmentService = new ConversationAttachmentService(
-                conversationRepository, lifecycleService, fileStorageService, new StorageProperties());
+                conversationRepository, lifecycleService, fileStorageService, storageReferencePolicy);
         ConversationMessageService messageService = new ConversationMessageService(
                 conversationRepository, lifecycleService, contextService, attachmentService,
                 aiOptimizedResumeService, streamPort,
