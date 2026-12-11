@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.application.conversation;
 
+import io.jobcopilot.resumeassistant.domain.config.service.DynamicConfigReader;
 import io.jobcopilot.resumeassistant.api.conversation.dto.ConversationResponse;
 import io.jobcopilot.resumeassistant.api.conversation.dto.ConversationSummaryResponse;
 import io.jobcopilot.resumeassistant.api.conversation.dto.CreateConversationRequest;
@@ -20,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,6 +47,9 @@ class ConversationFacadeImplTest {
 
     @Mock
     private ConversationFailureMessageResolver failureMessageResolver;
+
+    @Mock
+    private DynamicConfigReader configReader;
 
     @InjectMocks
     private ConversationFacadeImpl conversationFacade;
@@ -143,4 +148,18 @@ class ConversationFacadeImplTest {
         // Then
         assertThat(message).isEqualTo("AI 请求暂时过于频繁，请几分钟后再试。");
     }
+    @Test
+    @DisplayName("Compaction advice follows the configured threshold and window")
+    void compactionAdviceFollowsConfiguration() {
+        Conversation conv = Conversation.create(USER_ID, "Chat", null, null);
+        conv.recordTokenUsage(600, 0);
+        when(applicationService.createConversation(any())).thenReturn(conv);
+        when(configReader.get("chat.contextWindow")).thenReturn(Optional.of("1000"));
+        when(configReader.get("chat.compactThreshold")).thenReturn(Optional.of("80"), Optional.of("50"));
+        CreateConversationRequest request = new CreateConversationRequest("Chat", null, null);
+
+        assertThat(conversationFacade.createConversation(request, USER_ID).compactAdvised()).isFalse();
+        assertThat(conversationFacade.createConversation(request, USER_ID).compactAdvised()).isTrue();
+    }
+
 }

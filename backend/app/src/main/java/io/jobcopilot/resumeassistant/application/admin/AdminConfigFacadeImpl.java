@@ -1,15 +1,14 @@
 package io.jobcopilot.resumeassistant.application.admin;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jobcopilot.resumeassistant.api.admin.dto.ConfigItemResponse;
 import io.jobcopilot.resumeassistant.api.admin.facade.AdminConfigFacade;
 import io.jobcopilot.resumeassistant.domain.admin.entity.AuditLog;
 import io.jobcopilot.resumeassistant.domain.admin.repository.AuditLogRepository;
+import io.jobcopilot.resumeassistant.domain.config.entity.DynamicConfig;
 import io.jobcopilot.resumeassistant.domain.config.repository.DynamicConfigRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,12 +22,9 @@ import java.util.UUID;
 @Transactional
 public class AdminConfigFacadeImpl implements AdminConfigFacade {
 
-    private static final String CONFIG_CHANGED_CHANNEL = "config:changed";
-
     private final DynamicConfigRepository configRepository;
     private final AuditLogRepository auditLogRepository;
-    private final StringRedisTemplate stringRedisTemplate;
-    private final ObjectMapper objectMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(readOnly = true)
@@ -49,24 +45,25 @@ public class AdminConfigFacadeImpl implements AdminConfigFacade {
         var cfg = configRepository.findByKey(key)
                 .orElseThrow(() -> new IllegalArgumentException("Config not found: " + key));
         if (cfg.isReadOnly()) throw new IllegalArgumentException("Config is read-only: " + key);
-        cfg.update(value, adminUserId);
-        var saved = configRepository.save(cfg);
-        audit(adminUserId, "UPDATE_CONFIG", "config", key, value);
-        publishConfigChanged(key, value);
-        return toResponse(saved);
+        return apply(cfg, value, "UPDATE_CONFIG", adminUserId);
     }
 
     @Override
     public ConfigItemResponse resetConfig(String key, UUID adminUserId) {
         var cfg = configRepository.findByKey(key)
                 .orElseThrow(() -> new IllegalArgumentException("Config not found: " + key));
-        cfg.update(cfg.getDefaultValue(), adminUserId);
+        return apply(cfg, cfg.getDefaultValue(), "RESET_CONFIG", adminUserId);
+    }
+
+    private ConfigItemResponse apply(DynamicConfig cfg, String value, String action, UUID adminUserId) {
+        cfg.update(value, adminUserId);
         var saved = configRepository.save(cfg);
-        audit(adminUserId, "RESET_CONFIG", "config", key, cfg.getDefaultValue());
+        audit(adminUserId, action, "config", cfg.getConfigKey(), cfg.isSensitive() ? "***" : value);
+        eventPublisher.publishEvent(new ConfigChanged(cfg.getConfigKey()));
         return toResponse(saved);
     }
 
-    private ConfigItemResponse toResponse(io.jobcopilot.resumeassistant.domain.config.entity.DynamicConfig c) {
+    private ConfigItemResponse toResponse(DynamicConfig c) {
         return ConfigItemResponse.builder()
                 .key(c.getConfigKey())
                 .value(c.isSensitive() ? "***" : c.getConfigValue())
@@ -83,21 +80,5 @@ public class AdminConfigFacadeImpl implements AdminConfigFacade {
                 .id(UUID.randomUUID()).adminUserId(adminUserId)
                 .action(action).targetType(targetType).targetId(targetId)
                 .details(details).createdAt(LocalDateTime.now()).build());
-    }
-
-    private void publishConfigChanged(String key, String value) {
-        try {
-            String message = objectMapper.writeValueAsString(new ConfigChangedMessage(key, value));
-            stringRedisTemplate.convertAndSend(CONFIG_CHANGED_CHANNEL, message);
-            log.info("Published config change: {} = {}", key, value);
-        } catch (JsonProcessingException e) {
-            log.error("Failed to serialize config change message for key: {}", key, e);
-        }
-    }
-
-    /**
-     * 配置变更广播消息 / Config change broadcast message.
-     */
-    private record ConfigChangedMessage(String key, String value) {
     }
 }

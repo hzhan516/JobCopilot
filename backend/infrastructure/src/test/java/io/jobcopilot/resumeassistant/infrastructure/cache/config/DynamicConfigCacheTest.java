@@ -1,54 +1,126 @@
 package io.jobcopilot.resumeassistant.infrastructure.cache.config;
 
-import org.junit.jupiter.api.BeforeEach;
+import io.jobcopilot.resumeassistant.domain.config.entity.DynamicConfig;
+import io.jobcopilot.resumeassistant.domain.config.repository.DynamicConfigRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * DynamicConfigCache 单元测试 / Unit tests for DynamicConfigCache.
- */
 @DisplayName("Dynamic Config Cache Tests")
 class DynamicConfigCacheTest {
 
-    @BeforeEach
-    void setUp() {
-        DynamicConfigCache.clear();
+    private static final String KEY = "chat.compactThreshold";
+
+    private final StubRepository repository = new StubRepository();
+    private final AtomicLong now = new AtomicLong();
+    private final DynamicConfigCache cache = new DynamicConfigCache(repository, now::get);
+
+    @Test
+    @DisplayName("First read loads the committed value, not a built-in default")
+    void firstReadLoadsCommittedValue() {
+        repository.values.put(KEY, "50");
+
+        assertThat(cache.get(KEY)).contains("50");
     }
 
     @Test
-    @DisplayName("Should store and retrieve value")
-    void shouldStoreAndRetrieveValue() {
-        DynamicConfigCache.put("app.name", "JobCopilot");
+    @DisplayName("Unknown key is empty and is looked up again")
+    void unknownKeyIsNotCached() {
+        assertThat(cache.get(KEY)).isEmpty();
+        repository.values.put(KEY, "50");
 
-        assertThat(DynamicConfigCache.get("app.name")).isEqualTo("JobCopilot");
+        assertThat(cache.get(KEY)).contains("50");
     }
 
     @Test
-    @DisplayName("Should return null for missing key")
-    void shouldReturnNullForMissingKey() {
-        assertThat(DynamicConfigCache.get("missing.key")).isNull();
+    @DisplayName("A missed notification is bounded by the TTL even under continuous reads")
+    void continuousReadsDoNotExtendTtl() {
+        repository.values.put(KEY, "80");
+        cache.get(KEY);
+        repository.values.put(KEY, "50");
+
+        now.addAndGet(Duration.ofSeconds(29).toNanos());
+        assertThat(cache.get(KEY)).contains("80");
+        now.addAndGet(Duration.ofSeconds(1).toNanos());
+        assertThat(cache.get(KEY)).contains("50");
     }
 
     @Test
-    @DisplayName("Should update existing value")
-    void shouldUpdateExistingValue() {
-        DynamicConfigCache.put("app.name", "Old");
-        DynamicConfigCache.put("app.name", "New");
+    @DisplayName("Invalidation forces the next read to load the committed value")
+    void invalidateReloads() {
+        repository.values.put(KEY, "80");
+        cache.get(KEY);
+        repository.values.put(KEY, "50");
 
-        assertThat(DynamicConfigCache.get("app.name")).isEqualTo("New");
+        cache.invalidate(KEY);
+
+        assertThat(cache.get(KEY)).contains("50");
     }
 
     @Test
-    @DisplayName("Should clear all entries")
-    void shouldClearAllEntries() {
-        DynamicConfigCache.put("app.name", "JobCopilot");
-        DynamicConfigCache.put("app.version", "1.0.0");
+    @DisplayName("A load that started before invalidation cannot repopulate the old value")
+    void invalidateWinsOverInFlightLoad() throws InterruptedException {
+        repository.values.put(KEY, "80");
+        CountDownLatch loaded = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        repository.afterRead = () -> {
+            loaded.countDown();
+            await(release);
+        };
+        Thread reader = Thread.ofPlatform().start(() -> cache.get(KEY));
+        assertThat(loaded.await(5, TimeUnit.SECONDS)).isTrue();
+        repository.afterRead = () -> { };
+        repository.values.put(KEY, "50");
+        Thread invalidator = Thread.ofPlatform().start(() -> cache.invalidate(KEY));
+        invalidator.join(200);
 
-        DynamicConfigCache.clear();
+        release.countDown();
+        reader.join(5_000);
+        invalidator.join(5_000);
 
-        assertThat(DynamicConfigCache.get("app.name")).isNull();
-        assertThat(DynamicConfigCache.get("app.version")).isNull();
+        assertThat(cache.get(KEY)).contains("50");
+    }
+
+    private static void await(CountDownLatch latch) {
+        try {
+            if (!latch.await(5, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Latch timed out");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final class StubRepository implements DynamicConfigRepository {
+        private final Map<String, String> values = new ConcurrentHashMap<>();
+        private volatile Runnable afterRead = () -> { };
+
+        @Override
+        public Optional<DynamicConfig> findByKey(String key) {
+            String value = values.get(key);
+            afterRead.run();
+            return Optional.ofNullable(value).map(v -> DynamicConfig.builder().configKey(key).configValue(v).build());
+        }
+
+        @Override
+        public List<DynamicConfig> findAll() {
+            return List.of();
+        }
+
+        @Override
+        public DynamicConfig save(DynamicConfig config) {
+            return config;
+        }
     }
 }

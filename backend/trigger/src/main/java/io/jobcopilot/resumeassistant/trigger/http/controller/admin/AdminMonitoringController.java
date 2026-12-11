@@ -39,7 +39,9 @@ public class AdminMonitoringController {
     public ApiResponse<Map<String, Object>> getMetrics() {
         var regCounter = meterRegistry.find("jobcopilot.users.registrations").counter();
         var aiTimer = meterRegistry.find("jobcopilot.ai.parsing.duration").timer();
+        var publishFailures = meterRegistry.find("jobcopilot.config.publish.failures").counter();
         return ApiResponse.success(Map.of(
+                "configPublishFailures", publishFailures != null ? publishFailures.count() : 0,
                 "registrations", regCounter != null ? regCounter.count() : 0,
                 "aiParsingCount", aiTimer != null ? aiTimer.count() : 0
         ));

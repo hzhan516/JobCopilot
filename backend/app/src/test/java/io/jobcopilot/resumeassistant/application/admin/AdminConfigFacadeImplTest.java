@@ -1,23 +1,33 @@
 package io.jobcopilot.resumeassistant.application.admin;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.jobcopilot.resumeassistant.api.admin.dto.ConfigItemResponse;
+import io.jobcopilot.resumeassistant.api.admin.facade.AdminConfigFacade;
+import io.jobcopilot.resumeassistant.domain.admin.entity.AuditLog;
 import io.jobcopilot.resumeassistant.domain.admin.repository.AuditLogRepository;
 import io.jobcopilot.resumeassistant.domain.config.entity.DynamicConfig;
 import io.jobcopilot.resumeassistant.domain.config.repository.DynamicConfigRepository;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.Spy;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,111 +36,138 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * AdminConfigFacadeImpl 单元测试 / Unit tests for AdminConfigFacadeImpl.
- */
-@ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
+@SpringJUnitConfig(AdminConfigFacadeImplTest.Config.class)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 @DisplayName("Admin Config Facade Tests")
 class AdminConfigFacadeImplTest {
 
     private static final UUID ADMIN_ID = UUID.randomUUID();
+    private static final String KEY = "chat.compactThreshold";
+    private static final String NOTIFICATION = "{\"key\":\"" + KEY + "\"}";
 
-    @Mock
+    @Autowired
+    private AdminConfigFacade facade;
+    @Autowired
     private DynamicConfigRepository configRepository;
-
-    @Mock
+    @Autowired
     private AuditLogRepository auditLogRepository;
-
-    @Mock
-    private StringRedisTemplate stringRedisTemplate;
-
-    @Spy
-    private ObjectMapper objectMapper = new ObjectMapper();
-
-    @InjectMocks
-    private AdminConfigFacadeImpl facade;
-
-    private DynamicConfig testConfig;
+    @Autowired
+    private StringRedisTemplate redis;
+    @Autowired
+    private MeterRegistry meterRegistry;
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
     @BeforeEach
     void setUp() {
-        testConfig = DynamicConfig.builder()
-                .configKey("log.aiServiceLevel")
-                .configValue("INFO")
-                .defaultValue("INFO")
-                .description("AI service log level")
-                .category("logging")
-                .valueType("STRING")
-                .sensitive(false)
-                .readOnly(false)
-                .build();
-        when(auditLogRepository.save(any())).thenReturn(null);
+        when(configRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+        givenConfig(KEY, "50", "80", false, false);
     }
 
     @Test
-    @DisplayName("Should update config and publish change event")
-    void shouldUpdateConfigAndPublishChangeEvent() {
-        when(configRepository.findByKey("log.aiServiceLevel")).thenReturn(Optional.of(testConfig));
-        when(configRepository.save(any())).thenReturn(testConfig);
-        ArgumentCaptor<String> channelCaptor = ArgumentCaptor.forClass(String.class);
-        ArgumentCaptor<String> messageCaptor = ArgumentCaptor.forClass(String.class);
+    @DisplayName("Update notifies the key only, after commit")
+    void updateNotifiesKeyOnly() {
+        assertThat(facade.updateConfig(KEY, "60", ADMIN_ID).value()).isEqualTo("60");
 
-        ConfigItemResponse response = facade.updateConfig("log.aiServiceLevel", "DEBUG", ADMIN_ID);
+        verify(redis).convertAndSend("config:changed", NOTIFICATION);
+    }
 
-        assertThat(response.value()).isEqualTo("DEBUG");
-        verify(configRepository).save(testConfig);
+    @Test
+    @DisplayName("Reset restores the default and notifies")
+    void resetRestoresDefaultAndNotifies() {
+        assertThat(facade.resetConfig(KEY, ADMIN_ID).value()).isEqualTo("80");
+
+        verify(redis).convertAndSend("config:changed", NOTIFICATION);
         verify(auditLogRepository).save(any());
-        verify(stringRedisTemplate).convertAndSend(channelCaptor.capture(), messageCaptor.capture());
-        assertThat(channelCaptor.getValue()).isEqualTo("config:changed");
-        assertThat(messageCaptor.getValue()).contains("\"key\":\"log.aiServiceLevel\"");
-        assertThat(messageCaptor.getValue()).contains("\"value\":\"DEBUG\"");
     }
 
     @Test
-    @DisplayName("Should throw when updating read-only config")
-    void shouldThrowWhenUpdatingReadOnlyConfig() {
-        DynamicConfig readOnly = DynamicConfig.builder()
-                .configKey("readonly.key")
-                .configValue("v1")
-                .defaultValue("v1")
-                .description("Read only")
-                .category("system")
-                .valueType("STRING")
-                .sensitive(false)
-                .readOnly(true)
-                .build();
-        when(configRepository.findByKey("readonly.key")).thenReturn(Optional.of(readOnly));
+    @DisplayName("A rolled back change notifies nothing")
+    void rollbackNotifiesNothing() {
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            facade.updateConfig(KEY, "60", ADMIN_ID);
+            status.setRollbackOnly();
+        });
+
+        verify(redis, never()).convertAndSend(any(), any());
+    }
+
+    @Test
+    @DisplayName("A publish failure keeps the committed result and is counted")
+    void publishFailureIsCounted() {
+        doThrow(new RedisConnectionFailureException("redis down"))
+                .when(redis).convertAndSend(any(), any());
+
+        assertThat(facade.updateConfig(KEY, "60", ADMIN_ID).value()).isEqualTo("60");
+
+        assertThat(meterRegistry.get("jobcopilot.config.publish.failures").counter().count()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Sensitive values are masked in audit details and responses")
+    void sensitiveValuesAreMasked() {
+        givenConfig("secret.key", "old", "default", true, false);
+        ArgumentCaptor<AuditLog> audit = ArgumentCaptor.forClass(AuditLog.class);
+
+        assertThat(facade.updateConfig("secret.key", "top-secret", ADMIN_ID).value()).isEqualTo("***");
+
+        verify(auditLogRepository).save(audit.capture());
+        assertThat(audit.getValue().getDetails()).doesNotContain("top-secret");
+    }
+
+    @Test
+    @DisplayName("Read-only and unknown keys are rejected without a notification")
+    void rejectsReadOnlyAndUnknownKeys() {
+        givenConfig("readonly.key", "v1", "v1", false, true);
 
         assertThatThrownBy(() -> facade.updateConfig("readonly.key", "v2", ADMIN_ID))
-                .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("read-only");
-
-        verify(stringRedisTemplate, never()).convertAndSend(any(), any());
-    }
-
-    @Test
-    @DisplayName("Should throw when config not found")
-    void shouldThrowWhenConfigNotFound() {
-        when(configRepository.findByKey("missing.key")).thenReturn(Optional.empty());
-
         assertThatThrownBy(() -> facade.updateConfig("missing.key", "x", ADMIN_ID))
-                .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Config not found");
-
-        verify(stringRedisTemplate, never()).convertAndSend(any(), any());
+        verify(redis, never()).convertAndSend(any(), any());
     }
 
-    @Test
-    @DisplayName("Should reset config without broadcasting")
-    void shouldResetConfigWithoutBroadcasting() {
-        when(configRepository.findByKey("log.aiServiceLevel")).thenReturn(Optional.of(testConfig));
-        when(configRepository.save(any())).thenReturn(testConfig);
+    private void givenConfig(String key, String value, String defaultValue, boolean sensitive, boolean readOnly) {
+        when(configRepository.findByKey(key)).thenReturn(Optional.of(DynamicConfig.builder()
+                .configKey(key).configValue(value).defaultValue(defaultValue)
+                .category("test").valueType("STRING").sensitive(sensitive).readOnly(readOnly).build()));
+    }
 
-        facade.resetConfig("log.aiServiceLevel", ADMIN_ID);
+    @Configuration
+    @EnableTransactionManagement
+    @Import({AdminConfigFacadeImpl.class, ConfigChangeBroadcaster.class})
+    static class Config {
+        @Bean
+        DynamicConfigRepository configRepository() {
+            return mock(DynamicConfigRepository.class);
+        }
 
-        verify(configRepository).save(testConfig);
-        verify(auditLogRepository).save(any());
-        verify(stringRedisTemplate, never()).convertAndSend(any(), any());
+        @Bean
+        AuditLogRepository auditLogRepository() {
+            return mock(AuditLogRepository.class);
+        }
+
+        @Bean
+        StringRedisTemplate redis() {
+            return mock(StringRedisTemplate.class);
+        }
+
+        @Bean
+        ObjectMapper objectMapper() {
+            return new ObjectMapper();
+        }
+
+        @Bean
+        MeterRegistry meterRegistry() {
+            return new SimpleMeterRegistry();
+        }
+
+        /** A real manager over a mock connection keeps propagation and commit semantics. */
+        @Bean
+        PlatformTransactionManager transactionManager() throws SQLException {
+            DataSource dataSource = mock(DataSource.class);
+            when(dataSource.getConnection()).thenAnswer(call -> mock(Connection.class));
+            return new DataSourceTransactionManager(dataSource);
+        }
     }
 }

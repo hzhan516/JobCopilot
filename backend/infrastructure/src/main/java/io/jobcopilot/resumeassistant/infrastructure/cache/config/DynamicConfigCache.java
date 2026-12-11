@@ -1,41 +1,66 @@
 package io.jobcopilot.resumeassistant.infrastructure.cache.config;
 
+import io.jobcopilot.resumeassistant.domain.config.entity.DynamicConfig;
+import io.jobcopilot.resumeassistant.domain.config.repository.DynamicConfigRepository;
+import io.jobcopilot.resumeassistant.domain.config.service.DynamicConfigReader;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.LongSupplier;
 
 /**
- * 动态配置本地缓存 / Local cache for dynamic configuration values.
- * <p>
- * 后端实例通过 Redis Pub/Sub 接收配置变更通知后，将最新值写入该缓存，
- * 供本地快速读取。每个 JVM 实例独立维护一份内存副本。
- * Backend instances write the latest config values here after receiving
- * change notifications via Redis Pub/Sub, for fast local reads.
+ * Per-JVM read-through cache over the committed configuration in PostgreSQL.
+ *
+ * <p>Entries expire a fixed time after loading, so a replica that misses a
+ * Redis notification cannot stay stale. Loading happens inside
+ * {@link ConcurrentHashMap#compute}, which makes a concurrent
+ * {@link #invalidate} wait for the load and then remove its result.</p>
  */
-public final class DynamicConfigCache {
+@Component
+public class DynamicConfigCache implements DynamicConfigReader {
 
-    private static final ConcurrentHashMap<String, String> CACHE = new ConcurrentHashMap<>();
+    static final Duration TTL = Duration.ofSeconds(30);
 
-    private DynamicConfigCache() {
-        // utility class
+    private final ConcurrentHashMap<String, Entry> entries = new ConcurrentHashMap<>();
+    private final DynamicConfigRepository repository;
+    private final LongSupplier nanoClock;
+
+    @Autowired
+    public DynamicConfigCache(DynamicConfigRepository repository) {
+        this(repository, System::nanoTime);
     }
 
-    /**
-     * 写入或更新缓存项 / Put or update a cached entry.
-     */
-    public static void put(String key, String value) {
-        CACHE.put(key, value);
+    DynamicConfigCache(DynamicConfigRepository repository, LongSupplier nanoClock) {
+        this.repository = repository;
+        this.nanoClock = nanoClock;
     }
 
-    /**
-     * 读取缓存项 / Read a cached entry.
-     */
-    public static String get(String key) {
-        return CACHE.get(key);
+    @Override
+    public Optional<String> get(String key) {
+        Entry entry = entries.compute(key,
+                (k, current) -> current != null && !isExpired(current) ? current : load(k));
+        return Optional.ofNullable(entry).map(Entry::value);
     }
 
-    /**
-     * 清空缓存 / Clear all cached entries.
-     */
-    public static void clear() {
-        CACHE.clear();
+    public void invalidate(String key) {
+        entries.remove(key);
+    }
+
+    private boolean isExpired(Entry entry) {
+        return nanoClock.getAsLong() - entry.loadedAt() >= TTL.toNanos();
+    }
+
+    private Entry load(String key) {
+        long loadedAt = nanoClock.getAsLong();
+        return repository.findByKey(key)
+                .map(DynamicConfig::getConfigValue)
+                .map(value -> new Entry(value, loadedAt))
+                .orElse(null);
+    }
+
+    private record Entry(String value, long loadedAt) {
     }
 }
