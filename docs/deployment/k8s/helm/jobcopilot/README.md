@@ -123,6 +123,13 @@ kubectl create secret generic jobcopilot-secrets \
   --from-literal=ADMIN_EMAIL=admin@example.com \
   --from-literal=ADMIN_PASSWORD=your-admin-password \
   --from-literal=POSTGRES_PASSWORD=... \
+  --from-literal=SPRING_DATASOURCE_USERNAME=resume_user \
+  --from-literal=SPRING_DATASOURCE_PASSWORD=... \
+  --from-literal=RABBITMQ_USERNAME=... \
+  --from-literal=SPRING_RABBITMQ_USERNAME=... \
+  --from-literal=SPRING_RABBITMQ_PASSWORD=... \
+  --from-literal=RABBITMQ_DEFAULT_USER=... \
+  --from-literal=RABBITMQ_DEFAULT_PASS=... \
   --from-literal=RABBITMQ_PASSWORD=... \
   --from-literal=REDIS_PASSWORD=... \
   --from-literal=MINIO_ACCESS_KEY=... \
@@ -244,4 +251,17 @@ For embedded HA, consider:
 
 ## Upgrading from an earlier chart
 
-Earlier chart versions left the PostgreSQL data on the container's ephemeral storage, not on the PVC. Any pod recreation, including this upgrade, discards it. Dump the database before upgrading (`kubectl exec <postgres-pod> -- pg_dumpall -U resume_user > backup.sql`) and restore it afterwards.
+Earlier chart versions left the PostgreSQL data on the container's ephemeral storage, not on the PVC. Any pod recreation, including this upgrade, discards it, so take the dump before upgrading.
+
+```bash
+# 1. With Argo CD, disable automated sync first so the upgrade cannot run before the dump.
+# 2. Dump the database from the old pod.
+kubectl exec <postgres-pod> -- pg_dump -U resume_user -Fc resume_assistant > backup.dump
+# 3. Upgrade, then stop everything that writes to the database.
+kubectl scale deploy <release>-jobcopilot-backend <release>-jobcopilot-ai-service <release>-jobcopilot-ai-worker --replicas=0
+# 4. Restore into an empty database: the new volume was already seeded, so drop it first.
+kubectl exec <postgres-pod> -- dropdb -U resume_user --force resume_assistant
+kubectl exec <postgres-pod> -- createdb -U resume_user resume_assistant
+kubectl exec -i <postgres-pod> -- pg_restore -U resume_user -d resume_assistant --exit-on-error < backup.dump
+# 5. Scale the deployments back to their previous replica counts.
+```

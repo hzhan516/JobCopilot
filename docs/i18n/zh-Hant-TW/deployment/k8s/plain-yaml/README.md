@@ -51,7 +51,12 @@ kubectl create secret generic jobcopilot-secrets \
   --from-literal=ADMIN_EMAIL=admin@example.com \
   --from-literal=ADMIN_PASSWORD=your-admin-password \
   --from-literal=POSTGRES_PASSWORD=your-password \
-  --from-literal=RABBITMQ_PASSWORD=your-rabbitmq-password \
+  --from-literal=RABBITMQ_PASSWORD=guest \
+  --from-literal=SPRING_DATASOURCE_USERNAME=resume_user \
+  --from-literal=SPRING_DATASOURCE_PASSWORD=your-password \
+  --from-literal=RABBITMQ_USERNAME=guest \
+  --from-literal=SPRING_RABBITMQ_USERNAME=guest \
+  --from-literal=SPRING_RABBITMQ_PASSWORD=guest \
   --from-literal=REDIS_PASSWORD=your-redis-password \
   --from-literal=MINIO_ACCESS_KEY=your-minio-access-key \
   --from-literal=MINIO_SECRET_KEY=your-minio-secret-key \
