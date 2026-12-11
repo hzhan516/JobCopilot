@@ -25,6 +25,14 @@ export const profileService = {
     }
     throw new Error(response.data.message);
   },
+
+  /** Permanently deletes the signed-in account; the typed email is the user's confirmation. */
+  deleteAccount: async (email: string): Promise<void> => {
+    const response = await apiClient.delete<ApiResponse<null>>('/v1/profile/account', { data: { email } });
+    if (response.data.code !== 200) {
+      throw new Error(response.data.message);
+    }
+  },
 };
 
 export default profileService;

@@ -4,6 +4,7 @@ import type { Profile } from '@/types'
 const apiMock = vi.hoisted(() => ({
   get: vi.fn(),
   put: vi.fn(),
+  delete: vi.fn(),
 }))
 
 vi.mock('./api', () => ({
@@ -94,5 +95,19 @@ describe('profileService', () => {
     await expect(
       profileService.updateAvatar({ avatarUrl: 'https://example.com/huge.png' })
     ).rejects.toThrow('File too large')
+  })
+
+  it('deleteAccount sends the typed email in the request body', async () => {
+    apiMock.delete.mockResolvedValue({ data: { code: 200, data: null } })
+
+    await profileService.deleteAccount('me@example.com')
+
+    expect(apiMock.delete).toHaveBeenCalledWith('/v1/profile/account', { data: { email: 'me@example.com' } })
+  })
+
+  it('deleteAccount surfaces a refusal', async () => {
+    apiMock.delete.mockResolvedValue({ data: { code: 400, message: 'mismatch' } })
+
+    await expect(profileService.deleteAccount('x')).rejects.toThrow('mismatch')
   })
 })

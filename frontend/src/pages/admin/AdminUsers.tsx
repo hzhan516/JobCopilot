@@ -73,10 +73,10 @@ export default function AdminUsers() {
                             </button>
                           )}
                           <button
-                            onClick={() => deleteUser(u.id)}
+                            onClick={() => { if (window.confirm(t('admin.users.deleteConfirm', { email: u.email }))) deleteUser(u.id); }}
                             className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50"
                           >
-                            Delete
+                            {t('admin.users.delete')}
                           </button>
                         </>
                       )}

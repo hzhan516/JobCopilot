@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -44,6 +44,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { DeleteAccountDialog } from '@/components/profile/DeleteAccountDialog';
+import { profileService } from '@/services/profileService';
 
 /**
  * Returns the browser's supported time zones or a curated fallback list.
@@ -110,6 +112,7 @@ export default function Profile() {
   const navigate = useNavigate();
   const { profile, loading, fetchProfile, updateProfile, updateAvatar } = useProfileStore();
   const { timeZone, updateTimeZone, resetTimeZone } = useTimeZone();
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const profileSchema = useProfileSchema();
 
@@ -142,6 +145,18 @@ export default function Profile() {
       });
     }
   }, [profile, form]);
+
+  const handleDeleteAccount = async (typedEmail: string) => {
+    try {
+      await profileService.deleteAccount(typedEmail);
+    } catch {
+      toast.error(t('profile.deleteAccount.failed'));
+      return;
+    }
+    toast.success(t('profile.deleteAccount.done'));
+    logout();
+    navigate('/login');
+  };
 
   const handleLogout = () => {
     logout();
@@ -412,6 +427,26 @@ export default function Profile() {
           </div>
         </CardContent>
       </Card>
+
+      {user?.role !== 'ADMIN' && (
+        <Card className="border-red-200">
+          <CardHeader>
+            <CardTitle className="text-lg text-red-600">{t('profile.deleteAccount.title')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-gray-600">{t('profile.deleteAccount.warning')}</p>
+            <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+              {t('profile.deleteAccount.open')}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+      <DeleteAccountDialog
+        open={deleteOpen}
+        email={user?.email ?? ''}
+        onOpenChange={setDeleteOpen}
+        onConfirm={handleDeleteAccount}
+      />
 
       <div className="pt-4">
         <Button variant="destructive" onClick={handleLogout} className="w-full sm:w-auto">

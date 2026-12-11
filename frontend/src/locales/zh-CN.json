@@ -565,7 +565,17 @@
     "goToResumes": "前往简历",
     "preferences": "偏好设置",
     "timeZone": "时区",
-    "timeZoneAuto": "自动检测 ({timeZone})"
+    "timeZoneAuto": "自动检测 ({timeZone})",
+    "deleteAccount": {
+      "title": "删除账号",
+      "warning": "删除账号不可逆，且会清空你的全部数据（简历、岗位、对话与跟踪记录），无法恢复。",
+      "open": "删除我的账号",
+      "instruction": "请手动输入你的邮箱（{{email}}）以确认。输入框不支持粘贴。",
+      "inputLabel": "输入你的邮箱",
+      "confirm": "永久删除",
+      "failed": "删除失败，请检查输入的邮箱后重试。",
+      "done": "你的账号已删除。"
+    }
   },
   "language": {
     "en": "English",
@@ -624,7 +634,9 @@
     },
     "users": {
       "suspend": "停用",
-      "activate": "启用"
+      "activate": "启用",
+      "delete": "删除",
+      "deleteConfirm": "永久删除 {{email}}？此操作不可恢复，并会清空该用户的全部数据。"
     },
     "common": {
       "title": "管理后台"

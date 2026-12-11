@@ -565,7 +565,17 @@
     "goToResumes": "Go to Resumes",
     "preferences": "Preferences",
     "timeZone": "Time Zone",
-    "timeZoneAuto": "Auto-detect ({timeZone})"
+    "timeZoneAuto": "Auto-detect ({timeZone})",
+    "deleteAccount": {
+      "title": "Delete account",
+      "warning": "Deleting your account is permanent and cannot be undone. All your data (resumes, jobs, conversations and tracking records) will be erased.",
+      "open": "Delete my account",
+      "instruction": "To confirm, type your email address ({{email}}). Pasting is disabled.",
+      "inputLabel": "Type your email address",
+      "confirm": "Delete permanently",
+      "failed": "Could not delete the account. Check the email you typed and try again.",
+      "done": "Your account has been deleted."
+    }
   },
   "language": {
     "en": "English",
@@ -624,7 +634,9 @@
     },
     "users": {
       "suspend": "Suspend",
-      "activate": "Activate"
+      "activate": "Activate",
+      "delete": "Delete",
+      "deleteConfirm": "Permanently delete {{email}}? This cannot be undone and erases all of the user's data."
     },
     "common": {
       "title": "Admin"

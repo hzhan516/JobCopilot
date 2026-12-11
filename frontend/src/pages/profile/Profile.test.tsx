@@ -63,6 +63,10 @@ vi.mock('@/utils/i18n', () => ({
   formatDateTime: (date: string) => date,
 }))
 
+vi.mock('@/services/profileService', () => ({
+  profileService: { deleteAccount: vi.fn() },
+}))
+
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
@@ -87,6 +91,10 @@ vi.mock('@/components/ui/card', () => ({
   CardContent: ({ children, className }: any) => <div className={className}>{children}</div>,
   CardHeader: ({ children, className }: any) => <div className={className}>{children}</div>,
   CardTitle: ({ children, className }: any) => <div className={className}>{children}</div>,
+}))
+
+vi.mock('@/components/profile/DeleteAccountDialog', () => ({
+  DeleteAccountDialog: ({ open }: any) => (open ? <div data-testid="delete-dialog" /> : null),
 }))
 
 vi.mock('@/components/ui/badge', () => ({
@@ -160,6 +168,13 @@ describe('Profile page', () => {
 
     expect(screen.getByText('profile.title')).toBeInTheDocument()
     expect(screen.getByText('profile.subtitle')).toBeInTheDocument()
+  })
+
+  it('opens the delete-account dialog from the danger zone', () => {
+    render(<Profile />)
+    expect(screen.queryByTestId('delete-dialog')).toBeNull()
+    fireEvent.click(screen.getByText('profile.deleteAccount.open'))
+    expect(screen.getByTestId('delete-dialog')).toBeTruthy()
   })
 
   it('fetches profile on mount', () => {

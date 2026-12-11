@@ -565,7 +565,17 @@
     "goToResumes": "前往履歷",
     "preferences": "偏好設定",
     "timeZone": "時區",
-    "timeZoneAuto": "自動檢測 ({timeZone})"
+    "timeZoneAuto": "自動檢測 ({timeZone})",
+    "deleteAccount": {
+      "title": "刪除帳號",
+      "warning": "刪除帳號不可逆，且會清空你的全部資料（履歷、職缺、對話與追蹤記錄），無法復原。",
+      "open": "刪除我的帳號",
+      "instruction": "請手動輸入你的信箱（{{email}}）以確認。輸入框不支援貼上。",
+      "inputLabel": "輸入你的信箱",
+      "confirm": "永久刪除",
+      "failed": "刪除失敗，請檢查輸入的信箱後重試。",
+      "done": "你的帳號已刪除。"
+    }
   },
   "language": {
     "en": "English",
@@ -624,7 +634,9 @@
     },
     "users": {
       "suspend": "停用",
-      "activate": "啟用"
+      "activate": "啟用",
+      "delete": "刪除",
+      "deleteConfirm": "永久刪除 {{email}}？此操作不可復原，並會清空該使用者的全部資料。"
     },
     "common": {
       "title": "管理後台"
