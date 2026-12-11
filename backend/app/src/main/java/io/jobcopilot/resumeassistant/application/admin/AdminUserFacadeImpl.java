@@ -52,6 +52,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
 
     @Override
     public AdminUserResponse updateUserRole(UUID id, String role, UUID adminUserId) {
+        rejectOwnAccount(id, adminUserId);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         user.updateRole(UserRole.valueOf(role));
@@ -62,6 +63,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
 
     @Override
     public AdminUserResponse updateUserStatus(UUID id, String status, UUID adminUserId) {
+        rejectOwnAccount(id, adminUserId);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         user.updateStatus(UserStatus.valueOf(status));
@@ -72,11 +74,19 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
 
     @Override
     public void deleteUser(UUID id, UUID adminUserId) {
+        rejectOwnAccount(id, adminUserId);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         user.updateStatus(UserStatus.DELETED);
         userRepository.save(user);
         audit(adminUserId, "DELETE_USER", "user", id.toString(), null);
+    }
+
+    /** Keeps the acting admin usable, so the console can never lose its last administrator. */
+    private void rejectOwnAccount(UUID id, UUID adminUserId) {
+        if (id.equals(adminUserId)) {
+            throw new IllegalArgumentException("Administrators cannot change their own account");
+        }
     }
 
     private AdminUserResponse toListResponse(User u) {

@@ -144,4 +144,18 @@ class AdminUserFacadeImplTest {
 
         assertThat(testUser.getStatus()).isEqualTo(UserStatus.DELETED);
     }
+
+    @Test
+    @DisplayName("An admin cannot suspend, demote or delete their own account")
+    void rejectsChangesToOwnAccount() {
+        when(userRepository.findById(ADMIN_ID)).thenReturn(Optional.of(testUser));
+
+        assertThatThrownBy(() -> facade.updateUserStatus(ADMIN_ID, "SUSPENDED", ADMIN_ID))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> facade.updateUserRole(ADMIN_ID, "JOB_SEEKER", ADMIN_ID))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> facade.deleteUser(ADMIN_ID, ADMIN_ID))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(userRepository, never()).save(any());
+    }
 }

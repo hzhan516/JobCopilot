@@ -60,12 +60,14 @@ export default function AdminUsers() {
                       >
                         Toggle Role
                       </button>
-                      <button
-                        onClick={() => handleStatusToggle(u.id, u.status)}
-                        className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
-                      >
-                        {t(u.status === 'ACTIVE' ? 'admin.users.suspend' : 'admin.users.activate')}
-                      </button>
+                      {u.status !== 'DELETED' && (
+                        <button
+                          onClick={() => handleStatusToggle(u.id, u.status)}
+                          className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
+                        >
+                          {t(u.status === 'ACTIVE' ? 'admin.users.suspend' : 'admin.users.activate')}
+                        </button>
+                      )}
                       <button
                         onClick={() => deleteUser(u.id)}
                         className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50"

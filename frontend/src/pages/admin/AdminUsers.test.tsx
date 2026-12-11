@@ -36,4 +36,10 @@ describe('AdminUsers account status', () => {
     fireEvent.click(screen.getByRole('button', { name: 'admin.users.activate' }));
     expect(updateUserStatus).toHaveBeenCalledWith('u1', 'ACTIVE');
   });
+
+  it('offers no status change for a deleted account', () => {
+    status = 'DELETED';
+    render(<AdminUsers />);
+    expect(screen.queryByRole('button', { name: /admin\.users\./ })).toBeNull();
+  });
 });

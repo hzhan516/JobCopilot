@@ -279,6 +279,21 @@ class AuthApplicationServiceTest {
     }
 
     @Test
+    @DisplayName("A suspended account cannot log in with Google")
+    void suspendedGoogleAccountIsRefused() {
+        User suspended = User.create(TEST_EMAIL, OAuthProvider.GOOGLE);
+        suspended.updateStatus(UserStatus.SUSPENDED);
+        when(googleTokenVerifierPort.verify("token")).thenReturn(
+                new GoogleTokenVerifierPort.GoogleUserInfo(TEST_EMAIL, "g-1", null, null, true));
+        when(userRepository.findByEmail(TEST_EMAIL)).thenReturn(Optional.of(suspended));
+
+        assertThatThrownBy(() -> authService.loginByGoogle(
+                io.jobcopilot.resumeassistant.application.user.command.LoginByGoogleCommand.builder()
+                        .idToken("token").build()))
+                .isInstanceOf(AuthException.class);
+    }
+
+    @Test
     @DisplayName("Should throw exception when login with non-existent email")
     void shouldThrowExceptionWhenLoginWithNonExistentEmail() {
         // 给定
