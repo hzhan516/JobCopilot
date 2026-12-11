@@ -87,6 +87,7 @@ public class AuthApplicationService {
         if (!passwordEncoder.matches(command.password(), credential.getCredentialValue())) {
             throw new AuthException(AuthException.ErrorType.INVALID_CREDENTIALS);
         }
+        requireActive(user);
 
         return user;
     }
@@ -107,6 +108,7 @@ public class AuthApplicationService {
             }
 
             if (user.getAuthProvider() == OAuthProvider.GOOGLE) {
+                requireActive(user);
                 updateOAuthBindingIfNeeded(user.getId(), googleUserInfo);
                 return user;
             }
@@ -135,6 +137,13 @@ public class AuthApplicationService {
         userOAuthBindingRepository.save(binding);
 
         return savedUser;
+    }
+
+    /** Reuses the credential error so callers cannot probe which accounts are suspended. */
+    private void requireActive(User user) {
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new AuthException(AuthException.ErrorType.INVALID_CREDENTIALS);
+        }
     }
 
     private void updateOAuthBindingIfNeeded(UUID userId, GoogleTokenVerifierPort.GoogleUserInfo googleUserInfo) {
@@ -180,9 +189,7 @@ public class AuthApplicationService {
         User user = userRepository.findById(UUID.fromString(userId))
                 .orElseThrow(() -> new AuthException(AuthException.ErrorType.INVALID_CREDENTIALS));
 
-        if (user.getStatus() == UserStatus.DELETED) {
-            throw new AuthException(AuthException.ErrorType.INVALID_CREDENTIALS);
-        }
+        requireActive(user);
 
         TokenPair tokens = tokenService.generateTokenPair(userId, user.getRole().name());
         return new AuthTokenResult(user, tokens);

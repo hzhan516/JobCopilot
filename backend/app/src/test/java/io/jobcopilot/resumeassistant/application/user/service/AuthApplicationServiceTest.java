@@ -260,6 +260,25 @@ class AuthApplicationServiceTest {
     }
 
     @Test
+    @DisplayName("A suspended account cannot log in or refresh its tokens")
+    void suspendedAccountIsRefused() {
+        testUser.updateStatus(UserStatus.SUSPENDED);
+        when(userRepository.findByEmail(TEST_EMAIL)).thenReturn(Optional.of(testUser));
+        when(userCredentialRepository.findByUserIdAndType(testUser.getId(), CredentialType.PASSWORD))
+                .thenReturn(Optional.of(testCredential));
+        when(passwordEncoder.matches(TEST_PASSWORD, TEST_HASHED_PASSWORD)).thenReturn(true);
+        when(tokenService.validateTokenDetailed("refresh"))
+                .thenReturn(io.jobcopilot.resumeassistant.api.user.dto.TokenValidationResult.VALID);
+        when(tokenService.getUserIdFromToken("refresh")).thenReturn(testUser.getId().toString());
+        when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
+        LoginByEmailCommand command = LoginByEmailCommand.builder()
+                .email(TEST_EMAIL).password(TEST_PASSWORD).build();
+
+        assertThatThrownBy(() -> authService.loginByEmail(command)).isInstanceOf(AuthException.class);
+        assertThatThrownBy(() -> authService.refreshToken("refresh")).isInstanceOf(AuthException.class);
+    }
+
+    @Test
     @DisplayName("Should throw exception when login with non-existent email")
     void shouldThrowExceptionWhenLoginWithNonExistentEmail() {
         // 给定
