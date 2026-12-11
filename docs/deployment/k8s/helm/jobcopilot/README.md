@@ -241,3 +241,7 @@ For embedded HA, consider:
 - PostgreSQL: [CloudNativePG](https://cloudnative-pg.io/)
 - RabbitMQ: [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview)
 - Redis: [Redis Operator](https://github.com/OT-CONTAINER-KIT/redis-operator)
+
+## Upgrading from an earlier chart
+
+Earlier chart versions left the PostgreSQL data on the container's ephemeral storage, not on the PVC. Any pod recreation, including this upgrade, discards it. Dump the database before upgrading (`kubectl exec <postgres-pod> -- pg_dumpall -U resume_user > backup.sql`) and restore it afterwards.

@@ -242,3 +242,7 @@ frontend:
 - PostgreSQL: [CloudNativePG](https://cloudnative-pg.io/)
 - RabbitMQ: [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview)
 - Redis: [Redis Operator](https://github.com/OT-CONTAINER-KIT/redis-operator)
+
+## 从旧版 chart 升级
+
+旧版 chart 把 PostgreSQL 数据留在容器的临时存储上，而不是 PVC 上。任何 Pod 重建（包括本次升级）都会丢弃数据。升级前请先导出数据库（`kubectl exec <postgres-pod> -- pg_dumpall -U resume_user > backup.sql`），升级后再恢复。

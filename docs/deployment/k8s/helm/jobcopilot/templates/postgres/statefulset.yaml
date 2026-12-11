@@ -118,7 +118,9 @@ spec:
           {{- end }}
           volumeMounts:
             - name: data
-              mountPath: /var/lib/postgresql
+              # The image declares this path as a volume; mounting its parent would leave the data on ephemeral storage.
+              mountPath: /var/lib/postgresql/data
+              subPath: data
             {{- if .Values.postgres.initSql }}
             - name: init-scripts
               mountPath: /docker-entrypoint-initdb.d
