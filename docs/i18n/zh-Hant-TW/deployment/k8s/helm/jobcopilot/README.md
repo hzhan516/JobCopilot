@@ -48,6 +48,18 @@ helm upgrade jobcopilot . \
   -f values-production.yaml
 ```
 
+### 升級既有資料卷
+
+`dev` profile 不執行遷移，PostgreSQL 初始化腳本也只在空的資料卷上執行。部署新版 backend 之前，請在儲存庫根目錄補建新增的資料表（可重複執行）；這些資料表不存在時 backend 會一直處於 NotReady。請依你的 release 或 overlay 調整命名空間和 Pod 名稱。
+
+```bash
+for f in V11__admin_infrastructure.sql V27__operational_error_events.sql; do
+  kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
+    psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    < "backend/app/src/main/resources/db/migration/$f"
+done
+```
+
 ### 解除安裝
 
 ```bash

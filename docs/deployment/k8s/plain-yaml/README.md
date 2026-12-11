@@ -10,8 +10,8 @@ This directory provides raw Kubernetes YAML manifests with Kustomize overlays fo
 
 ```
 plain-yaml/
-├── kustomization.yaml          # Base kustomization
-├── base/                       # Base resources
+├── kustomization.yaml          # Default namespace wrapper around base/
+├── base/                       # Base resources and their kustomization
 │   ├── namespace.yaml
 │   ├── configmap.yaml
 │   ├── secrets-placeholder.yaml
@@ -32,6 +32,12 @@ plain-yaml/
 
 ## Quick Start
 
+Create the namespace first; the Secret and ConfigMap below live in it.
+
+```bash
+kubectl create namespace jobcopilot
+```
+
 ### 1. Create Secrets
 
 ```bash
@@ -50,14 +56,25 @@ kubectl create secret generic jobcopilot-secrets \
   --from-literal=INTERNAL_API_KEY=your-internal-api-key
 ```
 
-### 2. Deploy Base
+### 2. Create the database bootstrap ConfigMap
+
+PostgreSQL initializes an empty volume from this ConfigMap. Run from the repository root, using the namespace you deploy to.
+
+```bash
+kubectl create configmap jobcopilot-postgres-init \
+  --namespace=jobcopilot \
+  --from-file=init-db.sh=backend/app/src/main/resources/db/init-db.sh \
+  --from-file=init.sql=backend/app/src/main/resources/db/init.sql
+```
+
+### 3. Deploy Base
 
 ```bash
 # Apply all base resources
 kubectl apply -k .
 ```
 
-### 3. Deploy with Overlay
+### 4. Deploy with Overlay
 
 ```bash
 # Development
@@ -65,6 +82,22 @@ kubectl apply -k overlays/development/
 
 # Production
 kubectl apply -k overlays/production/
+```
+
+The development overlay deploys to the `jobcopilot-kustomize` namespace with host `kustomize.jobcopilot.local`; create the Secret and ConfigMap there.
+
+Do not add a `namePrefix`: the application ConfigMap and the Nginx configuration embed short Service names that Kustomize does not rewrite.
+
+### Upgrading an existing data volume
+
+The `dev` profile runs no migrations, and PostgreSQL init scripts run only on an empty volume. Before rolling out a newer backend, apply the added tables from the repository root (safe to run again). The backend stays NotReady until they exist. Adjust the namespace and Pod name to your release or overlay. Create the `jobcopilot-postgres-init` ConfigMap from step 2 first.
+
+```bash
+for f in V11__admin_infrastructure.sql V27__operational_error_events.sql; do
+  kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
+    psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    < "backend/app/src/main/resources/db/migration/$f"
+done
 ```
 
 ## Customization
@@ -85,8 +118,6 @@ namespace: jobcopilot-my-env
 
 resources:
   - ../../base
-
-namePrefix: my-env-
 
 commonLabels:
   environment: my-env
@@ -129,8 +160,8 @@ For managed middleware mode, remove StatefulSet resources from the kustomization
 
 ```yaml
 resources:
-  - base/namespace.yaml
-  - base/configmap.yaml
+  - namespace.yaml
+  - configmap.yaml
   # ... other resources ...
   # Do NOT include postgres/, rabbitmq/, redis/ StatefulSets
 ```

@@ -10,7 +10,7 @@
 
 ```
 plain-yaml/
-├── kustomization.yaml          # 基礎 Kustomization
+├── kustomization.yaml          # 包裝 base/ 的預設命名空間
 ├── base/                       # 基礎資源
 │   ├── namespace.yaml
 │   ├── configmap.yaml
@@ -32,6 +32,12 @@ plain-yaml/
 
 ## 快速開始
 
+請先建立命名空間；下面的 Secret 和 ConfigMap 都位於其中。
+
+```bash
+kubectl create namespace jobcopilot
+```
+
 ### 1. 建立金鑰
 
 ```bash
@@ -50,14 +56,25 @@ kubectl create secret generic jobcopilot-secrets \
   --from-literal=INTERNAL_API_KEY=your-internal-api-key
 ```
 
-### 2. 部署基礎層
+### 2. 建立資料庫初始化 ConfigMap
+
+PostgreSQL 使用此 ConfigMap 初始化空的資料卷。請在儲存庫根目錄執行，並使用實際部署的命名空間。
+
+```bash
+kubectl create configmap jobcopilot-postgres-init \
+  --namespace=jobcopilot \
+  --from-file=init-db.sh=backend/app/src/main/resources/db/init-db.sh \
+  --from-file=init.sql=backend/app/src/main/resources/db/init.sql
+```
+
+### 3. 部署基礎層
 
 ```bash
 # 應用所有基礎資源
 kubectl apply -k .
 ```
 
-### 3. 使用 Overlay 部署
+### 4. 使用 Overlay 部署
 
 ```bash
 # 開發環境
@@ -65,6 +82,22 @@ kubectl apply -k overlays/development/
 
 # 生產環境
 kubectl apply -k overlays/production/
+```
+
+development overlay 部署到 `jobcopilot-kustomize` 命名空間，存取網域為 `kustomize.jobcopilot.local`；請在該命名空間建立 Secret 和 ConfigMap。
+
+請勿加入 `namePrefix`：應用程式 ConfigMap 與 Nginx 設定內嵌了短服務名稱，Kustomize 不會改寫它們。
+
+### 升級既有資料卷
+
+`dev` profile 不執行遷移，PostgreSQL 初始化腳本也只在空的資料卷上執行。部署新版 backend 之前，請在儲存庫根目錄補建新增的資料表（可重複執行）；這些資料表不存在時 backend 會一直處於 NotReady。請依你的 release 或 overlay 調整命名空間和 Pod 名稱。請先建立第 2 步中的 `jobcopilot-postgres-init` ConfigMap。
+
+```bash
+for f in V11__admin_infrastructure.sql V27__operational_error_events.sql; do
+  kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
+    psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    < "backend/app/src/main/resources/db/migration/$f"
+done
 ```
 
 ## 自訂
@@ -85,8 +118,6 @@ namespace: jobcopilot-my-env
 
 resources:
   - ../../base
-
-namePrefix: my-env-
 
 commonLabels:
   environment: my-env
@@ -129,8 +160,8 @@ patches:
 
 ```yaml
 resources:
-  - base/namespace.yaml
-  - base/configmap.yaml
+  - namespace.yaml
+  - configmap.yaml
   # ... 其他資源 ...
   # 不要包含 postgres/、rabbitmq/、redis/、minio/ 的 StatefulSet
 ```

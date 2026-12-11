@@ -48,6 +48,18 @@ helm upgrade jobcopilot . \
   -f values-production.yaml
 ```
 
+### Upgrading an existing data volume
+
+The `dev` profile runs no migrations, and PostgreSQL init scripts run only on an empty volume. Before rolling out a newer backend, apply the added tables from the repository root (safe to run again). The backend stays NotReady until they exist. Adjust the namespace and Pod name to your release or overlay.
+
+```bash
+for f in V11__admin_infrastructure.sql V27__operational_error_events.sql; do
+  kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
+    psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    < "backend/app/src/main/resources/db/migration/$f"
+done
+```
+
 ### Uninstall
 
 ```bash
@@ -79,8 +91,8 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 | `rabbitmq.enabled` | Deploy RabbitMQ StatefulSet | `true` |
 | `redis.enabled` | Deploy Redis StatefulSet | `true` |
 | `minio.enabled` | Deploy MinIO model artifact storage in embedded mode | `true` |
-| `minio.image.tag` | Pinned MinIO image tag used when `minio.image.digest` is empty | `RELEASE.2024-01-16T16-07-38Z` |
-| `minio.image.digest` | Optional MinIO image digest; when set, renders `repository@digest` instead of `repository:tag` | `""` |
+| `minio.image.tag` | MinIO image tag used when `minio.image.digest` is empty; only the digest pins the image | `latest` |
+| `minio.image.digest` | Optional MinIO image digest; when set, renders `repository@digest` instead of `repository:tag` | `sha256:3eca1c5c...` |
 
 ### Full Values Reference
 
