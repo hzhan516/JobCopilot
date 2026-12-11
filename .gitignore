@@ -95,6 +95,7 @@ build/
 # ── Project Metadata ─────────────────────────
 /PROJECT_STRUCTURE.md
 /backend/PROJECT_STRUCTURE.md
+/.codegraph/
 
 # ── Notes / Docs drafts ──────────────────────
 /backend/notes/
