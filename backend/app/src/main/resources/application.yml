@@ -25,6 +25,9 @@ server:
 app:
   version: ${APP_VERSION:0.1.0}
   internal-api-key: ${INTERNAL_API_KEY:}
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
 
 info:
   app:
