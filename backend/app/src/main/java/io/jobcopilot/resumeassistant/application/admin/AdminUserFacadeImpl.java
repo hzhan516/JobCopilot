@@ -56,7 +56,11 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
         rejectOwnAccount(id, adminUserId);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        user.updateRole(UserRole.valueOf(role));
+        UserRole newRole = UserRole.valueOf(role);
+        if (newRole != UserRole.ADMIN) {
+            requireAnotherActiveAdmin(user);
+        }
+        user.updateRole(newRole);
         var saved = userRepository.save(user);
         audit(adminUserId, "UPDATE_ROLE", "user", id.toString(), "role=" + role);
         return toListResponse(saved);
@@ -67,7 +71,11 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
         rejectOwnAccount(id, adminUserId);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        user.updateStatus(UserStatus.valueOf(status));
+        UserStatus newStatus = UserStatus.valueOf(status);
+        if (newStatus != UserStatus.ACTIVE) {
+            requireAnotherActiveAdmin(user);
+        }
+        user.updateStatus(newStatus);
         var saved = userRepository.save(user);
         audit(adminUserId, "UPDATE_STATUS", "user", id.toString(), "status=" + status);
         return toListResponse(saved);
@@ -78,6 +86,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
         rejectOwnAccount(id, adminUserId);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        requireAnotherActiveAdmin(user);
         user.updateStatus(UserStatus.DELETED);
         userRepository.save(user);
         audit(adminUserId, "DELETE_USER", "user", id.toString(), null);
@@ -87,6 +96,22 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
     private void rejectOwnAccount(UUID id, UUID adminUserId) {
         if (id.equals(adminUserId)) {
             throw new AdminOperationException("admin.user.self.change");
+        }
+    }
+
+    /**
+     * Runs inside the caller's transaction and locks the active administrators first, so concurrent changes
+     * are serialized and the installation can never be left without one.
+     */
+    private void requireAnotherActiveAdmin(User target) {
+        boolean targetIsActiveAdmin = target.getRole() == UserRole.ADMIN && target.getStatus() == UserStatus.ACTIVE;
+        if (!targetIsActiveAdmin) {
+            return;
+        }
+        boolean otherRemains = userRepository.lockActiveAdminIds().stream()
+                .anyMatch(adminId -> !adminId.equals(target.getId()));
+        if (!otherRemains) {
+            throw new AdminOperationException("admin.user.last.admin");
         }
     }
 

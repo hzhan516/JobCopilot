@@ -5,10 +5,13 @@ import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import io.jobcopilot.resumeassistant.infrastructure.persistence.entity.user.UserJpaEntity;
 import io.jobcopilot.resumeassistant.infrastructure.persistence.mapper.UserPersistenceMapper;
 import io.jobcopilot.resumeassistant.types.common.PageResult;
+import io.jobcopilot.resumeassistant.types.enums.UserRole;
+import io.jobcopilot.resumeassistant.types.enums.UserStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -69,5 +72,10 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public long count() {
         return jpaRepository.count();
+    }
+
+    @Override
+    public List<UUID> lockActiveAdminIds() {
+        return jpaRepository.lockIdsByRoleAndStatus(UserRole.ADMIN, UserStatus.ACTIVE);
     }
 }

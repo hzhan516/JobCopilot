@@ -5,6 +5,7 @@ import io.jobcopilot.resumeassistant.domain.admin.repository.AuditLogRepository;
 import io.jobcopilot.resumeassistant.domain.conversation.repository.ConversationRepository;
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
+import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
 import io.jobcopilot.resumeassistant.domain.user.entity.User;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import io.jobcopilot.resumeassistant.types.common.PageResult;
@@ -158,5 +159,39 @@ class AdminUserFacadeImplTest {
         assertThatThrownBy(() -> facade.deleteUser(ADMIN_ID, ADMIN_ID))
                 .isInstanceOf(LocalizedException.class);
         verify(userRepository, never()).save(any());
+    }
+
+    private User activeAdmin() {
+        User admin = User.create("root@test.com", OAuthProvider.EMAIL);
+        admin.updateRole(UserRole.ADMIN);
+        when(userRepository.findById(admin.getId())).thenReturn(Optional.of(admin));
+        return admin;
+    }
+
+    @Test
+    @DisplayName("Should refuse to demote, suspend or delete the last active administrator")
+    void shouldKeepAtLeastOneActiveAdmin() {
+        UUID lastAdmin = activeAdmin().getId();
+        when(userRepository.lockActiveAdminIds()).thenReturn(List.of(lastAdmin));
+
+        assertThatThrownBy(() -> facade.updateUserRole(lastAdmin, "JOB_SEEKER", ADMIN_ID))
+                .isInstanceOf(AdminOperationException.class);
+        assertThatThrownBy(() -> facade.updateUserStatus(lastAdmin, "SUSPENDED", ADMIN_ID))
+                .isInstanceOf(AdminOperationException.class);
+        assertThatThrownBy(() -> facade.deleteUser(lastAdmin, ADMIN_ID))
+                .isInstanceOf(AdminOperationException.class);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should allow removing an administrator while another active one remains")
+    void shouldAllowWhenAnotherAdminRemains() {
+        UUID target = activeAdmin().getId();
+        when(userRepository.lockActiveAdminIds()).thenReturn(List.of(target, UUID.randomUUID()));
+        when(userRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+
+        facade.updateUserStatus(target, "SUSPENDED", ADMIN_ID);
+
+        verify(userRepository).save(any());
     }
 }
