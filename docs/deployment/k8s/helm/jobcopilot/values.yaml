@@ -81,7 +81,9 @@ secrets:
 # ------------------------------------------------------------------------------
 ingress:
   enabled: true
-  className: nginx
+  # Traefik is the default. Set to nginx (or another class) to match your controller; the
+  # annotations below are read by ingress-nginx only and ignored by Traefik.
+  className: traefik
   annotations:
     nginx.ingress.kubernetes.io/proxy-body-size: "50m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
@@ -96,6 +98,12 @@ ingress:
 # ------------------------------------------------------------------------------
 networkPolicy:
   enabled: true
+  # Egress for the AI service and worker to external LLM providers. The default-deny egress
+  # policy would otherwise block every provider call. Default: TCP 443 to any destination.
+  # Customize the ports, restrict destinations with CIDRs, or set ports: [] to disable.
+  llmEgress:
+    ports: [443]
+    cidrs: []
 
 # ------------------------------------------------------------------------------
 # Pod Disruption Budget / Pod 中断预算

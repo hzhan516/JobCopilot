@@ -82,6 +82,9 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 | `secrets.existingSecret` | 使用预创建 Secret，而不是 Helm 管理的 Secret | `""` |
 | `ingress.host` | Ingress 域名 | `jobcopilot.local` |
 | `ingress.tls.enabled` | 启用 TLS | `false` |
+| `ingress.className` | 控制器对应的 IngressClass（`nginx.*` 注解仅对 ingress-nginx 生效） | `traefik` |
+| `networkPolicy.llmEgress.ports` | AI 服务与 Worker 可访问任意主机的 TCP 端口（外部 LLM 供应商）；`[]` 表示关闭 | `[443]` |
+| `networkPolicy.llmEgress.cidrs` | 将该出站限制在这些 CIDR | `[]`（任意） |
 | `backend.replicaCount` | 后端副本数 | `1` |
 | `backend.springProfilesActive` | Spring profile | `dev` |
 | `backend.storageType` | 文件存储：`local`、`s3`、`minio`、`oss` | `local` |

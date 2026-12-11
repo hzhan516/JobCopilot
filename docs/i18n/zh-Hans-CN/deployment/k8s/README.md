@@ -135,6 +135,8 @@ curl http://localhost:8000/health
 - **第二层**: 后端 <-> AI 服务 / AI Worker <-> RabbitMQ <-> Redis / MinIO
 - **第三层**: 后端 -> 仅 PostgreSQL
 
+外部 LLM 调用：AI 服务与 AI Worker **默认放行任意目的地的 TCP 443 出站**，否则默认拒绝出站策略会拦截所有模型供应商请求。可自定义：Helm `networkPolicy.llmEgress.ports` / `networkPolicy.llmEgress.cidrs`（`ports` 为空则关闭），或编辑 `plain-yaml/base/network-policies.yaml` 中的 443 规则（用 `ipBlock` 收窄、改端口或删除）。
+
 ---
 
 ## 存储建议

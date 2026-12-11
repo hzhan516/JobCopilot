@@ -147,3 +147,25 @@ Frontend labels
 {{ include "jobcopilot.labels" . }}
 app.kubernetes.io/component: frontend
 {{- end }}
+
+{{/*
+Egress rule that lets AI pods reach external LLM providers. Without it the default-deny egress
+policy blocks every call. Empty ports disable the rule; cidrs narrow the destinations.
+*/}}
+{{- define "jobcopilot.llmEgressRule" -}}
+{{- $rule := .Values.networkPolicy.llmEgress -}}
+{{- if $rule.ports -}}
+- {{- if $rule.cidrs }}
+  to:
+    {{- range $rule.cidrs }}
+    - ipBlock:
+        cidr: {{ . | quote }}
+    {{- end }}
+  {{- end }}
+  ports:
+    {{- range $rule.ports }}
+    - protocol: TCP
+      port: {{ . }}
+    {{- end }}
+{{- end -}}
+{{- end -}}

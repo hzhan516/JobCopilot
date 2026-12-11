@@ -135,6 +135,8 @@ Three-tier NetworkPolicy isolation:
 - **Tier 2**: backend <-> ai-service <-> ai-worker <-> rabbitmq <-> redis <-> minio
 - **Tier 3**: backend -> postgres only
 
+External LLM calls: the AI service and AI worker are allowed egress on **TCP 443 to any destination by default**, because the default-deny egress policy would otherwise block every provider call. You can customize it: Helm `networkPolicy.llmEgress.ports` / `networkPolicy.llmEgress.cidrs` (empty `ports` disables it), or edit the 443 rule in `plain-yaml/base/network-policies.yaml` (narrow it with an `ipBlock`, change the port, or delete it).
+
 ---
 
 ## Storage Recommendations

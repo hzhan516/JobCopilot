@@ -80,6 +80,9 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 | `secrets.existingSecret` | Use pre-created Secret instead of Helm-managed | `""` |
 | `ingress.host` | Ingress domain | `jobcopilot.local` |
 | `ingress.tls.enabled` | Enable TLS | `false` |
+| `ingress.className` | IngressClass of your controller (the `nginx.*` annotations only apply to ingress-nginx) | `traefik` |
+| `networkPolicy.llmEgress.ports` | TCP ports the AI service and worker may reach on any host (external LLM providers); `[]` disables | `[443]` |
+| `networkPolicy.llmEgress.cidrs` | Restrict that egress to these CIDRs | `[]` (any) |
 | `backend.replicaCount` | Backend replicas | `1` |
 | `backend.springProfilesActive` | Spring profile | `dev` |
 | `backend.storageType` | File storage: `local`, `s3`, `minio`, `oss` | `local` |

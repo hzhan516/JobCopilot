@@ -39,6 +39,8 @@ source:
   targetRevision: "main"  # or a release branch/tag
 ```
 
+> **Before applying:** `repoURL` is a placeholder (`https://github.com/<owner>/<repo>.git`) and must be replaced with your repository, otherwise Argo CD cannot sync. Helm parameters such as `ingress.host` and `ingress.className` (default `traefik`) are set under `source.helm.parameters`.
+
 ### 2. Deploy the Root Application
 
 ```bash
@@ -65,6 +67,7 @@ kubectl port-forward svc/argocd-server -n argocd 8080:443
 ### Dev
 
 - Uses `values-minimal.yaml`
+- Data lives on `emptyDir` (from `values-minimal.yaml`) and is lost when a Pod is recreated; this is intentional for dev
 - Automatic sync and prune
 - Single-node resources
 - Embedded middleware

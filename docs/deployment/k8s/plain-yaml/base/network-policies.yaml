@@ -210,6 +210,11 @@ spec:
       ports:
         - protocol: TCP
           port: 9000
+    # External LLM providers. Default-deny egress would otherwise block every provider call.
+    # Default: TCP 443 to any destination. Narrow with an ipBlock under "to", change the port, or delete this rule.
+    - ports:
+        - protocol: TCP
+          port: 443
 
 ---
 # AI worker has no public ingress; it consumes queues and writes model artifacts.
@@ -260,6 +265,11 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    # External LLM providers. Default-deny egress would otherwise block every provider call.
+    # Default: TCP 443 to any destination. Narrow with an ipBlock under "to", change the port, or delete this rule.
+    - ports:
+        - protocol: TCP
+          port: 443
 
 ---
 apiVersion: networking.k8s.io/v1
