@@ -140,6 +140,8 @@ helm install jobcopilot . \
   --set secrets.existingSecret=jobcopilot-secrets
 ```
 
+方式二中指向同一帳號的鍵必須一致：`RABBITMQ_PASSWORD`、`SPRING_RABBITMQ_PASSWORD`、`RABBITMQ_DEFAULT_PASS` 使用同一個密碼，`RABBITMQ_USERNAME`、`SPRING_RABBITMQ_USERNAME`、`RABBITMQ_DEFAULT_USER` 使用同一個使用者名稱，`SPRING_DATASOURCE_PASSWORD` 同樣要等於 `POSTGRES_PASSWORD`。
+
 ### 方案 3：External Secrets Operator
 
 ```yaml
@@ -255,14 +257,18 @@ frontend:
 舊版 chart 把 PostgreSQL 資料留在容器的暫時儲存上，而不是 PVC 上。任何 Pod 重建（包括本次升級）都會丟棄資料，因此必須在升級前匯出。
 
 ```bash
-# 1. With Argo CD, disable automated sync first so the upgrade cannot run before the dump.
-# 2. Dump the database from the old pod.
-kubectl exec <postgres-pod> -- pg_dump -U resume_user -Fc resume_assistant > backup.dump
-# 3. Upgrade, then stop everything that writes to the database.
-kubectl scale deploy <release>-jobcopilot-backend <release>-jobcopilot-ai-service <release>-jobcopilot-ai-worker --replicas=0
-# 4. Restore into an empty database: the new volume was already seeded, so drop it first.
-kubectl exec <postgres-pod> -- dropdb -U resume_user --force resume_assistant
-kubectl exec <postgres-pod> -- createdb -U resume_user resume_assistant
-kubectl exec -i <postgres-pod> -- pg_restore -U resume_user -d resume_assistant --exit-on-error < backup.dump
-# 5. Scale the deployments back to their previous replica counts.
+# 以下名稱假設 release 為 `jobcopilot`、命名空間為 `jobcopilot`，請依實際情況調整。使用 Argo CD 時先關閉自動同步。
+# 1. 停止所有寫入資料庫的工作負載。
+kubectl -n jobcopilot scale deploy jobcopilot-backend jobcopilot-ai-service jobcopilot-ai-worker --replicas=0
+# 2. 從舊 Pod 匯出資料庫。
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- pg_dump -U resume_user -Fc resume_assistant > backup.dump
+# 3. 升級。Helm 會恢復副本數，因此需要再次停寫。
+helm upgrade jobcopilot . -n jobcopilot -f <your-values.yaml>
+kubectl -n jobcopilot scale deploy jobcopilot-backend jobcopilot-ai-service jobcopilot-ai-worker --replicas=0
+kubectl -n jobcopilot rollout status statefulset/jobcopilot-postgres
+# 4. 還原到空庫：新磁碟區已寫入過種子資料。
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- dropdb -U resume_user --force resume_assistant
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- createdb -U resume_user resume_assistant
+kubectl -n jobcopilot exec -i jobcopilot-postgres-0 -c postgresql -- pg_restore -U resume_user -d resume_assistant --exit-on-error < backup.dump
+# 5. 再次執行同一條 `helm upgrade` 恢復副本數，然後重新開啟 Argo CD 自動同步。
 ```

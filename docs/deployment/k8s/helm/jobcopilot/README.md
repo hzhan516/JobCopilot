@@ -141,6 +141,8 @@ helm install jobcopilot . \
   --set secrets.existingSecret=jobcopilot-secrets
 ```
 
+Option 2 keys that name the same account must agree: one password for `RABBITMQ_PASSWORD`, `SPRING_RABBITMQ_PASSWORD` and `RABBITMQ_DEFAULT_PASS`, one user name for `RABBITMQ_USERNAME`, `SPRING_RABBITMQ_USERNAME` and `RABBITMQ_DEFAULT_USER`, and likewise `SPRING_DATASOURCE_PASSWORD` equals `POSTGRES_PASSWORD`.
+
 ### Option 3: External Secrets Operator
 
 ```yaml
@@ -254,14 +256,18 @@ For embedded HA, consider:
 Earlier chart versions left the PostgreSQL data on the container's ephemeral storage, not on the PVC. Any pod recreation, including this upgrade, discards it, so take the dump before upgrading.
 
 ```bash
-# 1. With Argo CD, disable automated sync first so the upgrade cannot run before the dump.
+# The names assume release `jobcopilot` in namespace `jobcopilot`; adjust them to yours. With Argo CD, disable automated sync first.
+# 1. Stop everything that writes to the database.
+kubectl -n jobcopilot scale deploy jobcopilot-backend jobcopilot-ai-service jobcopilot-ai-worker --replicas=0
 # 2. Dump the database from the old pod.
-kubectl exec <postgres-pod> -- pg_dump -U resume_user -Fc resume_assistant > backup.dump
-# 3. Upgrade, then stop everything that writes to the database.
-kubectl scale deploy <release>-jobcopilot-backend <release>-jobcopilot-ai-service <release>-jobcopilot-ai-worker --replicas=0
-# 4. Restore into an empty database: the new volume was already seeded, so drop it first.
-kubectl exec <postgres-pod> -- dropdb -U resume_user --force resume_assistant
-kubectl exec <postgres-pod> -- createdb -U resume_user resume_assistant
-kubectl exec -i <postgres-pod> -- pg_restore -U resume_user -d resume_assistant --exit-on-error < backup.dump
-# 5. Scale the deployments back to their previous replica counts.
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- pg_dump -U resume_user -Fc resume_assistant > backup.dump
+# 3. Upgrade. Helm restores the replica counts, so stop the writers again.
+helm upgrade jobcopilot . -n jobcopilot -f <your-values.yaml>
+kubectl -n jobcopilot scale deploy jobcopilot-backend jobcopilot-ai-service jobcopilot-ai-worker --replicas=0
+kubectl -n jobcopilot rollout status statefulset/jobcopilot-postgres
+# 4. Restore into an empty database: the new volume was already seeded.
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- dropdb -U resume_user --force resume_assistant
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- createdb -U resume_user resume_assistant
+kubectl -n jobcopilot exec -i jobcopilot-postgres-0 -c postgresql -- pg_restore -U resume_user -d resume_assistant --exit-on-error < backup.dump
+# 5. Run the same `helm upgrade` again to restore the replicas, then re-enable Argo CD automated sync.
 ```
