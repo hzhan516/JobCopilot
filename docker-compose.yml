@@ -461,7 +461,10 @@ services:
   # by the incremental learning worker and loaded by ai-service.
   # ============================================================================
   minio:
-    image: quay.io/minio/minio:RELEASE.2024-01-16T16-07-38Z
+    # The upstream MinIO images were withdrawn from public registries.
+    image: cgr.dev/chainguard/minio@sha256:3eca1c5c75b305c0e37c68409620bfce0b3535927ff0fd948992b238e9edc7c1
+    # This image defaults to a non-root user, which cannot write volumes created as root.
+    user: "0:0"
     container_name: jobcopilot-minio
     command: ["server", "/data", "--console-address", ":9001"]
     environment:

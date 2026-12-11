@@ -223,10 +223,10 @@ redis:
 minio:
   enabled: true
   image:
-    registry: quay.io
-    repository: minio/minio
-    tag: RELEASE.2024-01-16T16-07-38Z
-    digest: ""
+    registry: cgr.dev
+    repository: chainguard/minio
+    tag: latest
+    digest: "sha256:3eca1c5c75b305c0e37c68409620bfce0b3535927ff0fd948992b238e9edc7c1"
     pullPolicy: IfNotPresent
   replicas: 1
   service:
