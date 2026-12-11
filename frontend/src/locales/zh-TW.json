@@ -614,6 +614,10 @@
     "backHome": "返回首頁"
   },
   "admin": {
+    "users": {
+      "suspend": "停用",
+      "activate": "啟用"
+    },
     "common": {
       "title": "管理後台"
     },

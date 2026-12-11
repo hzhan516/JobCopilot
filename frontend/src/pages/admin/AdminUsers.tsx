@@ -1,14 +1,20 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '@/store/admin.store';
 
 export default function AdminUsers() {
-  const { users, userPage, userFilters, loading, fetchUsers, setUserFilters, updateUserRole, deleteUser } = useAdminStore();
+  const { users, userPage, userFilters, loading, fetchUsers, setUserFilters, updateUserRole, updateUserStatus, deleteUser } = useAdminStore();
+  const { t } = useTranslation();
 
   useEffect(() => { fetchUsers(); }, [userFilters.page, userFilters.size]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleRoleToggle = async (id: string, currentRole: string) => {
     const newRole = currentRole === 'ADMIN' ? 'JOB_SEEKER' : 'ADMIN';
     await updateUserRole(id, newRole);
+  };
+
+  const handleStatusToggle = async (id: string, currentStatus: string) => {
+    await updateUserStatus(id, currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE');
   };
 
   return (
@@ -53,6 +59,12 @@ export default function AdminUsers() {
                         className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
                       >
                         Toggle Role
+                      </button>
+                      <button
+                        onClick={() => handleStatusToggle(u.id, u.status)}
+                        className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
+                      >
+                        {t(u.status === 'ACTIVE' ? 'admin.users.suspend' : 'admin.users.activate')}
                       </button>
                       <button
                         onClick={() => deleteUser(u.id)}

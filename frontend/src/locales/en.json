@@ -614,6 +614,10 @@
     "backHome": "Back to Home"
   },
   "admin": {
+    "users": {
+      "suspend": "Suspend",
+      "activate": "Activate"
+    },
     "common": {
       "title": "Admin"
     },
