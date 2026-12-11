@@ -1,6 +1,7 @@
 package io.jobcopilot.resumeassistant.trigger.http.security;
 
 import io.jobcopilot.resumeassistant.api.user.dto.TokenValidationResult;
+import io.jobcopilot.resumeassistant.api.user.service.AccountStatusService;
 import io.jobcopilot.resumeassistant.api.user.service.TokenService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -30,6 +31,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
     private final TokenService tokenService;
+    private final AccountStatusService accountStatus;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -48,6 +50,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             case VALID -> {
                 String userId = tokenService.getUserIdFromToken(token);
                 String role = tokenService.getRoleFromToken(token);
+
+                // A suspended or deleted account must lose access at once, not when its token expires.
+                if (!accountStatus.isActive(userId)) {
+                    log.warn("Rejected token of inactive account for request: {}", request.getRequestURI());
+                    writeUnauthorizedResponse(response, "Account inactive / 账号不可用");
+                    return;
+                }
 
                 // propagate user identity to downstream resolvers via request attributes | 通过请求属性将用户身份传递给下游解析器
                 request.setAttribute("userId", userId);

@@ -1,6 +1,7 @@
 package io.jobcopilot.resumeassistant.trigger.http.security;
 
 import io.jobcopilot.resumeassistant.api.user.dto.TokenValidationResult;
+import io.jobcopilot.resumeassistant.api.user.service.AccountStatusService;
 import io.jobcopilot.resumeassistant.api.user.service.TokenService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -53,6 +54,9 @@ class JwtAuthenticationFilterTest {
     private TokenService tokenService;
 
     @Mock
+    private AccountStatusService accountStatus;
+
+    @Mock
     private HttpServletRequest request;
 
     @Mock
@@ -67,6 +71,7 @@ class JwtAuthenticationFilterTest {
     @BeforeEach
     void setUp() {
         SecurityContextHolder.clearContext();
+        when(accountStatus.isActive(TEST_USER_ID)).thenReturn(true);
     }
 
     @Test
@@ -175,6 +180,24 @@ class JwtAuthenticationFilterTest {
         // 那么
         // Then
         verify(filterChain).doFilter(request, response);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should reject a still-valid token once the account is no longer active")
+    void shouldRejectTokenOfInactiveAccount() throws ServletException, IOException {
+        when(request.getRequestURI()).thenReturn("/v1/resumes");
+        when(request.getHeader("Authorization")).thenReturn("Bearer " + VALID_TOKEN);
+        when(tokenService.validateTokenDetailed(VALID_TOKEN)).thenReturn(TokenValidationResult.VALID);
+        when(tokenService.getUserIdFromToken(VALID_TOKEN)).thenReturn(TEST_USER_ID);
+        when(accountStatus.isActive(TEST_USER_ID)).thenReturn(false);
+        StringWriter stringWriter = new StringWriter();
+        when(response.getWriter()).thenReturn(new PrintWriter(stringWriter));
+
+        jwtFilter.doFilterInternal(request, response, filterChain);
+
+        verify(filterChain, never()).doFilter(request, response);
+        verify(response).setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
 
