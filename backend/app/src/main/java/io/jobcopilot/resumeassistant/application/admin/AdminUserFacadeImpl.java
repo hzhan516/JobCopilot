@@ -11,7 +11,10 @@ import io.jobcopilot.resumeassistant.domain.conversation.repository.Conversation
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
 import io.jobcopilot.resumeassistant.domain.user.entity.User;
+import io.jobcopilot.resumeassistant.domain.user.repository.UserCredentialRepository;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
+import io.jobcopilot.resumeassistant.domain.user.service.PasswordEncoder;
+import io.jobcopilot.resumeassistant.types.enums.CredentialType;
 import io.jobcopilot.resumeassistant.types.common.PageResult;
 import io.jobcopilot.resumeassistant.types.enums.UserRole;
 import io.jobcopilot.resumeassistant.types.enums.UserStatus;
@@ -31,6 +34,8 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
 
     private final UserRepository userRepository;
     private final AccountPurgeService accountPurgeService;
+    private final UserCredentialRepository userCredentialRepository;
+    private final PasswordEncoder passwordEncoder;
     private final AuditLogRepository auditLogRepository;
     private final ResumeGroupRepository resumeGroupRepository;
     private final JobRepository jobRepository;
@@ -84,13 +89,31 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
     }
 
     @Override
-    public void deleteUser(UUID id, UUID adminUserId) {
+    public void deleteUser(UUID id, UUID adminUserId, String adminPassword) {
         rejectOwnAccount(id, adminUserId);
+        requireAdminPassword(adminUserId, adminPassword);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (user.getStatus() == UserStatus.DELETED) {
+            accountPurgeService.purge(id);
+            audit(adminUserId, "PURGE_USER", "user", id.toString(), null);
+            return;
+        }
         requireAnotherActiveAdmin(user);
-        accountPurgeService.purge(id);
+        user.updateStatus(UserStatus.DELETED);
+        userRepository.save(user);
         audit(adminUserId, "DELETE_USER", "user", id.toString(), null);
+    }
+
+    /** A high-risk action must be re-authenticated; an administrator without a password cannot confirm it. */
+    private void requireAdminPassword(UUID adminUserId, String password) {
+        boolean confirmed = password != null && !password.isEmpty()
+                && userCredentialRepository.findByUserIdAndType(adminUserId, CredentialType.PASSWORD)
+                .map(credential -> passwordEncoder.matches(password, credential.getCredentialValue()))
+                .orElse(false);
+        if (!confirmed) {
+            throw new AdminOperationException("admin.user.password.invalid");
+        }
     }
 
     /** Stops an administrator from locking themselves out; two admins can still demote each other. */

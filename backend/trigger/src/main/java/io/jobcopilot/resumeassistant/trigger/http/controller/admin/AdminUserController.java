@@ -46,8 +46,13 @@ public class AdminUserController {
     }
 
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> deleteUser(@PathVariable UUID id, @CurrentUser UUID adminUserId) {
-        adminUserFacade.deleteUser(id, adminUserId);
+    public ApiResponse<Void> deleteUser(@PathVariable UUID id, @CurrentUser UUID adminUserId,
+                                        @RequestBody DeleteUserRequest request) {
+        adminUserFacade.deleteUser(id, adminUserId, request.password());
         return ApiResponse.success("User deleted", null);
+    }
+
+    /** @param password the acting administrator's own password, required for this high-risk action */
+    public record DeleteUserRequest(String password) {
     }
 }

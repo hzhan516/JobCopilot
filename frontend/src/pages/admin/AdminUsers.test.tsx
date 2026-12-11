@@ -43,6 +43,7 @@ describe('AdminUsers account status', () => {
     status = 'DELETED';
     render(<AdminUsers />);
     expect(screen.queryByRole('button', { name: /admin\.users\.(suspend|activate)/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'admin.users.deletePermanently' })).toBeTruthy();
   });
 
   it('offers no actions on the signed-in administrator\'s own row', () => {

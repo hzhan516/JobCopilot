@@ -119,8 +119,8 @@ export const adminService = {
     const res = await apiClient.put<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}/status`, { status });
     return res.data.data;
   },
-  deleteUser: async (id: string) => {
-    await apiClient.delete(`/api/admin/v1/users/${id}`);
+  deleteUser: async (id: string, password: string) => {
+    await apiClient.delete(`/api/admin/v1/users/${id}`, { data: { password } });
   },
 
   // ─── System ───

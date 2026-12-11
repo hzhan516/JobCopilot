@@ -1,12 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '@/store/admin.store';
 import { useAuth } from '@/hooks/useAuth';
+import { AdminDeleteUserDialog } from '@/components/admin/AdminDeleteUserDialog';
 
 export default function AdminUsers() {
   const { users, userPage, userFilters, loading, fetchUsers, setUserFilters, updateUserRole, updateUserStatus, deleteUser } = useAdminStore();
   const { t } = useTranslation();
   const { user: currentUser } = useAuth();
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; email: string; permanent: boolean } | null>(null);
 
   useEffect(() => { fetchUsers(); }, [userFilters.page, userFilters.size]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -58,25 +60,27 @@ export default function AdminUsers() {
                     <td className="p-3 text-right space-x-2">
                       {u.id !== currentUser?.userId && (
                         <>
-                          <button
-                            onClick={() => handleRoleToggle(u.id, u.role)}
-                            className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
-                          >
-                            Toggle Role
-                          </button>
                           {u.status !== 'DELETED' && (
-                            <button
-                              onClick={() => handleStatusToggle(u.id, u.status)}
-                              className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
-                            >
-                              {t(u.status === 'ACTIVE' ? 'admin.users.suspend' : 'admin.users.activate')}
-                            </button>
+                            <>
+                              <button
+                                onClick={() => handleRoleToggle(u.id, u.role)}
+                                className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
+                              >
+                                Toggle Role
+                              </button>
+                              <button
+                                onClick={() => handleStatusToggle(u.id, u.status)}
+                                className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
+                              >
+                                {t(u.status === 'ACTIVE' ? 'admin.users.suspend' : 'admin.users.activate')}
+                              </button>
+                            </>
                           )}
                           <button
-                            onClick={() => { if (window.confirm(t('admin.users.deleteConfirm', { email: u.email }))) deleteUser(u.id); }}
+                            onClick={() => setDeleteTarget({ id: u.id, email: u.email, permanent: u.status === 'DELETED' })}
                             className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50"
                           >
-                            {t('admin.users.delete')}
+                            {t(u.status === 'DELETED' ? 'admin.users.deletePermanently' : 'admin.users.delete')}
                           </button>
                         </>
                       )}
@@ -113,6 +117,13 @@ export default function AdminUsers() {
           </div>
         </>
       )}
+      <AdminDeleteUserDialog
+        open={deleteTarget !== null}
+        email={deleteTarget?.email ?? ''}
+        permanent={deleteTarget?.permanent ?? false}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+        onConfirm={async (password) => { if (deleteTarget) await deleteUser(deleteTarget.id, password); }}
+      />
     </div>
   );
 }

@@ -636,7 +636,18 @@
       "suspend": "Suspend",
       "activate": "Activate",
       "delete": "Delete",
-      "deleteConfirm": "Permanently delete {{email}}? This cannot be undone and erases all of the user's data."
+      "deleteDialog": {
+        "title": "Delete user",
+        "warning": "High-risk action: {{email}} will be deleted and lose access. The data is kept until you delete the account a second time.",
+        "permanentTitle": "Permanently delete user",
+        "permanentWarning": "High-risk action: {{email}} and ALL of the user's data will be erased permanently. This cannot be undone.",
+        "passwordPrompt": "Enter your own administrator password to confirm.",
+        "passwordLabel": "Administrator password",
+        "confirm": "Delete",
+        "confirmPermanent": "Delete permanently",
+        "failed": "Could not delete. Check your password and try again."
+      },
+      "deletePermanently": "Delete permanently"
     },
     "common": {
       "title": "Admin"

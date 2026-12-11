@@ -43,7 +43,7 @@ interface AdminState {
   setUserFilters: (f: Partial<AdminState['userFilters']>) => void;
   updateUserRole: (id: string, role: string) => Promise<void>;
   updateUserStatus: (id: string, status: string) => Promise<void>;
-  deleteUser: (id: string) => Promise<void>;
+  deleteUser: (id: string, password: string) => Promise<void>;
 
   fetchConfigs: () => Promise<void>;
   updateConfig: (key: string, value: string | number | boolean) => Promise<void>;
@@ -120,8 +120,8 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     get().fetchUsers();
   },
 
-  deleteUser: async (id) => {
-    await adminService.deleteUser(id);
+  deleteUser: async (id, password) => {
+    await adminService.deleteUser(id, password);
     get().fetchUsers();
   },
 

@@ -8,6 +8,10 @@ import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupReposit
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
 import io.jobcopilot.resumeassistant.application.user.AccountPurgeService;
 import io.jobcopilot.resumeassistant.domain.user.entity.User;
+import io.jobcopilot.resumeassistant.domain.user.entity.UserCredential;
+import io.jobcopilot.resumeassistant.domain.user.repository.UserCredentialRepository;
+import io.jobcopilot.resumeassistant.domain.user.service.PasswordEncoder;
+import io.jobcopilot.resumeassistant.types.enums.CredentialType;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import io.jobcopilot.resumeassistant.types.common.PageResult;
 import io.jobcopilot.resumeassistant.types.enums.OAuthProvider;
@@ -43,6 +47,8 @@ class AdminUserFacadeImplTest {
     private static final UUID USER_ID = UUID.randomUUID();
 
     @Mock private UserRepository userRepository;
+    @Mock private UserCredentialRepository userCredentialRepository;
+    @Mock private PasswordEncoder passwordEncoder;
     @Mock private AccountPurgeService accountPurgeService;
     @Mock private AuditLogRepository auditLogRepository;
     @Mock private ResumeGroupRepository resumeGroupRepository;
@@ -138,16 +144,54 @@ class AdminUserFacadeImplTest {
         assertThat(result.status()).isEqualTo("SUSPENDED");
     }
 
+    private static final String PASSWORD = "Admin-pass-1";
+
+    private void adminKnowsPassword() {
+        var credential = UserCredential.createPassword(ADMIN_ID, "hash");
+        when(userCredentialRepository.findByUserIdAndType(ADMIN_ID, CredentialType.PASSWORD))
+                .thenReturn(Optional.of(credential));
+        when(passwordEncoder.matches(PASSWORD, "hash")).thenReturn(true);
+    }
+
     @Test
-    @DisplayName("Should permanently delete the user and record the action")
-    void shouldPermanentlyDeleteUser() {
+    @DisplayName("First delete is soft: the account becomes DELETED and its data stays")
+    void firstDeleteIsSoft() {
+        adminKnowsPassword();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any())).thenReturn(testUser);
+
+        facade.deleteUser(USER_ID, ADMIN_ID, PASSWORD);
+
+        assertThat(testUser.getStatus()).isEqualTo(UserStatus.DELETED);
+        verify(accountPurgeService, never()).purge(any());
+        verify(auditLogRepository).save(any());
+    }
+
+    @Test
+    @DisplayName("Deleting an already deleted account removes it and its data permanently")
+    void secondDeleteIsPermanent() {
+        adminKnowsPassword();
+        testUser.updateStatus(UserStatus.DELETED);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
 
-        facade.deleteUser(USER_ID, ADMIN_ID);
+        facade.deleteUser(USER_ID, ADMIN_ID, PASSWORD);
 
         verify(accountPurgeService).purge(USER_ID);
-        verify(userRepository, never()).save(any());
         verify(auditLogRepository).save(any());
+    }
+
+    @Test
+    @DisplayName("A wrong or missing administrator password changes nothing")
+    void wrongPasswordChangesNothing() {
+        adminKnowsPassword();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
+
+        assertThatThrownBy(() -> facade.deleteUser(USER_ID, ADMIN_ID, "wrong"))
+                .isInstanceOf(AdminOperationException.class);
+        assertThatThrownBy(() -> facade.deleteUser(USER_ID, ADMIN_ID, null))
+                .isInstanceOf(AdminOperationException.class);
+        verify(userRepository, never()).save(any());
+        verify(accountPurgeService, never()).purge(any());
     }
 
     @Test
@@ -159,7 +203,7 @@ class AdminUserFacadeImplTest {
                 .isInstanceOf(LocalizedException.class);
         assertThatThrownBy(() -> facade.updateUserRole(ADMIN_ID, "JOB_SEEKER", ADMIN_ID))
                 .isInstanceOf(LocalizedException.class);
-        assertThatThrownBy(() -> facade.deleteUser(ADMIN_ID, ADMIN_ID))
+        assertThatThrownBy(() -> facade.deleteUser(ADMIN_ID, ADMIN_ID, PASSWORD))
                 .isInstanceOf(LocalizedException.class);
         verify(userRepository, never()).save(any());
     }
@@ -174,6 +218,7 @@ class AdminUserFacadeImplTest {
     @Test
     @DisplayName("Should refuse to demote, suspend or delete the last active administrator")
     void shouldKeepAtLeastOneActiveAdmin() {
+        adminKnowsPassword();
         UUID lastAdmin = activeAdmin().getId();
         when(userRepository.lockActiveAdminIds()).thenReturn(List.of(lastAdmin));
 
@@ -181,7 +226,7 @@ class AdminUserFacadeImplTest {
                 .isInstanceOf(AdminOperationException.class);
         assertThatThrownBy(() -> facade.updateUserStatus(lastAdmin, "SUSPENDED", ADMIN_ID))
                 .isInstanceOf(AdminOperationException.class);
-        assertThatThrownBy(() -> facade.deleteUser(lastAdmin, ADMIN_ID))
+        assertThatThrownBy(() -> facade.deleteUser(lastAdmin, ADMIN_ID, PASSWORD))
                 .isInstanceOf(AdminOperationException.class);
         verify(userRepository, never()).save(any());
         verify(accountPurgeService, never()).purge(any());

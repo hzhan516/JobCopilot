@@ -636,7 +636,18 @@
       "suspend": "停用",
       "activate": "启用",
       "delete": "删除",
-      "deleteConfirm": "永久删除 {{email}}？此操作不可恢复，并会清空该用户的全部数据。"
+      "deleteDialog": {
+        "title": "删除用户",
+        "warning": "高危操作：{{email}} 将被删除并失去访问权限。数据会保留，直到你再次删除该账号。",
+        "permanentTitle": "永久删除用户",
+        "permanentWarning": "高危操作：{{email}} 及其全部数据将被永久清除，无法恢复。",
+        "passwordPrompt": "请输入你自己的管理员密码以确认。",
+        "passwordLabel": "管理员密码",
+        "confirm": "删除",
+        "confirmPermanent": "永久删除",
+        "failed": "删除失败，请检查密码后重试。"
+      },
+      "deletePermanently": "永久删除"
     },
     "common": {
       "title": "管理后台"
