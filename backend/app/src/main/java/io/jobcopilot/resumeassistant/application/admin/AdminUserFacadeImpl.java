@@ -3,6 +3,7 @@ package io.jobcopilot.resumeassistant.application.admin;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserListRequest;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserResponse;
 import io.jobcopilot.resumeassistant.api.admin.facade.AdminUserFacade;
+import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
 import io.jobcopilot.resumeassistant.domain.admin.entity.AuditLog;
 import io.jobcopilot.resumeassistant.domain.admin.repository.AuditLogRepository;
 import io.jobcopilot.resumeassistant.domain.conversation.repository.ConversationRepository;
@@ -82,10 +83,10 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
         audit(adminUserId, "DELETE_USER", "user", id.toString(), null);
     }
 
-    /** Keeps the acting admin usable, so the console can never lose its last administrator. */
+    /** Stops an administrator from locking themselves out; two admins can still demote each other. */
     private void rejectOwnAccount(UUID id, UUID adminUserId) {
         if (id.equals(adminUserId)) {
-            throw new IllegalArgumentException("Administrators cannot change their own account");
+            throw new AdminOperationException("admin.user.self.change");
         }
     }
 

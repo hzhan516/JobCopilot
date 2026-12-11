@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '@/store/admin.store';
+import { useAuth } from '@/hooks/useAuth';
 
 export default function AdminUsers() {
   const { users, userPage, userFilters, loading, fetchUsers, setUserFilters, updateUserRole, updateUserStatus, deleteUser } = useAdminStore();
   const { t } = useTranslation();
+  const { user: currentUser } = useAuth();
 
   useEffect(() => { fetchUsers(); }, [userFilters.page, userFilters.size]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -54,26 +56,30 @@ export default function AdminUsers() {
                     <td className="p-3 text-gray-500">{u.authProvider}</td>
                     <td className="p-3">{u.emailVerified ? '✅' : '❌'}</td>
                     <td className="p-3 text-right space-x-2">
-                      <button
-                        onClick={() => handleRoleToggle(u.id, u.role)}
-                        className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
-                      >
-                        Toggle Role
-                      </button>
-                      {u.status !== 'DELETED' && (
-                        <button
-                          onClick={() => handleStatusToggle(u.id, u.status)}
-                          className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
-                        >
-                          {t(u.status === 'ACTIVE' ? 'admin.users.suspend' : 'admin.users.activate')}
-                        </button>
+                      {u.id !== currentUser?.userId && (
+                        <>
+                          <button
+                            onClick={() => handleRoleToggle(u.id, u.role)}
+                            className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
+                          >
+                            Toggle Role
+                          </button>
+                          {u.status !== 'DELETED' && (
+                            <button
+                              onClick={() => handleStatusToggle(u.id, u.status)}
+                              className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
+                            >
+                              {t(u.status === 'ACTIVE' ? 'admin.users.suspend' : 'admin.users.activate')}
+                            </button>
+                          )}
+                          <button
+                            onClick={() => deleteUser(u.id)}
+                            className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50"
+                          >
+                            Delete
+                          </button>
+                        </>
                       )}
-                      <button
-                        onClick={() => deleteUser(u.id)}
-                        className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50"
-                      >
-                        Delete
-                      </button>
                     </td>
                   </tr>
                 ))}

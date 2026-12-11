@@ -4,7 +4,9 @@ import AdminUsers from './AdminUsers';
 
 const updateUserStatus = vi.fn();
 let status = 'ACTIVE';
+let currentUserId = 'admin';
 
+vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { userId: currentUserId } }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/store/admin.store', () => ({
   useAdminStore: () => ({
@@ -41,5 +43,13 @@ describe('AdminUsers account status', () => {
     status = 'DELETED';
     render(<AdminUsers />);
     expect(screen.queryByRole('button', { name: /admin\.users\./ })).toBeNull();
+  });
+
+  it('offers no actions on the signed-in administrator\'s own row', () => {
+    status = 'ACTIVE';
+    currentUserId = 'u1';
+    render(<AdminUsers />);
+    expect(screen.queryAllByRole('button', { name: /admin\.users\.|Toggle Role|Delete/ })).toHaveLength(0);
+    currentUserId = 'admin';
   });
 });

@@ -11,6 +11,7 @@ import io.jobcopilot.resumeassistant.types.common.PageResult;
 import io.jobcopilot.resumeassistant.types.enums.OAuthProvider;
 import io.jobcopilot.resumeassistant.types.enums.UserRole;
 import io.jobcopilot.resumeassistant.types.enums.UserStatus;
+import io.jobcopilot.resumeassistant.domain.shared.exception.LocalizedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -151,11 +152,11 @@ class AdminUserFacadeImplTest {
         when(userRepository.findById(ADMIN_ID)).thenReturn(Optional.of(testUser));
 
         assertThatThrownBy(() -> facade.updateUserStatus(ADMIN_ID, "SUSPENDED", ADMIN_ID))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(LocalizedException.class);
         assertThatThrownBy(() -> facade.updateUserRole(ADMIN_ID, "JOB_SEEKER", ADMIN_ID))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(LocalizedException.class);
         assertThatThrownBy(() -> facade.deleteUser(ADMIN_ID, ADMIN_ID))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(LocalizedException.class);
         verify(userRepository, never()).save(any());
     }
 }
