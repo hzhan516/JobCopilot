@@ -50,7 +50,7 @@ public abstract class AbstractIntegrationTest {
      * 自动配置容器运行时（Docker 或 Podman）
      * Auto-configure container runtime (Docker or Podman)
      */
-    private static void configureContainerRuntime() {
+    static void configureContainerRuntime() {
         // 如果 DOCKER_HOST 已设置或 Docker socket 存在，无需额外配置
         // If DOCKER_HOST is already set or Docker socket exists, no extra config needed
         if (System.getenv("DOCKER_HOST") != null || Files.exists(Paths.get("/var/run/docker.sock"))) {

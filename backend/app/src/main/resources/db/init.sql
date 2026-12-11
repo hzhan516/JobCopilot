@@ -728,7 +728,7 @@ CREATE INDEX IF NOT EXISTS idx_conversations_ai_optimized_version_id ON conversa
 -- V12: Dynamic configuration / 动态配置
 -- ==========================================
 -- Development uses this bootstrap file instead of Flyway. Keep this block in
--- sync with V12__dynamic_config.sql so clean volumes include management-plane
+-- sync with V26__dynamic_config.sql so clean volumes include management-plane
 -- configuration required by AI Chat context settings.
 CREATE TABLE IF NOT EXISTS dynamic_config (
     config_key VARCHAR(100) PRIMARY KEY,
@@ -833,7 +833,7 @@ ALTER TABLE job_matching_models ADD COLUMN IF NOT EXISTS optimistic_version BIGI
 -- ==========================================
 -- V25: Chat context compaction / 对话上下文压缩
 -- ==========================================
--- Keep the clean dev bootstrap aligned with V25__chat_context_compaction.sql.
+-- Keep the clean dev bootstrap aligned with V27__chat_context_compaction.sql.
 INSERT INTO dynamic_config (config_key, config_value, default_value, description, category, value_type) VALUES
 ('chat.contextWindow', '1000000', '1000000', 'Context window size in tokens for usage indicator denominator', 'ai', 'NUMBER'),
 ('chat.compactThreshold', '80', '80', 'Usage ratio (%) above which compact advisory is shown', 'ai', 'NUMBER')

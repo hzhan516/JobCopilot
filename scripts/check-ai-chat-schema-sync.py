@@ -55,9 +55,9 @@ def main() -> int:
     failures: list[str] = []
     try:
         init_sql = read(INIT_SQL)
-        v12_sql = read(MIGRATION_DIR / "V12__dynamic_config.sql")
-        v25_sql = read(MIGRATION_DIR / "V25__chat_context_compaction.sql")
-        v26_sql = read(MIGRATION_DIR / "V26__ai_chat_request_state_and_outbox_retry.sql")
+        v12_sql = read(MIGRATION_DIR / "V26__dynamic_config.sql")
+        v25_sql = read(MIGRATION_DIR / "V27__chat_context_compaction.sql")
+        v26_sql = read(MIGRATION_DIR / "V29__ai_chat_request_state_and_outbox_retry.sql")
         compose = read(COMPOSE_FILE)
         health = read(HEALTH_INDICATOR)
 
@@ -78,11 +78,13 @@ def main() -> int:
 
         compose_markers = {
             "db-migrate:",
-            "/migrations/V11__admin_infrastructure.sql",
-            "/migrations/V12__dynamic_config.sql",
-            "/migrations/V25__chat_context_compaction.sql",
-            "/migrations/V26__ai_chat_request_state_and_outbox_retry.sql",
-            "/migrations/V27__operational_error_events.sql",
+            "/migrations/V25__admin_infrastructure.sql",
+            "/migrations/V26__dynamic_config.sql",
+            "/migrations/V27__chat_context_compaction.sql",
+            "/migrations/V28__outbox_message.sql",
+            "/migrations/V29__ai_chat_request_state_and_outbox_retry.sql",
+            "/migrations/V30__operational_error_events.sql",
+            "/migrations/V31__align_job_vectors.sql",
             "condition: service_completed_successfully",
         }
         require_all(compose, compose_markers, "Compose dev upgrade gate", failures)
