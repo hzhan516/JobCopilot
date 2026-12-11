@@ -72,6 +72,8 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 
 ## 配置
 
+要创建首个管理员账号：使用方式一时设置 `secrets.adminEmail` 和 `secrets.adminPassword`；使用方式二时在自建 Secret 中加入 `ADMIN_EMAIL` 和 `ADMIN_PASSWORD`。密码应在安装时传入或来自密钥管理系统，不要提交到仓库。
+
 ### 关键参数
 
 | 参数 | 说明 | 默认值 |
@@ -117,6 +119,8 @@ secrets:
 kubectl create secret generic jobcopilot-secrets \
   --namespace=jobcopilot \
   --from-literal=JWT_SECRET=... \
+  --from-literal=ADMIN_EMAIL=admin@example.com \
+  --from-literal=ADMIN_PASSWORD=your-admin-password \
   --from-literal=POSTGRES_PASSWORD=... \
   --from-literal=RABBITMQ_PASSWORD=... \
   --from-literal=REDIS_PASSWORD=... \

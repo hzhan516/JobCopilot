@@ -111,6 +111,8 @@ secrets:
   postgresPassword: "your-password"
 ```
 
+To create the first administrator, set `secrets.adminEmail` and `secrets.adminPassword` (Option 1), or add `ADMIN_EMAIL` and `ADMIN_PASSWORD` to your own Secret (Option 2). Pass the password at install time or from a secret store; never commit it.
+
 ### Option 2: Pre-created Secret (production recommended)
 
 ```bash
@@ -118,6 +120,8 @@ secrets:
 kubectl create secret generic jobcopilot-secrets \
   --namespace=jobcopilot \
   --from-literal=JWT_SECRET=... \
+  --from-literal=ADMIN_EMAIL=admin@example.com \
+  --from-literal=ADMIN_PASSWORD=your-admin-password \
   --from-literal=POSTGRES_PASSWORD=... \
   --from-literal=RABBITMQ_PASSWORD=... \
   --from-literal=REDIS_PASSWORD=... \
