@@ -5,6 +5,9 @@ import io.jobcopilot.resumeassistant.domain.user.repository.UserCredentialReposi
 import io.jobcopilot.resumeassistant.domain.user.repository.UserProfileRepository;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.transaction.support.TransactionOperations;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.DefaultApplicationArguments;
@@ -31,6 +34,7 @@ class AdminUserInitializerTest {
                 .withBean(UserProfileRepository.class, () -> mock(UserProfileRepository.class))
                 .withBean(UserCredentialRepository.class, () -> mock(UserCredentialRepository.class))
                 .withBean(PasswordEncoder.class, () -> mock(PasswordEncoder.class))
+                .withBean(TransactionOperations.class, TransactionOperations::withoutTransaction)
                 .withUserConfiguration(AdminUserInitializer.class);
     }
 
@@ -57,5 +61,28 @@ class AdminUserInitializerTest {
         runner().withSystemProperties("ADMIN_EMAIL=root@example.com", "ADMIN_PASSWORD=  ")
                 .run(context -> assertThat(context).hasFailed().getFailure().rootCause()
                         .hasMessageContaining("ADMIN_PASSWORD"));
+    }
+
+    @Test
+    @DisplayName("A replica that loses the race for the first administrator still starts")
+    void toleratesAnotherInstanceCreatingTheAdministrator() {
+        when(users.existsByEmail("root@example.com")).thenReturn(false, true);
+        var runner = runner();
+        when(users.save(any(User.class))).thenThrow(new DataIntegrityViolationException("users_email_key"));
+
+        runner.withSystemProperties("ADMIN_EMAIL=root@example.com", "ADMIN_PASSWORD=Test-only-1")
+                .run(context -> context.getBean(ApplicationRunner.class).run(new DefaultApplicationArguments()));
+    }
+
+    @Test
+    @DisplayName("Any other integrity failure still stops startup")
+    void doesNotHideOtherIntegrityFailures() {
+        var runner = runner();
+        when(users.save(any(User.class))).thenThrow(new DataIntegrityViolationException("something else"));
+
+        runner.withSystemProperties("ADMIN_EMAIL=root@example.com", "ADMIN_PASSWORD=Test-only-1")
+                .run(context -> assertThatThrownBy(() -> context.getBean(ApplicationRunner.class)
+                        .run(new DefaultApplicationArguments()))
+                        .isInstanceOf(DataIntegrityViolationException.class));
     }
 }

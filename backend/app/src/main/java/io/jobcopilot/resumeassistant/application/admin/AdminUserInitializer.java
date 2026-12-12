@@ -16,8 +16,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 /** Creates the administrator on first startup; ADMIN_EMAIL and ADMIN_PASSWORD are mandatory. */
 @Slf4j
@@ -35,6 +36,7 @@ public class AdminUserInitializer implements ApplicationRunner {
     private final UserProfileRepository userProfileRepository;
     private final UserCredentialRepository userCredentialRepository;
     private final PasswordEncoder passwordEncoder;
+    private final TransactionOperations transaction;
 
     /** Refuses to start without credentials: an installation with no administrator cannot be maintained. */
     @PostConstruct
@@ -48,8 +50,19 @@ public class AdminUserInitializer implements ApplicationRunner {
     }
 
     @Override
-    @Transactional
     public void run(ApplicationArguments args) {
+        try {
+            transaction.executeWithoutResult(status -> createIfMissing());
+        } catch (DataIntegrityViolationException e) {
+            // Replicas starting on an empty database all pass the existence check.
+            if (!userRepository.existsByEmail(adminEmail)) {
+                throw e;
+            }
+            log.info("Another instance created the administrator");
+        }
+    }
+
+    private void createIfMissing() {
         if (userRepository.existsByEmail(adminEmail)) {
             log.info("Admin user already exists: {}", adminEmail);
             return;
