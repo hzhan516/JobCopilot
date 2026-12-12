@@ -200,6 +200,19 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(services["backend"]["image"], "jobcopilot-backend:latest")
 
 
+class FrontendProxyTest(unittest.TestCase):
+    def test_backend_address_is_resolved_again_after_it_changes(self) -> None:
+        frontend = deploy.REPO / "frontend"
+        config = (frontend / "nginx.conf").read_text()
+
+        # A literal upstream is resolved once at startup, so a restarted backend means 502.
+        self.assertNotRegex(config, r"proxy_pass\s+http://backend")
+        self.assertRegex(config, r"proxy_pass\s+\$backend_origin")
+        self.assertIn("NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1", (frontend / "Dockerfile").read_text())
+        self.assertIn("resolver ${NGINX_LOCAL_RESOLVERS}",
+                      (frontend / "resolver.conf.template").read_text())
+
+
 class ComposeColdStartTest(unittest.TestCase):
     def test_rabbitmq_health_command_cannot_create_a_root_owned_cookie(self) -> None:
         compose = (deploy.REPO / "docker-compose.yml").read_text()

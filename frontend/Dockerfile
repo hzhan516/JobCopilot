@@ -48,6 +48,8 @@ RUN mkdir -p /var/cache/nginx /var/run /tmp \
 
 # Replace default site config with SPA + API reverse proxy config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY resolver.conf.template /etc/nginx/templates/resolver.conf.template
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 
 # Copy compiled static files
 COPY --from=builder /app/dist /usr/share/nginx/html
