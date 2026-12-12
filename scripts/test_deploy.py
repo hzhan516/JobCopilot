@@ -334,6 +334,27 @@ class CommandLineTest(unittest.TestCase):
         self.assertNotIn("visible-nowhere", output.getvalue())
 
 
+class ComposeProjectRecordTest(unittest.TestCase):
+    def deploy(self, directory: str, project: str, env: dict, volumes: bool) -> None:
+        args = deploy.build_parser().parse_args(
+            ["up", "--mode", "compose", "--env-file", str(Path(directory) / "private.env"),
+             "--project", project])
+        with mock.patch.object(deploy, "run", return_value=""), \
+                mock.patch.object(deploy, "compose_has_volumes", return_value=volumes), \
+                mock.patch("builtins.print"):
+            deploy.deploy_compose(args, env)
+
+    def test_a_second_project_does_not_vouch_for_the_volumes_of_the_first(self) -> None:
+        changed = valid_env(POSTGRES_PASSWORD="different-value-123")
+        with tempfile.TemporaryDirectory() as directory:
+            self.deploy(directory, "first", valid_env(), volumes=False)
+            self.deploy(directory, "second", changed, volumes=False)
+
+            with self.assertRaises(deploy.DeployError):
+                self.deploy(directory, "first", changed, volumes=True)
+            self.deploy(directory, "first", valid_env(), volumes=True)
+
+
 class YamlOptionsTest(unittest.TestCase):
     def test_extra_values_are_refused_rather_than_ignored_for_plain_yaml(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

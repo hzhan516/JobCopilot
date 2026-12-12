@@ -66,7 +66,7 @@ python3 scripts/deploy.py up --mode yaml --env-file private.env \
 
 ## 拒绝条件与迁移方法
 
-- Compose 数据卷的凭据没有记录（缺少之前运行生成的 `<env-file>.d/compose.env`），或记录与变量文件不一致。把实际部署值写入文件，并带一次 `--credentials-rotated`。
+- Compose 数据卷的凭据没有记录（缺少之前运行生成的 `<env-file>.d/<project>/compose.env`），或记录与变量文件不一致。把实际部署值写入文件，并带一次 `--credentials-rotated`。
 - 必填键缺失或为空、别名冲突，或密码仍是旧版自带的默认值（`resume_pass`、`guest`、`minioadmin`）。此前版本自带这些默认值：先在运行中的数据存储里修改（PostgreSQL 用 `ALTER USER`，RabbitMQ 用 `rabbitmqctl change_password`；MinIO 和 Redis 重启时采用新值），把新值写入文件，并带一次 `--credentials-rotated`。
 - 非本工具创建的命名空间。仅当该命名空间确属本次安装时才使用 `--adopt-namespace`。
 - 现有 Secret 中的凭据与文件不一致。请把已部署的值复制到文件中；脚本不会替你轮换凭据。

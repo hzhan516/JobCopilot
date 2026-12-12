@@ -490,9 +490,11 @@ def compose_has_volumes(project: str) -> bool:
 
 def deploy_compose(args: argparse.Namespace, env: Env) -> None:
     check_compose_ownership(args.project)
-    directory = Path(f"{args.env_file}.d")
+    # Per project: another project's deploy must not vouch for this one's volumes.
+    directory = Path(f"{args.env_file}.d") / args.project
     check_compose_credentials(directory / "compose.env", compose_has_volumes(args.project),
                               env, args.credentials_rotated)
+    directory.parent.mkdir(mode=0o700, exist_ok=True)
     directory.mkdir(mode=0o700, exist_ok=True)
     command, process = compose_environment(args, env, directory)
     run(command + ["up", "-d", "--wait"] + (["--build"] if args.build else []), env=process)
