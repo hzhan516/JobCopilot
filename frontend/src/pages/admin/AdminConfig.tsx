@@ -295,7 +295,7 @@ export default function AdminConfig() {
             <div className="space-y-2">
               <Label>{t('admin.config.value')}</Label>
               {renderEditControl()}
-              {editing?.min != null && editing.max != null && (
+              {typeof editing?.min === 'number' && typeof editing.max === 'number' && (
                 <p className="text-xs text-gray-500">
                   {t('admin.config.allowedRange', { min: editing.min, max: editing.max })}
                 </p>
