@@ -109,3 +109,4 @@ build/
 
 # ── Uploads / Generated files ────────────────
 **/uploads/
+/admin-logging/
