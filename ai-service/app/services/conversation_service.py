@@ -462,6 +462,7 @@ def process_conversation(command: ConversationRequestCommand) -> AiResultEvent:
         usage = generation.usage
     except LlmJsonParseError as exc:
         fallback_used = True
+        usage = exc.usage
         result = {
             "content": _fallback_content_from_unparseable_response(exc.raw_text),
             "fileUrl": None,

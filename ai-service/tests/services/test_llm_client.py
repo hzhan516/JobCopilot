@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 from app.services.llm_client import (
     LlmJsonParseError,
+    Usage,
     _extract_json_text,
     _generate_text,
     _safe_json_loads,
@@ -264,3 +265,17 @@ def test_safe_json_loads_unrepairable_raises():
     text = '{"content": "unclosed string}'
     with pytest.raises(json.JSONDecodeError):
         _safe_json_loads(text)
+
+
+@patch("app.services.llm_client._generate_text")
+def test_unrepairable_reply_keeps_the_original_call_usage(mock_generate):
+    original = Usage(prompt_tokens=120, completion_tokens=30, total_tokens=150)
+    mock_generate.side_effect = [
+        ("not json", original),
+        ("still not json", Usage(prompt_tokens=999, total_tokens=999)),
+    ]
+
+    with pytest.raises(LlmJsonParseError) as failure:
+        generate_json_from_text_prompt_with_repair("prompt")
+
+    assert failure.value.usage == original

@@ -7,7 +7,7 @@ from app.services.conversation_service import (
     _infer_file_format,
     process_conversation,
 )
-from app.services.llm_client import JsonGenerationResult, LlmJsonParseError
+from app.services.llm_client import JsonGenerationResult, LlmJsonParseError, Usage
 
 
 def test_infer_file_format():
@@ -115,6 +115,7 @@ def test_process_conversation_falls_back_when_json_repair_fails(mock_generate):
         raw_text=raw_text,
         original_error=ValueError("invalid json"),
         repair_error=ValueError("repair failed"),
+        usage=Usage(prompt_tokens=120, completion_tokens=30, total_tokens=150),
     )
     command = ConversationRequestCommand(
         conversationId="conv-1",
@@ -132,6 +133,11 @@ def test_process_conversation_falls_back_when_json_repair_fails(mock_generate):
     assert result.data.file_url is None
     assert result.data.resume_modification.modified is False
     assert result.data.request_id == "req-1"
+    assert (
+        result.data.prompt_tokens,
+        result.data.completion_tokens,
+        result.data.total_tokens,
+    ) == (120, 30, 150)
 
 
 @patch("app.services.conversation_service.generate_json_from_text_prompt_with_repair")

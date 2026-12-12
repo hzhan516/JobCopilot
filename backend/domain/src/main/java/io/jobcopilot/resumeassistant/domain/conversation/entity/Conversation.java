@@ -329,7 +329,10 @@ public class Conversation extends AggregateRoot<UUID> {
      * 记录 AI 调用的 token 用量，同时更新快照上下文 token 和累计总量。
      */
     public void recordTokenUsage(int promptTokens, int completionTokens) {
-        this.contextTokens = promptTokens;
+        // Zero means the provider reported nothing; keep the last measured context.
+        if (promptTokens > 0) {
+            this.contextTokens = promptTokens;
+        }
         this.totalTokensUsed += (promptTokens + completionTokens);
         this.updatedAt = LocalDateTime.now();
     }
