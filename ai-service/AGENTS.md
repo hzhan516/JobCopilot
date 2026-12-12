@@ -16,7 +16,11 @@ Python 3.11, FastAPI, LiteLLM, RabbitMQ consumers, LightGBM. Root rules in [../A
 - Consumers must deduplicate by `requestId` and only apply chat results to a matching `PENDING` request.
 - Keep message shapes in sync with `contracts/ai-chat/v1/`; `tests/test_chat_contract_fixtures.py` checks them.
 - Use type hints on all public functions. No bare `except:` or swallowed exceptions.
-- Do not call real LLM providers in tests; mock the LiteLLM adapter.
+- Do not call real LLM providers in tests; mock the LiteLLM adapter. Real-provider checks are manual, call-limited and need explicit approval.
+- `llm_client` owns retries within the request deadline; pass `max_retries=0` to the provider SDK.
+- Keep the real token usage of a provider call even when its reply cannot be parsed.
+- Consumers run under `app/mq/supervisor.py`, which reconnects forever. `/health/live` is the process, `/health/consumer` is the queue consumption; a broker outage must not fail liveness.
+- All AI queues share `ai.dlq.queue`; retry by `x-death` origin and acknowledge only after the publish is confirmed (`app/mq/dlq_retry.py`). Its real-broker tests need `TEST_RABBITMQ_URL`.
 
 ## Verify
 

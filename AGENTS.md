@@ -10,6 +10,8 @@ JobCopilot is an AI career assistant: resume parsing and versioning, pgvector + 
 - `ai-service/`: Python 3.11, FastAPI + LiteLLM API and RabbitMQ worker. See [ai-service/AGENTS.md](ai-service/AGENTS.md).
 - `frontend/`: React 19, Vite, TypeScript SPA served by Nginx. See [frontend/AGENTS.md](frontend/AGENTS.md).
 - Infrastructure: PostgreSQL 15 + pgvector, RabbitMQ, Redis, MinIO, wired in `docker-compose.yml`.
+- Deployment: `scripts/deploy.py` deploys Compose, Helm and plain YAML from one private variable file and ships no default passwords. See [docs/deployment/one-file-deploy.md](docs/deployment/one-file-deploy.md).
+- MinIO uses a digest-pinned Chainguard image. When changing it, verify old data stays readable with `scripts/check-minio-volume-compat.sh` (needs the previous image).
 
 Further reading: [README.md](README.md), [docs/architecture/Architecture.md](docs/architecture/Architecture.md), ADRs in [docs/adr/](docs/adr/).
 
@@ -52,6 +54,7 @@ Before calling a change done, run the checks for every service you touched (thes
 | AI service | `ai-service/` | `ruff check . && black --check . && pytest --timeout=60 -q` |
 | Frontend | `frontend/` | `npm run lint && npm run type-check && npm run test:run` |
 | Schema / AI chat contract | repo root | `python3 scripts/check-ai-chat-schema-sync.py` |
+| Deployment tool and templates | repo root | `python3 -m unittest discover -s scripts -p 'test_deploy*.py'` (needs helm, kubectl, Compose) and `docs/deployment/k8s/scripts/validate-manifests.sh` |
 
 Run the schema check whenever you touch migrations, `init.sql`, `contracts/ai-chat/`, or the AI chat persistence code.
 

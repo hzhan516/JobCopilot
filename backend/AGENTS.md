@@ -18,6 +18,10 @@ Dependencies point inward: `trigger -> api -> app -> domain`, with `infrastructu
 - Publish MQ messages through the transactional Outbox only, never directly inside a `@Transactional` business method.
 - A schema change touches all four places listed in the root invariants. Run `python3 scripts/check-ai-chat-schema-sync.py` from the repo root afterwards.
 - Never put secrets in `application*.yml`; reference environment variables.
+- Dynamic configuration is validated by `ConfigValueRules` (server-side type plus per-key range) before it is saved, audited or published. Add a rule when adding a key.
+- Admin calls to the AI service go through `AiAdminProxy`; failures carry a stable `errorCode` and never forward upstream bodies or addresses.
+- Restart probes use `/api/actuator/health/liveness` (the process only). Readiness adds the database and schema checks; Redis or MQ outages must not restart the backend.
+- Several replicas may start at once; startup initializers must tolerate losing that race.
 
 ## Verify
 
