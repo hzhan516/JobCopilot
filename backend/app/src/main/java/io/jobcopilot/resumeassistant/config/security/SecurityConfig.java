@@ -35,7 +35,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/v1/auth/**").permitAll()
                             .requestMatchers("/v1/version").permitAll()
-                            .requestMatchers("/actuator/health", "/actuator/info").permitAll()
+                            .requestMatchers("/actuator/health", "/actuator/health/liveness",
+                                    "/actuator/health/readiness", "/actuator/info").permitAll()
                             .requestMatchers("/actuator/**").hasRole("ADMIN")
                             .requestMatchers("/api/admin/**").hasRole("ADMIN")
                             .requestMatchers("/api/v1/job-dataset").permitAll();

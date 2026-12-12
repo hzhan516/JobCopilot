@@ -114,6 +114,15 @@ class ClusterTemplatesTest(unittest.TestCase):
                     self.assertIn("app.mq.supervisor", block)
                     self.assertIn(state, block)
 
+    def test_backend_restarts_only_for_its_own_health(self) -> None:
+        for path in self.rendered:
+            with self.subTest(path=path):
+                backend = self.workload(path, "backend")
+                for probe, state in (("startupProbe", "liveness"), ("livenessProbe", "liveness"),
+                                     ("readinessProbe", "readiness")):
+                    block = backend.split(f"{probe}:")[1].split("Probe:")[0]
+                    self.assertIn(f"/api/actuator/health/{state}", block)
+
     def test_controller_traffic_needs_the_controller_namespace_and_pod_label(self) -> None:
         rendered = dict(self.rendered)
         rendered["yaml-production"] = kustomize_rendered(PLAIN / "overlays/production")

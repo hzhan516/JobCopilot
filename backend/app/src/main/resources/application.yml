@@ -46,6 +46,15 @@ info:
     description: AI-powered resume assistant
 
 management:
+  endpoint:
+    health:
+      # Orchestrators probe these two groups; optional dependencies stay out of them so an
+      # outage is reported by /actuator/health instead of restarting or unrouting replicas.
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db,aiChatSchema
   info:
     env:
       enabled: true
