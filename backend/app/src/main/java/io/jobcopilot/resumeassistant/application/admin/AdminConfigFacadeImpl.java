@@ -56,6 +56,7 @@ public class AdminConfigFacadeImpl implements AdminConfigFacade {
     }
 
     private ConfigItemResponse apply(DynamicConfig cfg, String value, String action, UUID adminUserId) {
+        ConfigValueRules.check(cfg.getConfigKey(), cfg.getValueType(), value);
         cfg.update(value, adminUserId);
         var saved = configRepository.save(cfg);
         audit(adminUserId, action, "config", cfg.getConfigKey(), cfg.isSensitive() ? "***" : value);
@@ -64,6 +65,7 @@ public class AdminConfigFacadeImpl implements AdminConfigFacade {
     }
 
     private ConfigItemResponse toResponse(DynamicConfig c) {
+        var range = ConfigValueRules.rangeOf(c.getConfigKey());
         return ConfigItemResponse.builder()
                 .key(c.getConfigKey())
                 .value(c.isSensitive() ? "***" : c.getConfigValue())
@@ -72,6 +74,11 @@ public class AdminConfigFacadeImpl implements AdminConfigFacade {
                 .valueType(c.getValueType()).sensitive(c.isSensitive()).readOnly(c.isReadOnly())
                 .updatedBy(c.getUpdatedBy() != null ? c.getUpdatedBy().toString() : null)
                 .updatedAt(c.getUpdatedAt())
+                // A value stored before these rules is reported, never silently rewritten.
+                .valid(ConfigValueRules.isValid(c.getConfigKey(), c.getValueType(), c.getConfigValue()))
+                .min(range != null ? range.min() : null)
+                .max(range != null ? range.max() : null)
+                .options(ConfigValueRules.choicesOf(c.getConfigKey()))
                 .build();
     }
 

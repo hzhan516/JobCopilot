@@ -127,6 +127,25 @@ class AdminConfigFacadeImplTest {
         verify(redis, never()).convertAndSend(any(), any());
     }
 
+    @Test
+    @DisplayName("Should change nothing when the new or the default value is invalid")
+    void rejectsInvalidValuesBeforeAnyEffect() {
+        when(configRepository.findByKey("chat.compactThreshold")).thenReturn(Optional.of(DynamicConfig.builder()
+                .configKey("chat.compactThreshold").configValue("80").defaultValue("oops")
+                .category("ai").valueType("NUMBER").build()));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> facade.updateConfig("chat.compactThreshold", "500", ADMIN_ID))
+                .isInstanceOf(io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException.class);
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> facade.resetConfig("chat.compactThreshold", ADMIN_ID))
+                .isInstanceOf(io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException.class);
+
+        verify(configRepository, never()).save(any());
+        verify(auditLogRepository, never()).save(any());
+        verify(redis, never()).convertAndSend(any(), any());
+    }
+
     private void givenConfig(String key, String value, String defaultValue, boolean sensitive, boolean readOnly) {
         when(configRepository.findByKey(key)).thenReturn(Optional.of(DynamicConfig.builder()
                 .configKey(key).configValue(value).defaultValue(defaultValue)

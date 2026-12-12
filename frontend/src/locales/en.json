@@ -718,7 +718,9 @@
       "resetSuccess": "Config reset successfully",
       "resetError": "Failed to reset config",
       "noConfigs": "No configuration items found",
-      "loadError": "Failed to load configuration"
+      "loadError": "Failed to load configuration",
+      "invalidValue": "Invalid stored value",
+      "allowedRange": "Allowed: whole number from {{min}} to {{max}}"
     },
     "ai": {
       "title": "AI Service Management",

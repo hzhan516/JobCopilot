@@ -7,6 +7,7 @@ import {
   Lock,
   EyeOff,
 } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
@@ -26,6 +27,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { DynamicConfig } from '@/services/adminService';
+
+/** A 400 from the config API carries a localized explanation of the rule that was broken. */
+function refusalMessage(error: unknown, fallback: string): string {
+  if (isAxiosError<{ message?: string }>(error) && error.response?.status === 400) {
+    return error.response.data?.message ?? fallback;
+  }
+  return fallback;
+}
 
 function maskValue(value: string): string {
   if (!value) return '';
@@ -93,8 +102,8 @@ export default function AdminConfig() {
       await updateConfig(editing.key, editValue);
       toast.success(t('admin.config.saveSuccess'));
       closeEdit();
-    } catch {
-      toast.error(t('admin.config.saveError'));
+    } catch (error) {
+      toast.error(refusalMessage(error, t('admin.config.saveError')));
     }
   };
 
@@ -103,8 +112,8 @@ export default function AdminConfig() {
     try {
       await resetConfig(resetting.key);
       toast.success(t('admin.config.resetSuccess'));
-    } catch {
-      toast.error(t('admin.config.resetError'));
+    } catch (error) {
+      toast.error(refusalMessage(error, t('admin.config.resetError')));
     } finally {
       setResetting(null);
     }
@@ -112,6 +121,20 @@ export default function AdminConfig() {
 
   const renderEditControl = () => {
     if (!editing) return null;
+    if (editing.options) {
+      return (
+        <select
+          className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm"
+          aria-label={editing.key}
+          value={String(editValue)}
+          onChange={(e) => setEditValue(e.target.value)}
+        >
+          {editing.options.map((option) => (
+            <option key={option} value={option}>{option}</option>
+          ))}
+        </select>
+      );
+    }
     switch (editing.valueType) {
       case 'BOOLEAN':
         return (
@@ -127,6 +150,8 @@ export default function AdminConfig() {
         return (
           <Input
             type="number"
+            min={editing.min ?? undefined}
+            max={editing.max ?? undefined}
             value={editValue as string | number}
             onChange={(e) => setEditValue(e.target.value === '' ? '' : Number(e.target.value))}
           />
@@ -210,6 +235,9 @@ export default function AdminConfig() {
                             ) : (
                               <span className="max-w-xs truncate block">{c.value}</span>
                             )}
+                            {c.valid === false && (
+                              <Badge variant="destructive">{t('admin.config.invalidValue')}</Badge>
+                            )}
                           </td>
                           <td className="p-3">
                             <Badge variant="secondary">{typeLabel[c.valueType] ?? c.valueType}</Badge>
@@ -267,6 +295,11 @@ export default function AdminConfig() {
             <div className="space-y-2">
               <Label>{t('admin.config.value')}</Label>
               {renderEditControl()}
+              {editing?.min != null && editing.max != null && (
+                <p className="text-xs text-gray-500">
+                  {t('admin.config.allowedRange', { min: editing.min, max: editing.max })}
+                </p>
+              )}
             </div>
             {editing && (
               <div className="text-xs text-gray-500">

@@ -41,6 +41,11 @@ export interface DynamicConfig {
   readOnly: boolean;
   updatedBy: string | null;
   updatedAt: string | null;
+  /** False when the stored value breaks today's rules. */
+  valid?: boolean;
+  min?: number | null;
+  max?: number | null;
+  options?: string[] | null;
 }
 
 export interface QueueStats {
