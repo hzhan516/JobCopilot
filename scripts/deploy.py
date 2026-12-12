@@ -24,6 +24,8 @@ K8S_DIR = REPO / "docs/deployment/k8s"
 DB_DIR = REPO / "backend/app/src/main/resources/db"
 NAMESPACE_LABEL = "jobcopilot.io/managed-by"
 NAMESPACE_OWNER = "deploy-py"
+RESTART_PENDING = "jobcopilot.io/restart-pending"
+MANAGED_KEYS = "jobcopilot.io/managed-keys"
 DEFAULT_SECRET_NAME = "jobcopilot-secrets"
 INIT_CONFIGMAP = "jobcopilot-postgres-init"
 
@@ -102,7 +104,7 @@ AI_PREFIXES = (
     "RETRAIN_",
 )
 AI_NAMES = (
-    "INTERNAL_API_KEY", "LOG_LEVEL", "MINIO_ACCESS_KEY", "MINIO_SECRET_KEY",
+    "ENV", "INTERNAL_API_KEY", "LOG_LEVEL", "MINIO_ACCESS_KEY", "MINIO_SECRET_KEY",
     "MINIO_ENDPOINT", "MINIO_MODEL_BUCKET", "REDIS_PASSWORD",
 )
 # Compose-only settings and in-network addresses that the cluster templates set themselves.
@@ -226,22 +228,27 @@ def secret_data(env: Env) -> Env:
     }
 
 
-def secret_manifest(env: Env, namespace: str, name: str) -> str:
+def secret_manifest(env: Env, namespace: str, name: str, restart_pending: bool = False) -> str:
+    data = secret_data(env)
+    annotations = {MANAGED_KEYS: ",".join(sorted(data))}
+    if restart_pending:
+        annotations[RESTART_PENDING] = "true"
     return json.dumps(
         {
             "apiVersion": "v1",
             "kind": "Secret",
             "type": "Opaque",
-            "metadata": {"name": name, "namespace": namespace},
-            "stringData": secret_data(env),
+            "metadata": {"name": name, "namespace": namespace, "annotations": annotations},
+            # Not stringData: server-side apply could not prune a key removed from the file.
+            "data": {key: base64.b64encode(value.encode()).decode() for key, value in data.items()},
         }
     )
 
 
-def as_secret(data: Env, labels: Env) -> dict:
+def as_secret(data: Env, labels: Env, annotations: Optional[Env] = None) -> dict:
     """The shape `kubectl get secret -o json` returns."""
     encoded = {key: base64.b64encode(value.encode()).decode() for key, value in data.items()}
-    return {"data": encoded, "metadata": {"labels": labels}}
+    return {"data": encoded, "metadata": {"labels": labels, "annotations": annotations or {}}}
 
 
 def decode_secret(found: dict) -> Env:
@@ -330,10 +337,15 @@ class Cluster:
         wanted = secret_data(env)
         if not rotated:
             check_existing_secret(current, wanted)
-        if found and all(current.get(key) == value for key, value in wanted.items()):
-            return False
-        self.apply(secret_manifest(env, self.namespace, name))
-        return baseline is not None
+        annotations = found["metadata"].get("annotations", {}) if found else {}
+        pending = RESTART_PENDING in annotations
+        removed = set(filter(None, annotations.get(MANAGED_KEYS, "").split(","))) - set(wanted)
+        if found and not removed and all(current.get(key) == value for key, value in wanted.items()):
+            return pending
+        # Recorded on the Secret so that a deploy failing after this point still restarts later.
+        restart = baseline is not None
+        self.apply(secret_manifest(env, self.namespace, name, restart_pending=restart))
+        return restart
 
 
 def image_overrides(args: argparse.Namespace) -> Dict[str, str]:
@@ -414,6 +426,7 @@ def deploy_cluster(args: argparse.Namespace, env: Env) -> None:
         cluster.apply(render_overlay(args))
     if restart:
         cluster.kubectl("rollout", "restart", "deployment,statefulset", "-n", args.namespace)
+        cluster.kubectl("annotate", "secret", name, "-n", args.namespace, f"{RESTART_PENDING}-")
     for kind in ("statefulset", "deployment"):
         for item in cluster.kubectl("get", kind, "-n", args.namespace, "-o", "name").split():
             cluster.kubectl("rollout", "status", item, "-n", args.namespace,
@@ -454,9 +467,32 @@ def check_compose_ownership(project: str) -> None:
         raise DeployError(f"Compose project {project} already runs from another directory")
 
 
+def check_compose_credentials(previous: Path, has_volumes: bool, env: Env, rotated: bool) -> None:
+    """PostgreSQL and RabbitMQ keep the credentials their volumes were created with."""
+    if rotated or not has_volumes:
+        return
+    if not previous.is_file():
+        raise DeployError(
+            f"This project already has data volumes but {previous} does not record their "
+            "credentials; put the deployed values in the variable file and pass "
+            "--credentials-rotated"
+        )
+    check_existing_secret(read_env(previous), env)
+
+
+def compose_has_volumes(project: str) -> bool:
+    listing = run(
+        ["docker", "volume", "ls", "-q", "--filter", f"label=com.docker.compose.project={project}"],
+        capture=True,
+    )
+    return bool(listing.strip())
+
+
 def deploy_compose(args: argparse.Namespace, env: Env) -> None:
     check_compose_ownership(args.project)
     directory = Path(f"{args.env_file}.d")
+    check_compose_credentials(directory / "compose.env", compose_has_volumes(args.project),
+                              env, args.credentials_rotated)
     directory.mkdir(mode=0o700, exist_ok=True)
     command, process = compose_environment(args, env, directory)
     run(command + ["up", "-d", "--wait"] + (["--build"] if args.build else []), env=process)
@@ -533,6 +569,8 @@ def execute(args: argparse.Namespace) -> None:
         if args.command == "up":
             raise DeployError("--image-tag is required for helm and yaml")
         args.image_tag = "validate"
+    if args.mode == "yaml" and args.values:
+        raise DeployError("--values applies to compose and helm; plain YAML would ignore it")
     check_rendering(args, env)
     if args.command == "validate":
         print(f"Configuration is valid for {args.mode}")

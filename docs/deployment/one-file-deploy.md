@@ -67,6 +67,7 @@ An API key is additionally required for the provider prefix of `LLM_TEXT_MODEL` 
 ## What it refuses, and how to migrate
 
 - A missing or empty required key, a conflicting alias, or a password that used to be a shipped default (`resume_pass`, `guest`, `minioadmin`). Releases before this one shipped those defaults: change them in the running data stores first (`ALTER USER` for PostgreSQL, `rabbitmqctl change_password` for RabbitMQ; MinIO and Redis take the new value on restart), put the new values in the file, and pass `--credentials-rotated` once.
+- Compose data volumes whose credentials it has no record of (no `<env-file>.d/compose.env` from an earlier run), or whose recorded credentials differ from the file. Put the deployed values in the file and pass `--credentials-rotated` once.
 - A namespace it did not create. Pass `--adopt-namespace` only if the namespace belongs to this installation.
 - A Secret whose credentials differ from the file. Copy the deployed values into the file; it never rotates a credential for you.
 - Data volumes without the Secret they were created with. When moving from a chart-managed Secret, pass `--previous-secret <old name>`; the credentials are compared and carried into the new Secret.

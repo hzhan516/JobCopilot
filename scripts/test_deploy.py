@@ -263,6 +263,57 @@ class SecretMigrationTest(unittest.TestCase):
         with self.assertRaises(deploy.DeployError):
             cluster.ensure_secret(valid_env(), "jc-secrets", None, False)
 
+    def test_a_restart_owed_by_a_failed_deploy_is_still_done(self) -> None:
+        data = deploy.secret_data(valid_env())
+        cluster = FakeCluster({"s": (data, {}, {deploy.RESTART_PENDING: "true"})})
+
+        self.assertTrue(cluster.ensure_secret(valid_env(), "s", None, False))
+
+    def test_changing_an_installed_secret_records_the_owed_restart(self) -> None:
+        cluster = FakeCluster({"s": (deploy.secret_data(valid_env()), {})})
+        cluster.ensure_secret(valid_env(GEMINI_API_KEY="another-key"), "s", None, False)
+        fresh = FakeCluster({})
+        fresh.ensure_secret(valid_env(), "s", None, False)
+
+        owed = [json.loads(c.applied[0])["metadata"]["annotations"] for c in (cluster, fresh)]
+        self.assertEqual([deploy.RESTART_PENDING in a for a in owed], [True, False])
+
+    def test_removing_an_optional_key_updates_the_secret(self) -> None:
+        before = valid_env(SMTP_USERNAME="mailer")
+        installed = json.loads(deploy.secret_manifest(before, "ns", "s"))
+        cluster = FakeCluster({"s": (deploy.decode_secret(installed), {},
+                                     installed["metadata"]["annotations"])})
+
+        self.assertTrue(cluster.ensure_secret(valid_env(), "s", None, False))
+        applied = json.loads(cluster.applied[0])
+        # Server-side apply only prunes keys it tracks, which stringData keys are not.
+        self.assertNotIn("stringData", applied)
+        self.assertNotIn("SMTP_USERNAME", applied["data"])
+
+
+class ComposeDataTest(unittest.TestCase):
+    def previous(self, directory: str, env: dict) -> Path:
+        path = Path(directory) / "compose.env"
+        deploy.write_compose_env(path, env)
+        return path
+
+    def test_existing_volumes_need_the_credentials_they_were_created_with(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            missing = Path(directory) / "absent.env"
+            with self.assertRaises(deploy.DeployError):
+                deploy.check_compose_credentials(missing, True, valid_env(), False)
+            deploy.check_compose_credentials(missing, False, valid_env(), False)
+            deploy.check_compose_credentials(missing, True, valid_env(), True)
+
+            previous = self.previous(directory, valid_env())
+            deploy.check_compose_credentials(previous, True, valid_env(), False)
+            other = valid_env(POSTGRES_PASSWORD="different-value-123")
+            with self.assertRaises(deploy.DeployError):
+                deploy.check_compose_credentials(previous, True, other, False)
+
+    def test_the_ai_service_keeps_the_environment_mode(self) -> None:
+        self.assertEqual(deploy.service_env("ai", valid_env(ENV="prod"))["ENV"], "prod")
+
 
 class CommandLineTest(unittest.TestCase):
     def test_validate_fails_before_touching_anything_and_hides_values(self) -> None:
@@ -281,6 +332,18 @@ class CommandLineTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("REDIS_PASSWORD", output.getvalue())
         self.assertNotIn("visible-nowhere", output.getvalue())
+
+
+class YamlOptionsTest(unittest.TestCase):
+    def test_extra_values_are_refused_rather_than_ignored_for_plain_yaml(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "private.env"
+            target.write_text("".join(f"{k}={v}\n" for k, v in valid_env().items()))
+            args = deploy.build_parser().parse_args(
+                ["validate", "--mode", "yaml", "--env-file", str(target), "--values", "x.yaml"])
+
+            with self.assertRaisesRegex(deploy.DeployError, "--values"):
+                deploy.execute(args)
 
 
 if __name__ == "__main__":
