@@ -171,6 +171,7 @@ class ProviderReadiness:
                 max_tokens=2,
                 temperature=0,
                 timeout=AI_PROVIDER_PROBE_TIMEOUT_SECONDS,
+                max_retries=0,
             )
             self.record_result(success=True, probed=True)
         except Exception as exc:

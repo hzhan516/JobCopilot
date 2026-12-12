@@ -279,3 +279,16 @@ def test_unrepairable_reply_keeps_the_original_call_usage(mock_generate):
         generate_json_from_text_prompt_with_repair("prompt")
 
     assert failure.value.usage == original
+
+
+@patch("app.services.llm_client.completion")
+def test_retries_are_budgeted_by_the_application_only(mock_completion):
+    response = MagicMock()
+    response.choices = [MagicMock(finish_reason="stop")]
+    response.choices[0].message.content = "ok"
+    mock_completion.return_value = response
+
+    _generate_text("openai/any", [{"role": "user", "content": "x"}])
+
+    # The provider SDK would otherwise resend each attempt twice more on its own.
+    assert mock_completion.call_args.kwargs["max_retries"] == 0

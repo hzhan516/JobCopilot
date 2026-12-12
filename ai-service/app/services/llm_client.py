@@ -237,6 +237,8 @@ def _generate_text(
             "temperature": LLM_TEMPERATURE,
             "max_tokens": LLM_MAX_TOKENS,
             "timeout": call_timeout,
+            # This loop owns retrying; SDK retries would multiply it past the deadline.
+            "max_retries": 0,
         }
         if response_format is not None:
             kwargs["response_format"] = response_format
