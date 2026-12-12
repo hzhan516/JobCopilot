@@ -56,13 +56,19 @@ spec:
     - Ingress
     - Egress
   ingress:
+    {{- range $.Values.networkPolicy.ingressControllers }}
+    # Both conditions in one peer: the label alone is trusted in no other namespace.
     - from:
-        - namespaceSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace }}
           podSelector:
-            matchExpressions:
-              - key: app.kubernetes.io/name
-                operator: In
-                values: [ingress-nginx, traefik]
+            matchLabels:
+              app.kubernetes.io/name: {{ .name }}
+      ports:
+        - protocol: TCP
+          port: 8080
+    {{- end }}
   egress:
     - to:
         - namespaceSelector: {}
@@ -99,16 +105,19 @@ spec:
     - Egress
   ingress:
     # The Ingress routes /api directly to the backend.
+    {{- range $.Values.networkPolicy.ingressControllers }}
+    # Both conditions in one peer: the label alone is trusted in no other namespace.
     - from:
-        - namespaceSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace }}
           podSelector:
-            matchExpressions:
-              - key: app.kubernetes.io/name
-                operator: In
-                values: [ingress-nginx, traefik]
+            matchLabels:
+              app.kubernetes.io/name: {{ .name }}
       ports:
         - protocol: TCP
           port: 8080
+    {{- end }}
     - from:
         - podSelector:
             matchLabels:

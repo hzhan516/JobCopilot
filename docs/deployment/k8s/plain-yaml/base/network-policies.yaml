@@ -46,12 +46,31 @@ spec:
     - Egress
   ingress:
     - from:
-        - namespaceSelector: {}
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
           podSelector:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: [ingress-nginx, traefik]
+                values: [traefik]
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [ingress-nginx]
+      ports:
+        - protocol: TCP
+          port: 8080
   egress:
     - to:
         - namespaceSelector: {}
@@ -85,12 +104,28 @@ spec:
   ingress:
     # The Ingress routes /api directly to the backend.
     - from:
-        - namespaceSelector: {}
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
           podSelector:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: [ingress-nginx, traefik]
+                values: [traefik]
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [ingress-nginx]
       ports:
         - protocol: TCP
           port: 8080

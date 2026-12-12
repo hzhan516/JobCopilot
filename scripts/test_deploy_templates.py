@@ -114,6 +114,21 @@ class ClusterTemplatesTest(unittest.TestCase):
                     self.assertIn("app.mq.supervisor", block)
                     self.assertIn(state, block)
 
+    def test_controller_traffic_needs_the_controller_namespace_and_pod_label(self) -> None:
+        rendered = dict(self.rendered)
+        rendered["yaml-production"] = kustomize_rendered(PLAIN / "overlays/production")
+        for path, text in rendered.items():
+            with self.subTest(path=path):
+                self.assertNotRegex(text, r"(?m)^( *)- namespaceSelector: \{\}\n\1  podSelector")
+                for controller in ("traefik", "ingress-nginx"):
+                    peers = re.findall(
+                        rf"kubernetes\.io/metadata\.name: {controller}\s*\n\s+podSelector:"
+                        r"(.*?)ports:", text, re.S)
+                    self.assertEqual(len(peers), 2, f"{controller}: frontend and backend")
+                    for peer in peers:
+                        self.assertIn(controller, peer)
+                        self.assertNotIn("environment", peer)
+
 
 class ChartContractTest(unittest.TestCase):
     def test_a_chart_managed_secret_requires_every_credential(self) -> None:

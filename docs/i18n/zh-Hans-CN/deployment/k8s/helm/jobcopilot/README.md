@@ -105,6 +105,8 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 
 ---
 
+网络策略只放行 `traefik` 命名空间中带 `app.kubernetes.io/name: traefik` 标签的 Pod，或 `ingress-nginx` 命名空间中的 `ingress-nginx`。如果控制器部署在别处（k3s 的 Traefik 位于 `kube-system`），请修改 `networkPolicy.ingressControllers`（Helm）或 `base/network-policies.yaml` 中的两个来源条目。
+
 ## Secret 管理
 
 ### 方案 1：Helm 管理 Secret（仅开发）

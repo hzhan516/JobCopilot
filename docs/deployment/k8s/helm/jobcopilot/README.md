@@ -105,6 +105,8 @@ See [`values.yaml`](./values.yaml) for all configurable options.
 
 ---
 
+Network policies admit ingress traffic only from pods labelled `app.kubernetes.io/name: traefik` in the `traefik` namespace, or `ingress-nginx` in `ingress-nginx`. If your controller runs elsewhere (k3s ships Traefik in `kube-system`), change `networkPolicy.ingressControllers` (Helm) or the two peers in `base/network-policies.yaml`.
+
 ## Secret Management
 
 ### Option 1: Helm-managed Secret (dev only)
