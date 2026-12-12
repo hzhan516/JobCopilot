@@ -14,7 +14,6 @@ plain-yaml/
 ├── base/                       # Base resources and their kustomization
 │   ├── namespace.yaml
 │   ├── configmap.yaml
-│   ├── secrets-placeholder.yaml
 │   ├── network-policies.yaml
 │   ├── ingress.yaml
 │   ├── postgres/
@@ -40,27 +39,13 @@ kubectl create namespace jobcopilot
 
 ### 1. Create Secrets
 
-```bash
-# Generate from .env
-../scripts/generate-secrets.sh .env jobcopilot | kubectl apply -f -
+The automated path is [`scripts/deploy.py`](../../one-file-deploy.md). To create the Secret by hand from the same variable file:
 
-# Or create manually
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=your-secret \
-  --from-literal=ADMIN_EMAIL=admin@example.com \
-  --from-literal=ADMIN_PASSWORD=your-admin-password \
-  --from-literal=POSTGRES_PASSWORD=your-password \
-  --from-literal=RABBITMQ_PASSWORD=guest \
-  --from-literal=SPRING_DATASOURCE_USERNAME=resume_user \
-  --from-literal=SPRING_DATASOURCE_PASSWORD=your-password \
-  --from-literal=RABBITMQ_USERNAME=guest \
-  --from-literal=SPRING_RABBITMQ_USERNAME=guest \
-  --from-literal=SPRING_RABBITMQ_PASSWORD=guest \
-  --from-literal=REDIS_PASSWORD=your-redis-password \
-  --from-literal=MINIO_ACCESS_KEY=your-minio-access-key \
-  --from-literal=MINIO_SECRET_KEY=your-minio-secret-key \
-  --from-literal=INTERNAL_API_KEY=your-internal-api-key
+```bash
+# From the repository root. <variable-file> holds unquoted KEY=VALUE lines.
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
 ```
 
 ### 2. Create the database bootstrap ConfigMap
@@ -102,7 +87,7 @@ The `dev` profile runs no migrations, and PostgreSQL init scripts run only on an
 ```bash
 for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
   kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
-    psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
     < "backend/app/src/main/resources/db/migration/$f"
 done
 ```

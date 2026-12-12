@@ -3,6 +3,8 @@
 
 # Docker/Podman 部署指南
 
+用一份变量文件完成三种部署方式，见[单文件部署](one-file-deploy.md)。
+
 ## 环境要求
 
 - **Docker**: 20.10+ 或 **Podman**: 4.0+

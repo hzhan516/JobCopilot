@@ -6,27 +6,27 @@
 set -e
 
 CHART_DIR="$(dirname "$0")/../helm/jobcopilot"
-# The chart refuses to render without an administrator; these are placeholders for validation only.
-ADMIN_ARGS=(--set secrets.adminEmail=validate@example.com --set secrets.adminPassword=validate-only)
+# The chart renders no credentials of its own here; it only needs the name of a Secret.
+SECRET_ARGS=(--set secrets.existingSecret=jobcopilot-secrets)
 
 echo "========================================"
 echo "Helm Lint / Helm 语法检查"
 echo "========================================"
-helm lint "$CHART_DIR" "${ADMIN_ARGS[@]}"
+helm lint "$CHART_DIR" "${SECRET_ARGS[@]}"
 
 echo ""
 echo "========================================"
 echo "Template Validation — Default Values"
 echo "模板验证 — 默认值"
 echo "========================================"
-helm template jobcopilot "$CHART_DIR" "${ADMIN_ARGS[@]}" > /dev/null
+helm template jobcopilot "$CHART_DIR" "${SECRET_ARGS[@]}" > /dev/null
 
 echo ""
 echo "========================================"
 echo "Template Validation — Production Values"
 echo "模板验证 — 生产值"
 echo "========================================"
-helm template jobcopilot "$CHART_DIR" "${ADMIN_ARGS[@]}" \
+helm template jobcopilot "$CHART_DIR" "${SECRET_ARGS[@]}" \
   -f "$CHART_DIR/values.yaml" \
   -f "$CHART_DIR/values-production.yaml" > /dev/null
 
@@ -35,7 +35,7 @@ echo "========================================"
 echo "Template Validation — Minimal Values"
 echo "模板验证 — 最小值"
 echo "========================================"
-helm template jobcopilot "$CHART_DIR" "${ADMIN_ARGS[@]}" \
+helm template jobcopilot "$CHART_DIR" "${SECRET_ARGS[@]}" \
   -f "$CHART_DIR/values.yaml" \
   -f "$CHART_DIR/values-minimal.yaml" > /dev/null
 

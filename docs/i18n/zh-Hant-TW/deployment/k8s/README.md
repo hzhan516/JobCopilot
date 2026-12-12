@@ -40,24 +40,22 @@
 
 ### 1. 準備金鑰
 
-```bash
-# 從 .env 檔案生成
-./scripts/generate-secrets.sh .env jobcopilot | kubectl apply -f -
+自動方式見 [`scripts/deploy.py`](../one-file-deploy.md)。也可以用同一份變數檔手動建立 Secret：
 
-# 或手動建立
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=$(openssl rand -base64 48) \
-  --from-literal=POSTGRES_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=RABBITMQ_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=REDIS_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=MINIO_ACCESS_KEY=$(openssl rand -hex 16) \
-  --from-literal=MINIO_SECRET_KEY=$(openssl rand -base64 32) \
-  --from-literal=INTERNAL_API_KEY=$(openssl rand -base64 32) \
-  --from-literal=GEMINI_API_KEY=your-gemini-key
+```bash
+kubectl create namespace jobcopilot
+```
+
+```bash
+# 在儲存庫根目錄執行。<variable-file> 為不加引號的 KEY=VALUE 行。
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
 ```
 
 ### 2. 使用 Helm 部署（推薦）
+
+任何憑證都沒有預設值。請先建立 Secret（見下文方式 2），或使用 [`scripts/deploy.py`](../one-file-deploy.md) 一步完成。之後的安裝指令需帶 `--set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets`。
 
 ```bash
 # 自建模式（開發）
@@ -177,7 +175,7 @@ k8s/
 │   ├── base/                          # Kustomize 基礎資源
 │   │   ├── namespace.yaml
 │   │   ├── configmap.yaml
-│   │   ├── secrets-placeholder.yaml
+│   │   ├── kustomization.yaml
 │   │   ├── network-policies.yaml
 │   │   ├── ingress.yaml
 │   │   ├── postgres/

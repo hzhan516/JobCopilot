@@ -13,7 +13,9 @@ from app.config import (
     FEEDBACK_REQUEST_QUEUE,
     FEEDBACK_REQUEST_ROUTING_KEY,
     RABBITMQ_HOST,
+    RABBITMQ_PASSWORD,
     RABBITMQ_PORT,
+    RABBITMQ_USERNAME,
 )
 
 
@@ -30,8 +32,7 @@ def test_create_worker_connection(mock_creds, mock_params, mock_conn):
 
     mock_creds.assert_called_once()
     creds_call = mock_creds.call_args
-    assert creds_call.args[0] == "guest"
-    assert creds_call.args[1] == "guest"
+    assert creds_call.args == (RABBITMQ_USERNAME, RABBITMQ_PASSWORD)
 
     mock_params.assert_called_once()
     params_kwargs = mock_params.call_args.kwargs

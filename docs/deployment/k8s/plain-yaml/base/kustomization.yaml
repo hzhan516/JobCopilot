@@ -6,7 +6,6 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - configmap.yaml
-  - secrets-placeholder.yaml
   - network-policies.yaml
   - ingress.yaml
   - postgres/service.yaml

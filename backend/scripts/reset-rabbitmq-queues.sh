@@ -14,15 +14,15 @@
 # Usage:
 #   ./reset-rabbitmq-queues.sh [RABBITMQ_HOST] [RABBITMQ_PORT] [USER] [PASS]
 #
-# Default credentials: guest / guest @ localhost:15672
+# Credentials come from RABBITMQ_USERNAME and RABBITMQ_PASSWORD; there are no defaults.
 # =============================================================================
 
 set -euo pipefail
 
 RABBITMQ_HOST="${1:-localhost}"
 RABBITMQ_PORT="${2:-15672}"
-RABBITMQ_USER="${3:-guest}"
-RABBITMQ_PASS="${4:-guest}"
+RABBITMQ_USER="${3:-${RABBITMQ_USERNAME:?set RABBITMQ_USERNAME or pass a user}}"
+RABBITMQ_PASS="${4:-${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD or pass a password}}"
 
 API_BASE="http://${RABBITMQ_HOST}:${RABBITMQ_PORT}/api"
 

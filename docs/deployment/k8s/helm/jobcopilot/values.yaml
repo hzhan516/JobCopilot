@@ -55,13 +55,14 @@ secrets:
   existingSecret: ""
   # If existingSecret is empty, the chart creates a Secret from the values below.
   # 如果 existingSecret 为空，Chart 会根据以下值创建 Secret。
-  jwtSecret: "change-this-to-a-long-random-secret-at-least-32-characters"
-  # Both are required (or supply them through existingSecret): the backend refuses to start without an administrator.
+  jwtSecret: ""
+  # No credential has a default. Either set existingSecret (scripts/deploy.py does) or fill in
+  # every value up to redisPassword plus the MinIO pair.
   adminEmail: ""
   adminPassword: ""
   internalApiKey: ""
-  postgresPassword: "resume_pass"
-  rabbitmqPassword: "guest"
+  postgresPassword: ""
+  rabbitmqPassword: ""
   redisPassword: ""
   geminiApiKey: ""
   openaiApiKey: ""
@@ -70,8 +71,8 @@ secrets:
   storage:
     s3AccessKey: ""
     s3SecretKey: ""
-    minioAccessKey: "minioadmin"
-    minioSecretKey: "minioadmin"
+    minioAccessKey: ""
+    minioSecretKey: ""
     ossAccessKeyId: ""
     ossAccessKeySecret: ""
   gcpCredentialsJson: ""
@@ -179,7 +180,7 @@ rabbitmq:
     storageClassName: ""
     accessMode: ReadWriteOnce
   auth:
-    username: guest
+    username: jobcopilot
     maxMessageSize: 10485760
   podSecurityContext:
     fsGroup: 999
@@ -215,8 +216,6 @@ redis:
     size: 5Gi
     storageClassName: ""
     accessMode: ReadWriteOnce
-  auth:
-    enabled: false
   podSecurityContext:
     fsGroup: 999
     fsGroupChangePolicy: OnRootMismatch

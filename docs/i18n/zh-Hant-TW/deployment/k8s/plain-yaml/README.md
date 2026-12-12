@@ -14,7 +14,6 @@ plain-yaml/
 ├── base/                       # 基礎資源
 │   ├── namespace.yaml
 │   ├── configmap.yaml
-│   ├── secrets-placeholder.yaml
 │   ├── network-policies.yaml
 │   ├── ingress.yaml
 │   ├── postgres/
@@ -40,27 +39,13 @@ kubectl create namespace jobcopilot
 
 ### 1. 建立金鑰
 
-```bash
-# 從 .env 生成
-../scripts/generate-secrets.sh .env jobcopilot | kubectl apply -f -
+自動方式見 [`scripts/deploy.py`](../../one-file-deploy.md)。也可以用同一份變數檔手動建立 Secret：
 
-# 或手動建立
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=your-secret \
-  --from-literal=ADMIN_EMAIL=admin@example.com \
-  --from-literal=ADMIN_PASSWORD=your-admin-password \
-  --from-literal=POSTGRES_PASSWORD=your-password \
-  --from-literal=RABBITMQ_PASSWORD=guest \
-  --from-literal=SPRING_DATASOURCE_USERNAME=resume_user \
-  --from-literal=SPRING_DATASOURCE_PASSWORD=your-password \
-  --from-literal=RABBITMQ_USERNAME=guest \
-  --from-literal=SPRING_RABBITMQ_USERNAME=guest \
-  --from-literal=SPRING_RABBITMQ_PASSWORD=guest \
-  --from-literal=REDIS_PASSWORD=your-redis-password \
-  --from-literal=MINIO_ACCESS_KEY=your-minio-access-key \
-  --from-literal=MINIO_SECRET_KEY=your-minio-secret-key \
-  --from-literal=INTERNAL_API_KEY=your-internal-api-key
+```bash
+# 在儲存庫根目錄執行。<variable-file> 為不加引號的 KEY=VALUE 行。
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
 ```
 
 ### 2. 建立資料庫初始化 ConfigMap
@@ -102,7 +87,7 @@ development overlay 部署到 `jobcopilot-kustomize` 命名空間，存取網域
 ```bash
 for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
   kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
-    psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
     < "backend/app/src/main/resources/db/migration/$f"
 done
 ```

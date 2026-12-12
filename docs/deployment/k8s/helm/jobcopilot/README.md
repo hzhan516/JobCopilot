@@ -18,6 +18,8 @@ This Helm chart deploys the complete JobCopilot platform on Kubernetes.
 
 ### Quick Install
 
+No credential has a default. Create the Secret first (Option 2 below), or use [`scripts/deploy.py`](../../../one-file-deploy.md), which does both steps. The install commands then need `--set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets`.
+
 ```bash
 # Create namespace first
 kubectl create namespace jobcopilot
@@ -114,37 +116,28 @@ secrets:
   postgresPassword: "your-password"
 ```
 
-The first administrator is mandatory (the backend refuses to start without one and `helm template` fails). Set `secrets.adminEmail` and `secrets.adminPassword` (Option 1), or add `ADMIN_EMAIL` and `ADMIN_PASSWORD` to your own Secret (Option 2). Pass the password at install time or from a secret store; never commit it.
+Every credential must be given (`jwtSecret`, `internalApiKey`, `postgresPassword`, `rabbitmqPassword`, `redisPassword`, `storage.minioAccessKey`, `storage.minioSecretKey`, `adminEmail`, `adminPassword`); `helm template` fails otherwise. Values set this way are stored in the Helm release, so use it for disposable environments only.
 
 ### Option 2: Pre-created Secret (production recommended)
 
-```bash
-# Create Secret manually
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=... \
-  --from-literal=ADMIN_EMAIL=admin@example.com \
-  --from-literal=ADMIN_PASSWORD=your-admin-password \
-  --from-literal=POSTGRES_PASSWORD=... \
-  --from-literal=SPRING_DATASOURCE_USERNAME=resume_user \
-  --from-literal=SPRING_DATASOURCE_PASSWORD=... \
-  --from-literal=RABBITMQ_USERNAME=... \
-  --from-literal=SPRING_RABBITMQ_USERNAME=... \
-  --from-literal=SPRING_RABBITMQ_PASSWORD=... \
-  --from-literal=RABBITMQ_DEFAULT_USER=... \
-  --from-literal=RABBITMQ_DEFAULT_PASS=... \
-  --from-literal=RABBITMQ_PASSWORD=... \
-  --from-literal=REDIS_PASSWORD=... \
-  --from-literal=MINIO_ACCESS_KEY=... \
-  --from-literal=MINIO_SECRET_KEY=... \
-  --from-literal=INTERNAL_API_KEY=...
+The automated path is [`scripts/deploy.py`](../../../one-file-deploy.md). To create the Secret by hand from the same variable file:
 
-# Reference in values
-helm install jobcopilot . \
-  --set secrets.existingSecret=jobcopilot-secrets
+```bash
+kubectl create namespace jobcopilot
 ```
 
-Option 2 keys that name the same account must agree: one password for `RABBITMQ_PASSWORD`, `SPRING_RABBITMQ_PASSWORD` and `RABBITMQ_DEFAULT_PASS`, one user name for `RABBITMQ_USERNAME`, `SPRING_RABBITMQ_USERNAME` and `RABBITMQ_DEFAULT_USER`, and likewise `SPRING_DATASOURCE_PASSWORD` equals `POSTGRES_PASSWORD`.
+```bash
+# From the repository root. <variable-file> holds unquoted KEY=VALUE lines.
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
+```
+
+```bash
+helm install jobcopilot ./docs/deployment/k8s/helm/jobcopilot --namespace jobcopilot \
+  --set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets \
+  --set-file postgres.initSql=backend/app/src/main/resources/db/init.sql
+```
 
 ### Option 3: External Secrets Operator
 
@@ -196,11 +189,11 @@ The chart will create a separate Secret and mount it as a read-only volume at `/
 
 ```bash
 # Lint
-helm lint . --set secrets.adminEmail=you@example.com --set secrets.adminPassword=change-me
+helm lint . --set secrets.existingSecret=jobcopilot-secrets
 
 # Render templates without installing
 helm template jobcopilot . \
-  --set secrets.adminEmail=you@example.com --set secrets.adminPassword=change-me \
+  --set secrets.existingSecret=jobcopilot-secrets \
   -f values.yaml \
   -f values-production.yaml > rendered.yaml
 

@@ -38,6 +38,36 @@ spec:
             - secretRef:
                 name: {{ include "jobcopilot.secretName" . }}
           env:
+            # Aliases are derived here so each credential has a single source.
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "jobcopilot.secretName" . }}
+                  key: POSTGRES_DB
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "jobcopilot.secretName" . }}
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "jobcopilot.secretName" . }}
+                  key: POSTGRES_PASSWORD
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "jobcopilot.secretName" . }}
+                  key: RABBITMQ_USERNAME
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "jobcopilot.secretName" . }}
+                  key: RABBITMQ_PASSWORD
+{{- if eq .Values.global.infraMode "embedded" }}
+            - name: SPRING_DATASOURCE_URL
+              value: {{ printf "jdbc:postgresql://%s-postgres:5432/$(POSTGRES_DB)" (include "jobcopilot.fullname" .) | quote }}
+{{- end }}
             - name: SPRING_PROFILES_ACTIVE
               value: {{ .Values.backend.springProfilesActive | quote }}
             - name: FILE_STORAGE_PATH

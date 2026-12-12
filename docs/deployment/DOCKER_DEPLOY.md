@@ -3,6 +3,8 @@
 
 # Docker/Podman Deployment Guide
 
+For all three deployment paths from one variable file, see [one-file deployment](one-file-deploy.md).
+
 ## Requirements
 
 - **Docker**: 20.10+ or **Podman**: 4.0+

@@ -96,7 +96,7 @@ The following values are **not** defined in `.env.example` but are configurable 
 | Field | Value |
 |-------|-------|
 | **Purpose** | Password for `POSTGRES_USER`. |
-| **Default** | `resume_pass` |
+| **Default** | none (required) |
 | **Valid values** | Any string; recommended length ≥ 16 characters |
 | **Security notes** | Even though PostgreSQL is on an isolated Docker network, a strong password is a mandatory layer of defense-in-depth. If a container is compromised and gains network access, weak credentials allow trivial database access. |
 | **Common mistakes** | Keeping the default `resume_pass` in any non-local environment. |
@@ -150,7 +150,7 @@ The following values are **not** defined in `.env.example` but are configurable 
 | Field | Value |
 |-------|-------|
 | **Purpose** | AMQP authentication username. |
-| **Default** | `guest` |
+| **Default** | none (required) |
 | **Valid values** | Any string |
 | **Security notes** | The `guest` account is disabled for remote connections by default in RabbitMQ. Always override this in production. |
 | **Common mistakes** | Using `guest` in production deployments. |
@@ -160,7 +160,7 @@ The following values are **not** defined in `.env.example` but are configurable 
 | Field | Value |
 |-------|-------|
 | **Purpose** | AMQP authentication password. |
-| **Default** | `guest` |
+| **Default** | none (required) |
 | **Valid values** | Any string; recommended length ≥ 16 characters |
 | **Security notes** | This is the fourth layer of defense-in-depth. Even if an attacker breaches the network, they still need valid MQ credentials to publish or consume messages. |
 | **Common mistakes** | Reusing the same password as `POSTGRES_PASSWORD` or `JWT_SECRET`. Rotate independently. |
@@ -174,7 +174,7 @@ The following values are **not** defined in `.env.example` but are configurable 
 | Field | Value |
 |-------|-------|
 | **Purpose** | Symmetric signing key for JSON Web Tokens (JWT). Used to sign and verify all user authentication tokens. |
-| **Default** | `change-this-to-a-long-random-secret-at-least-32-characters` |
+| **Default** | none (required) |
 | **Valid values** | Base64 or plain text string; **minimum 32 bytes (256 bits)** |
 | **Security notes** | This is the most critical secret in the entire stack. Anyone who knows this value can forge authentication tokens and impersonate any user, including admins. Store it in a secrets manager (Docker secrets, HashiCorp Vault, AWS Secrets Manager) in production. |
 | **Common mistakes** | <ul><li>Using a short human-readable string like `my-secret` or `password123`.</li><li>Checking `.env` into Git.</li><li>Using the same secret across dev/staging/prod.</li><li>Rotating the secret without planning — **all active users will be forced to re-login immediately** because their existing tokens will fail validation.</li></ul> |
@@ -552,7 +552,7 @@ If left empty, both the backend interceptor and the AI service middleware skip t
 | Field | Value |
 |-------|-------|
 | **Purpose** | MinIO access key (username). |
-| **Default** | `minioadmin` |
+| **Default** | none (required) |
 | **Valid values** | Any string |
 | **Security notes** | Rotate from the default `minioadmin` immediately in production. |
 | **Common mistakes** | Reusing the same credentials across dev and production MinIO instances. |
@@ -562,7 +562,7 @@ If left empty, both the backend interceptor and the AI service middleware skip t
 | Field | Value |
 |-------|-------|
 | **Purpose** | MinIO secret key (password). |
-| **Default** | `minioadmin` |
+| **Default** | none (required) |
 | **Valid values** | Any string; recommended length ≥ 16 |
 | **Security notes** | Store in a secrets manager. Leaked keys grant full read/write access to all buckets. |
 | **Common mistakes** | Committing keys to Git or sharing them in chat messages. |
@@ -668,7 +668,7 @@ These variables are consumed by the Python AI service and AI worker for incremen
 | Field | Value |
 |-------|-------|
 | **Purpose** | MinIO access key used by the AI model registry. |
-| **Default** | `minioadmin` |
+| **Default** | none (required) |
 | **Valid values** | Any string |
 | **Security notes** | Change the default value immediately outside local development. |
 | **Common mistakes** | Reusing the same credentials between development and production MinIO instances. |
@@ -678,7 +678,7 @@ These variables are consumed by the Python AI service and AI worker for incremen
 | Field | Value |
 |-------|-------|
 | **Purpose** | MinIO secret key used by the AI model registry. |
-| **Default** | `minioadmin` |
+| **Default** | none (required) |
 | **Valid values** | Any string; recommended length ≥ 16 |
 | **Security notes** | Store in a secret manager. A leaked key grants read/write access to model artifacts. |
 | **Common mistakes** | Committing the secret to Git or sharing it in chat logs. |

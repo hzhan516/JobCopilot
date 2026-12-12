@@ -110,3 +110,6 @@ build/
 # ── Uploads / Generated files ────────────────
 **/uploads/
 /admin-logging/
+# Private deployment variable files and the per-service files derived from them
+**/*.env
+**/*.env.d/

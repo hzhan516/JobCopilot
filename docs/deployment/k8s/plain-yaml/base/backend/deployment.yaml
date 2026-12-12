@@ -36,6 +36,34 @@ spec:
             - secretRef:
                 name: jobcopilot-secrets
           env:
+            # Aliases are derived here so each credential has a single source.
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: POSTGRES_DB
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: POSTGRES_PASSWORD
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: RABBITMQ_USERNAME
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://jobcopilot-postgres:5432/$(POSTGRES_DB)"
             - name: SPRING_PROFILES_ACTIVE
               value: "dev"
             - name: FILE_STORAGE_PATH

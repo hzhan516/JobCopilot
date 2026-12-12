@@ -40,24 +40,22 @@ Switch between modes via Helm values: `global.infraMode` (`embedded` or `managed
 
 ### 1. Prepare Secrets
 
-```bash
-# From .env file
-./scripts/generate-secrets.sh .env jobcopilot | kubectl apply -f -
+The automated path is [`scripts/deploy.py`](../one-file-deploy.md). To create the Secret by hand from the same variable file:
 
-# Or create manually
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=$(openssl rand -base64 48) \
-  --from-literal=POSTGRES_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=RABBITMQ_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=REDIS_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=MINIO_ACCESS_KEY=$(openssl rand -hex 16) \
-  --from-literal=MINIO_SECRET_KEY=$(openssl rand -base64 32) \
-  --from-literal=INTERNAL_API_KEY=$(openssl rand -base64 32) \
-  --from-literal=GEMINI_API_KEY=your-gemini-key
+```bash
+kubectl create namespace jobcopilot
+```
+
+```bash
+# From the repository root. <variable-file> holds unquoted KEY=VALUE lines.
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
 ```
 
 ### 2. Deploy with Helm (Recommended)
+
+No credential has a default. Create the Secret first (Option 2 below), or use [`scripts/deploy.py`](../one-file-deploy.md), which does both steps. The install commands then need `--set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets`.
 
 ```bash
 # Embedded mode (dev)
@@ -177,7 +175,7 @@ k8s/
 │   ├── base/                          # Base Kustomize resources
 │   │   ├── namespace.yaml
 │   │   ├── configmap.yaml
-│   │   ├── secrets-placeholder.yaml
+│   │   ├── kustomization.yaml
 │   │   ├── network-policies.yaml
 │   │   ├── ingress.yaml
 │   │   ├── postgres/

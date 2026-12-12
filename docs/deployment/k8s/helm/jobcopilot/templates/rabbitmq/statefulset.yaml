@@ -74,12 +74,12 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: {{ include "jobcopilot.secretName" . }}
-                  key: RABBITMQ_DEFAULT_USER
+                  key: RABBITMQ_USERNAME
             - name: RABBITMQ_DEFAULT_PASS
               valueFrom:
                 secretKeyRef:
                   name: {{ include "jobcopilot.secretName" . }}
-                  key: RABBITMQ_DEFAULT_PASS
+                  key: RABBITMQ_PASSWORD
             - name: RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS
               value: "-rabbit max_message_size {{ .Values.rabbitmq.auth.maxMessageSize }}"
           ports:

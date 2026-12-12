@@ -18,6 +18,8 @@
 
 ### 快速安装
 
+任何凭据都没有默认值。请先创建 Secret（见下文方式 2），或使用 [`scripts/deploy.py`](../../../one-file-deploy.md) 一步完成。之后的安装命令需带 `--set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets`。
+
 ```bash
 # 先创建命名空间
 kubectl create namespace jobcopilot
@@ -115,35 +117,28 @@ secrets:
   postgresPassword: "your-password"
 ```
 
+必须提供全部凭据（`jwtSecret`、`internalApiKey`、`postgresPassword`、`rabbitmqPassword`、`redisPassword`、`storage.minioAccessKey`、`storage.minioSecretKey`、`adminEmail`、`adminPassword`），否则 `helm template` 失败。这样设置的值会保存在 Helm release 中，只适合一次性环境。
+
 ### 方案 2：预创建 Secret（生产推荐）
 
-```bash
-# 手动创建 Secret
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=... \
-  --from-literal=ADMIN_EMAIL=admin@example.com \
-  --from-literal=ADMIN_PASSWORD=your-admin-password \
-  --from-literal=POSTGRES_PASSWORD=... \
-  --from-literal=SPRING_DATASOURCE_USERNAME=resume_user \
-  --from-literal=SPRING_DATASOURCE_PASSWORD=... \
-  --from-literal=RABBITMQ_USERNAME=... \
-  --from-literal=SPRING_RABBITMQ_USERNAME=... \
-  --from-literal=SPRING_RABBITMQ_PASSWORD=... \
-  --from-literal=RABBITMQ_DEFAULT_USER=... \
-  --from-literal=RABBITMQ_DEFAULT_PASS=... \
-  --from-literal=RABBITMQ_PASSWORD=... \
-  --from-literal=REDIS_PASSWORD=... \
-  --from-literal=MINIO_ACCESS_KEY=... \
-  --from-literal=MINIO_SECRET_KEY=... \
-  --from-literal=INTERNAL_API_KEY=...
+自动方式见 [`scripts/deploy.py`](../../../one-file-deploy.md)。也可以用同一份变量文件手工创建 Secret：
 
-# 在安装时引用
-helm install jobcopilot . \
-  --set secrets.existingSecret=jobcopilot-secrets
+```bash
+kubectl create namespace jobcopilot
 ```
 
-方式二中指向同一账号的键必须一致：`RABBITMQ_PASSWORD`、`SPRING_RABBITMQ_PASSWORD`、`RABBITMQ_DEFAULT_PASS` 用同一个密码，`RABBITMQ_USERNAME`、`SPRING_RABBITMQ_USERNAME`、`RABBITMQ_DEFAULT_USER` 用同一个用户名，`SPRING_DATASOURCE_PASSWORD` 同样要等于 `POSTGRES_PASSWORD`。
+```bash
+# 在仓库根目录执行。<variable-file> 为不加引号的 KEY=VALUE 行。
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
+```
+
+```bash
+helm install jobcopilot ./docs/deployment/k8s/helm/jobcopilot --namespace jobcopilot \
+  --set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets \
+  --set-file postgres.initSql=backend/app/src/main/resources/db/init.sql
+```
 
 ### 方案 3：External Secrets Operator
 
@@ -196,11 +191,11 @@ chart 会创建独立 Secret，并以只读卷挂载到 `/app/credentials/gcp-se
 
 ```bash
 # Lint
-helm lint . --set secrets.adminEmail=you@example.com --set secrets.adminPassword=change-me
+helm lint . --set secrets.existingSecret=jobcopilot-secrets
 
 # 只渲染模板，不安装
 helm template jobcopilot . \
-  --set secrets.adminEmail=you@example.com --set secrets.adminPassword=change-me \
+  --set secrets.existingSecret=jobcopilot-secrets \
   -f values.yaml \
   -f values-production.yaml > rendered.yaml
 

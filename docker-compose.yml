@@ -67,8 +67,8 @@ services:
         - VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
         # Application version passed to Vite at build time.
         - VITE_APP_VERSION=${APP_VERSION:-dev}
-    image: jobcopilot-frontend
-    container_name: jobcopilot-frontend
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-frontend:${COMPOSE_IMAGE_TAG:-latest}
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-frontend
     ports:
      # Host port mapping for the Nginx reverse proxy.
      # FRONTEND_HOST_PORT defaults to 80. Change it in .env if port 80 is
@@ -130,7 +130,7 @@ services:
   # starts. Non-dev profiles skip this gate and continue to use Flyway.
   db-migrate:
     image: docker.io/ankane/pgvector:latest
-    container_name: jobcopilot-db-migrate
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-db-migrate
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
       - PGHOST=${POSTGRES_HOST:-postgres}
@@ -169,8 +169,8 @@ services:
       dockerfile: Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-dev}
-    image: jobcopilot-backend
-    container_name: jobcopilot-backend
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-backend:${COMPOSE_IMAGE_TAG:-latest}
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-backend
     # --- DEVELOPMENT ONLY — REMOVE IN PRODUCTION ---
     # Uncomment the line below if you need direct host access to the Spring
     # Boot actuator or API docs during local debugging. In production the
@@ -179,7 +179,7 @@ services:
     # ports:
     #   - "8080:8080"
     env_file:
-      - .env
+      - ${JOBCOPILOT_BACKEND_ENV_FILE:-.env}
     environment:
       # --- Database Configuration (Tier 3 connectivity via db-network) ---
       # The JDBC URL uses the Docker DNS hostname `postgres` which resolves
@@ -331,15 +331,15 @@ services:
       dockerfile: Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-dev}
-    image: jobcopilot-ai-service
-    container_name: jobcopilot-ai
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-ai-service:${COMPOSE_IMAGE_TAG:-latest}
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-ai
     # --- DEVELOPMENT ONLY — REMOVE IN PRODUCTION ---
     # Uncomment the line below if you want to browse the FastAPI auto-generated
     # Swagger UI (http://localhost:8000/docs) during local development.
     # ports:
     #   - "8000:8000"
     env_file:
-      - .env
+      - ${JOBCOPILOT_AI_ENV_FILE:-.env}
     environment:
       # --- RabbitMQ Configuration (internal-network) ---
       - RABBITMQ_HOST=${RABBITMQ_HOST:-rabbitmq}
@@ -454,8 +454,9 @@ services:
   # ============================================================================
   redis:
     image: docker.io/library/redis:7-alpine
-    container_name: jobcopilot-redis
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Redis password is required}"]
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-redis
+    # The password is read from the environment so it never appears in the container arguments.
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --requirepass \"$$REDIS_PASSWORD\""]
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD:?Redis password is required}
     volumes:
@@ -464,7 +465,7 @@ services:
       - internal-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -481,7 +482,7 @@ services:
     image: cgr.dev/chainguard/minio@sha256:3eca1c5c75b305c0e37c68409620bfce0b3535927ff0fd948992b238e9edc7c1
     # This image defaults to a non-root user, which cannot write volumes created as root.
     user: "0:0"
-    container_name: jobcopilot-minio
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-minio
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       - MINIO_ROOT_USER=${MINIO_ACCESS_KEY:?MinIO root user is required}
@@ -524,12 +525,12 @@ services:
   #   - The Management UI (port 15672) is NOT exposed to the internet.
   #     Access it via SSH tunnel when needed:
   #       ssh -L 15672:localhost:15672 <your-host>
-  #   - Override default guest/guest credentials via RABBITMQ_USERNAME and
+  #   - There are no default credentials: set RABBITMQ_USERNAME and
   #     RABBITMQ_PASSWORD in .env.
   # ============================================================================
   rabbitmq:
     image: public.ecr.aws/docker/library/rabbitmq:3.13-management-alpine
-    container_name: jobcopilot-rabbitmq
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-rabbitmq
     # --- DEVELOPMENT ONLY — REMOVE IN PRODUCTION ---
     # Uncomment the lines below if you need direct host access to the AMQP
     # port (for local debugging tools) or the Management UI.
@@ -538,8 +539,8 @@ services:
     #   - "15672:15672" # Management UI (never expose to the internet)
     environment:
       # Default user created on first startup. Override in .env for security.
-      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME:-guest}
-      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:-guest}
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME:?RabbitMQ username is required}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:?RabbitMQ password is required}
       # Increase the maximum message size to 10 MB to accommodate large
       # embedding vectors and resume text summaries transmitted between
       # backend and ai-service.
@@ -581,11 +582,11 @@ services:
       dockerfile: Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-dev}
-    image: jobcopilot-ai-service
-    container_name: jobcopilot-ai-worker
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-ai-service:${COMPOSE_IMAGE_TAG:-latest}
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-ai-worker
     command: ["python", "-m", "app.worker_main"]
     env_file:
-      - .env
+      - ${JOBCOPILOT_AI_ENV_FILE:-.env}
     environment:
       - RABBITMQ_HOST=${RABBITMQ_HOST:-rabbitmq}
       - RABBITMQ_PORT=${RABBITMQ_PORT:-5672}
@@ -646,7 +647,7 @@ services:
 
   postgres:
     image: docker.io/ankane/pgvector:latest
-    container_name: jobcopilot-postgres
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-postgres
     # --- DEVELOPMENT ONLY — REMOVE IN PRODUCTION ---
     # Uncomment the line below if you need to connect with a local database
     # GUI (e.g. pgAdmin, DBeaver) during development.
@@ -702,7 +703,7 @@ networks:
       com.docker.network.driver.mtu: 1500
     ipam:
       config:
-        - subnet: 172.21.0.0/16
+        - subnet: ${COMPOSE_PUBLIC_SUBNET:-172.21.0.0/16}
 
   internal-network:
     driver: bridge
@@ -710,7 +711,7 @@ networks:
       com.docker.network.driver.mtu: 1500
     ipam:
       config:
-        - subnet: 172.22.0.0/16
+        - subnet: ${COMPOSE_INTERNAL_SUBNET:-172.22.0.0/16}
 
   db-network:
     driver: bridge
@@ -718,7 +719,7 @@ networks:
       com.docker.network.driver.mtu: 1500
     ipam:
       config:
-        - subnet: 172.23.0.0/16
+        - subnet: ${COMPOSE_DB_SUBNET:-172.23.0.0/16}
 
 # =============================================================================
 # VOLUME CONFIGURATION
