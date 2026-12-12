@@ -29,6 +29,7 @@ spec:
       serviceAccountName: {{ include "jobcopilot.serviceAccountName" . }}-ai-service
       securityContext:
         {{- toYaml .Values.aiService.podSecurityContext | nindent 8 }}
+      {{- include "jobcopilot.waitForDependencies" (dict "root" . "needs" (list "rabbitmq" "redis" "minio")) | nindent 6 }}
       containers:
         - name: ai-service
           image: "{{ .Values.global.imageRegistry }}{{ .Values.aiService.image.repository }}:{{ .Values.aiService.image.tag }}"

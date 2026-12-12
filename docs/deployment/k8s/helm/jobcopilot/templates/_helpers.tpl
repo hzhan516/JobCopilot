@@ -169,3 +169,41 @@ policy blocks every call. Empty ports disable the rule; cidrs narrow the destina
     {{- end }}
 {{- end -}}
 {{- end -}}
+
+{{/*
+Init container that holds an application pod until the in-chart dependencies it names accept
+connections. External services are not waited for. Call with (dict "root" . "needs" (list ...)).
+*/}}
+{{- define "jobcopilot.waitForDependencies" -}}
+{{- $root := .root -}}
+{{- $ports := dict "postgres" 5432 "rabbitmq" 5672 "redis" 6379 "minio" 9000 -}}
+{{- $targets := list -}}
+{{- range .needs -}}
+{{- if (index $root.Values .).enabled -}}
+{{- $targets = append $targets (printf "%s-%s:%d" (include "jobcopilot.fullname" $root) . (int (index $ports .))) -}}
+{{- end -}}
+{{- end -}}
+{{- if $targets -}}
+initContainers:
+  # A pod that starts before its dependencies crashes and is restarted; wait instead.
+  - name: wait-for-dependencies
+    image: public.ecr.aws/docker/library/busybox:1.36
+    command:
+      - sh
+      - -c
+      - |
+        for target in {{ join " " $targets }}; do
+          until nc -z -w 2 "${target%:*}" "${target#*:}"; do
+            echo "waiting for $target"
+            sleep 2
+          done
+        done
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+{{- end -}}
+{{- end }}

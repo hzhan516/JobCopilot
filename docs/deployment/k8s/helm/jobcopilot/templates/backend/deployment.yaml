@@ -28,6 +28,7 @@ spec:
       serviceAccountName: {{ include "jobcopilot.serviceAccountName" . }}-backend
       securityContext:
         {{- toYaml .Values.backend.podSecurityContext | nindent 8 }}
+      {{- include "jobcopilot.waitForDependencies" (dict "root" . "needs" (list "postgres" "rabbitmq" "redis")) | nindent 6 }}
       containers:
         - name: backend
           image: "{{ .Values.global.imageRegistry }}{{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}"

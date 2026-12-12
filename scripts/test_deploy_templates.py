@@ -123,6 +123,20 @@ class ClusterTemplatesTest(unittest.TestCase):
                     block = backend.split(f"{probe}:")[1].split("Probe:")[0]
                     self.assertIn(f"/api/actuator/health/{state}", block)
 
+    def test_application_pods_wait_for_their_dependencies_before_starting(self) -> None:
+        needs = {
+            "backend": ("postgres:5432", "rabbitmq:5672", "redis:6379"),
+            "ai-service": ("rabbitmq:5672", "redis:6379", "minio:9000"),
+            "ai-worker": ("rabbitmq:5672", "redis:6379", "minio:9000"),
+        }
+        for path in self.rendered:
+            for component, dependencies in needs.items():
+                workload = self.workload(path, component)
+                for dependency in dependencies:
+                    with self.subTest(path=path, component=component, dependency=dependency):
+                        self.assertRegex(workload, r"name: wait-for-dependencies")
+                        self.assertRegex(workload, rf"\b\S*{dependency}\b")
+
     def test_controller_traffic_needs_the_controller_namespace_and_pod_label(self) -> None:
         rendered = dict(self.rendered)
         rendered["yaml-production"] = kustomize_rendered(PLAIN / "overlays/production")
