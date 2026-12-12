@@ -9,6 +9,12 @@ spring:
   profiles:
     active: dev
 
+  # Lettuce queues commands for 60 s while disconnected; a Redis outage must fail fast instead.
+  data:
+    redis:
+      connect-timeout: 2s
+      timeout: 3s
+
   # Jackson 序列化配置 / Jackson serialization config
   jackson:
     serialization:
