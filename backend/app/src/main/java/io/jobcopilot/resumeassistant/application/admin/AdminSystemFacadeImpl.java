@@ -23,6 +23,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+
 @Component
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -32,6 +37,8 @@ public class AdminSystemFacadeImpl implements AdminSystemFacade {
     private static final String MINIO_READY = "ready";
     private static final String MINIO_UNAVAILABLE = "unavailable";
     private static final String MINIO_UNKNOWN = "unknown";
+    // Client timeouts differ per dependency (up to 60 s); the page needs an answer well before its own.
+    private static final Duration PROBE_DEADLINE = Duration.ofSeconds(5);
 
     private final UserRepository userRepository;
     private final ResumeGroupRepository resumeGroupRepository;
@@ -67,15 +74,30 @@ public class AdminSystemFacadeImpl implements AdminSystemFacade {
     @Override
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ComponentHealthResponse getHealth() {
-        String minioStatus = checkMinio();
+        CompletableFuture<String> minio = probe("MinIO", this::checkMinio, MINIO_UNKNOWN);
+        CompletableFuture<Boolean> postgres = probe("PostgreSQL", this::checkPostgres, false);
+        CompletableFuture<Boolean> redis = probe("Redis", this::checkRedis, false);
+        CompletableFuture<Boolean> rabbitmq = probe("RabbitMQ", this::checkRabbitMq, false);
+        CompletableFuture<Boolean> aiService = probe("AI service", this::checkAiService, false);
+        String minioStatus = minio.join();
         return ComponentHealthResponse.builder()
-                .postgres(checkPostgres())
-                .redis(checkRedis())
-                .rabbitmq(checkRabbitMq())
-                .aiService(checkAiService())
+                .postgres(postgres.join())
+                .redis(redis.join())
+                .rabbitmq(rabbitmq.join())
+                .aiService(aiService.join())
                 .minio(MINIO_READY.equals(minioStatus))
                 .minioStatus(minioStatus)
                 .build();
+    }
+
+    // ponytail: a hung probe keeps its virtual thread until the client's own timeout ends it.
+    private <T> CompletableFuture<T> probe(String component, Supplier<T> check, T onFailure) {
+        return CompletableFuture.supplyAsync(check, Thread::startVirtualThread)
+                .orTimeout(PROBE_DEADLINE.toMillis(), TimeUnit.MILLISECONDS)
+                .exceptionally(e -> {
+                    log.warn("{} health check gave no answer", component, e);
+                    return onFailure;
+                });
     }
 
     @Override

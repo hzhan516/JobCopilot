@@ -26,7 +26,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -99,6 +104,26 @@ class AdminSystemFacadeImplTest {
         assertThat(health.redis()).isTrue();
         assertThat(health.rabbitmq()).isTrue();
         assertThat(health.aiService()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A hanging dependency must not keep the others from being reported")
+    void shouldAnswerWithinADeadlineWhenADependencyHangs() {
+        CountDownLatch release = new CountDownLatch(1);
+        when(jdbcTemplate.queryForObject(eq("SELECT 1"), eq(Integer.class))).thenAnswer(call -> {
+            release.await(60, TimeUnit.SECONDS);
+            return 1;
+        });
+        try {
+            ComponentHealthResponse health = assertTimeoutPreemptively(Duration.ofSeconds(8), facade::getHealth);
+
+            assertThat(health.postgres()).isFalse();
+            assertThat(health.redis()).isTrue();
+            assertThat(health.rabbitmq()).isTrue();
+            assertThat(health.aiService()).isTrue();
+        } finally {
+            release.countDown();
+        }
     }
 
     @Test
