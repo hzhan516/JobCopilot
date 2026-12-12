@@ -161,17 +161,15 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   fetchModelHistory: async () => {
-    const { versions } = await adminService.getModelHistory();
+    const { versions, error } = await adminService.getModelHistory();
+    if (error) throw new Error('Model history is unavailable');
     set({ modelHistory: versions });
   },
 
   triggerRetrain: async () => {
     set({ modelActionLoading: true });
     try {
-      const result = await adminService.triggerRetrain();
-      await get().fetchModelInfo();
-      await get().fetchModelHistory();
-      return result;
+      return await adminService.triggerRetrain();
     } finally {
       set({ modelActionLoading: false });
     }
@@ -181,24 +179,14 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     set({ modelActionLoading: true });
     try {
       await adminService.rollbackModel(version);
-      await get().fetchModelInfo();
-      await get().fetchModelHistory();
     } finally {
       set({ modelActionLoading: false });
     }
   },
 
-  purgeQueue: async (name) => {
-    const result = await adminService.purgeQueue(name);
-    await get().fetchQueueStats();
-    return result;
-  },
+  purgeQueue: (name) => adminService.purgeQueue(name),
 
-  retryDlq: async (name) => {
-    const result = await adminService.retryDlq(name);
-    await get().fetchQueueStats();
-    return result;
-  },
+  retryDlq: (name) => adminService.retryDlq(name),
 
   flushAICache: async () => {
     set({ cacheFlushLoading: true });

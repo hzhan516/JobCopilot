@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useAdminStore } from '@/store/admin.store';
+import { adminErrorMessage } from '@/utils/adminError';
 import StatCard from '@/components/admin/StatCard';
 import ComponentHealthGrid from '@/components/admin/ComponentHealthGrid';
 import RecentErrors from '@/components/admin/RecentErrors';
@@ -37,6 +38,7 @@ export default function AdminMonitoring() {
   const [autoRefresh, setAutoRefresh] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
+  const [queueError, setQueueError] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<
     { type: 'purge' | 'retry'; queue: string } | null
   >(null);
@@ -52,28 +54,35 @@ export default function AdminMonitoring() {
     retryDlq,
   } = useAdminStore();
 
+  const loadQueues = async () => {
+    try {
+      await fetchQueueStats();
+      setQueueError(null);
+    } catch (error) {
+      setQueueError(adminErrorMessage(error, t, t('admin.monitoring.queueLoadError')));
+    }
+  };
+
+  const loadStats = async () => {
+    try {
+      await fetchStats();
+    } catch (error) {
+      toast.error(adminErrorMessage(error, t, t('admin.monitoring.loadError')));
+    }
+  };
+
   const refresh = async () => {
     setRefreshing(true);
     setRefreshToken((token) => token + 1);
-    try {
-      await Promise.all([fetchStats(), fetchQueueStats()]);
-    } catch {
-      toast.error(t('admin.monitoring.loadError'));
-    } finally {
-      setRefreshing(false);
-    }
+    await Promise.all([loadStats(), loadQueues()]);
+    setRefreshing(false);
   };
 
   useEffect(() => {
     const init = async () => {
       setRefreshing(true);
-      try {
-        await Promise.all([fetchStats(), fetchQueueStats()]);
-      } catch {
-        toast.error(t('admin.monitoring.loadError'));
-      } finally {
-        setRefreshing(false);
-      }
+      await Promise.all([loadStats(), loadQueues()]);
+      setRefreshing(false);
     };
     init();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -95,14 +104,19 @@ export default function AdminMonitoring() {
         await retryDlq(queue);
         toast.success(t('admin.monitoring.retryDlqSuccess'));
       }
-    } catch {
-      toast.error(type === 'purge' ? t('admin.monitoring.purgeError') : t('admin.monitoring.retryDlqError'));
+    } catch (error) {
+      const fallback = type === 'purge' ? t('admin.monitoring.purgeError') : t('admin.monitoring.retryDlqError');
+      toast.error(adminErrorMessage(error, t, fallback));
+      return;
     } finally {
       setConfirmAction(null);
     }
+    // Separate from the operation: a failed refresh must not report the operation as failed.
+    await loadQueues();
   };
 
   const queues = queueStats ? Object.entries(queueStats.queues) : [];
+  const unavailable = queues.filter(([, stat]) => typeof stat.depth !== 'number').length;
 
   return (
     <div>
@@ -186,6 +200,17 @@ export default function AdminMonitoring() {
           <CardTitle className="text-base">{t('admin.monitoring.queueStatus')}</CardTitle>
         </CardHeader>
         <CardContent>
+          {queueError && (
+            <p role="alert" className="mb-3 text-sm text-red-700">
+              {queueError}
+              {queues.length > 0 && ` ${t('admin.monitoring.staleData')}`}
+            </p>
+          )}
+          {!queueError && unavailable > 0 && (
+            <p role="alert" className="mb-3 text-sm text-amber-700">
+              {t('admin.monitoring.queuePartial')}
+            </p>
+          )}
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 border-b">
@@ -197,18 +222,20 @@ export default function AdminMonitoring() {
                 </tr>
               </thead>
               <tbody>
-                {queues.length === 0 && (
+                {queues.length === 0 && !queueError && (
                   <tr>
                     <td colSpan={4} className="p-6 text-center text-gray-400">
-                      {t('admin.monitoring.noQueues')}
+                      {queueStats ? t('admin.monitoring.noQueues') : t('common.loading')}
                     </td>
                   </tr>
                 )}
                 {queues.map(([name, stat]) => (
                   <tr key={name} className="border-b last:border-none hover:bg-gray-50">
                     <td className="p-3 font-mono text-xs">{name}</td>
-                    <td className="p-3">{typeof stat.depth === 'number' ? stat.depth : stat.depth}</td>
-                    <td className="p-3">{stat.consumers}</td>
+                    <td className="p-3">
+                      {typeof stat.depth === 'number' ? stat.depth : t('admin.monitoring.queueUnavailable')}
+                    </td>
+                    <td className="p-3">{typeof stat.depth === 'number' ? stat.consumers : '-'}</td>
                     <td className="p-3 text-right space-x-2">
                       <Button
                         variant="outline"

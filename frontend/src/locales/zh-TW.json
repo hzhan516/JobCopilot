@@ -654,7 +654,10 @@
       "deletePermanently": "永久刪除"
     },
     "common": {
-      "title": "管理後台"
+      "title": "管理後台",
+      "forbidden": "目前帳號無權執行此操作。",
+      "timeout": "伺服器回應逾時。請先重新整理確認，再決定是否重複操作。",
+      "network": "無法連線至伺服器。請檢查網路後重試。"
     },
     "monitoring": {
       "title": "系統監控",
@@ -684,7 +687,11 @@
         "ready": "就緒",
         "unavailable": "無法使用",
         "unknown": "未知"
-      }
+      },
+      "queueLoadError": "佇列狀態載入失敗。請重新整理再試。",
+      "queuePartial": "部分佇列無法讀取。請檢查 RabbitMQ 後重新整理。",
+      "queueUnavailable": "無法使用",
+      "staleData": "目前顯示上次載入的資料。"
     },
     "config": {
       "title": "動態設定",

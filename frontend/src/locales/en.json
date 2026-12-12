@@ -654,7 +654,10 @@
       "deletePermanently": "Delete permanently"
     },
     "common": {
-      "title": "Admin"
+      "title": "Admin",
+      "forbidden": "Your account is not allowed to do this.",
+      "timeout": "The server did not answer in time. Refresh before repeating the operation.",
+      "network": "Cannot reach the server. Check your connection and try again."
     },
     "monitoring": {
       "title": "System Monitoring",
@@ -684,7 +687,11 @@
         "ready": "Ready",
         "unavailable": "Unavailable",
         "unknown": "Unknown"
-      }
+      },
+      "queueLoadError": "Failed to load queue status. Refresh to try again.",
+      "queuePartial": "Some queues could not be read. Check RabbitMQ and refresh.",
+      "queueUnavailable": "Unavailable",
+      "staleData": "Showing the last loaded data."
     },
     "config": {
       "title": "Dynamic Configuration",

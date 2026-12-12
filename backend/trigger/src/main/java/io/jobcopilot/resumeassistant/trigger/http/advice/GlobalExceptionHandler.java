@@ -3,6 +3,7 @@ package io.jobcopilot.resumeassistant.trigger.http.advice;
 import io.jobcopilot.resumeassistant.api.common.dto.ApiResponse;
 import io.jobcopilot.resumeassistant.api.shared.service.ExceptionMessageResolver;
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminUserNotFoundException;
+import io.jobcopilot.resumeassistant.domain.admin.exception.AiAdminException;
 import io.jobcopilot.resumeassistant.domain.job.exception.JobContentNotReadyException;
 import io.jobcopilot.resumeassistant.domain.conversation.exception.AiReplyInProgressException;
 import io.jobcopilot.resumeassistant.domain.matching.exception.ResumeVectorNotReadyException;
@@ -142,6 +143,21 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleAdminUserNotFound(AdminUserNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.error(HttpStatus.NOT_FOUND.value(), messageProvider.getMessage(ex.getMessageKey())));
+    }
+
+    @ExceptionHandler(AiAdminException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleAiAdmin(AiAdminException ex) {
+        HttpStatus status = switch (ex.getReason()) {
+            case UNKNOWN_QUEUE, REJECTED -> HttpStatus.BAD_REQUEST;
+            case NOT_FOUND -> HttpStatus.NOT_FOUND;
+            case CONFLICT -> HttpStatus.CONFLICT;
+            case SERVICE_AUTH_FAILED, UPSTREAM_ERROR -> HttpStatus.BAD_GATEWAY;
+            case UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+            case TIMEOUT -> HttpStatus.GATEWAY_TIMEOUT;
+        };
+        return ResponseEntity.status(status)
+                .body(ApiResponse.error(status.value(), messageProvider.getMessage(ex.getMessageKey(), ex.getArgs()),
+                        Map.of("errorCode", ex.getReason().name())));
     }
 
     @ExceptionHandler(LocalizedException.class)

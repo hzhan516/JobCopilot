@@ -148,13 +148,10 @@ async def queue_stats(_=Depends(verify_internal_key)):
             except Exception:
                 stats[queue] = {"depth": "unavailable", "consumers": 0}
         await asyncio.get_event_loop().run_in_executor(None, connection.close)
-    except Exception as exc:
+    except Exception:
+        logger.warning("Queue statistics unavailable", exc_info=True)
         for queue in queues:
-            stats[queue] = {
-                "depth": "connection_error",
-                "consumers": 0,
-                "error": str(exc),
-            }
+            stats[queue] = {"depth": "connection_error", "consumers": 0}
 
     return {"queues": stats}
 
@@ -198,8 +195,9 @@ async def model_history(_=Depends(verify_internal_key)):
             )
         versions.sort(key=lambda v: v["last_modified"] or "", reverse=True)
         return {"versions": versions}
-    except Exception as exc:
-        return {"versions": [], "error": str(exc)}
+    except Exception:
+        logger.warning("Model history unavailable", exc_info=True)
+        return {"versions": [], "error": "unavailable"}
 
 
 # ─── Advanced (write, require internal key) ───

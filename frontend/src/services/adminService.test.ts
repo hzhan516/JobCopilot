@@ -54,7 +54,7 @@ describe('adminService', () => {
 
     const result = await adminService.getQueueStats();
 
-    expect(apiMock.get).toHaveBeenCalledWith('/api/admin/v1/monitoring/queues');
+    expect(apiMock.get).toHaveBeenCalledWith('/api/admin/v1/monitoring/queues', { timeout: 40_000 });
     expect(result).toEqual(stats);
   });
 
@@ -64,7 +64,7 @@ describe('adminService', () => {
 
     const result = await adminService.purgeQueue('q1');
 
-    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/monitoring/queues/q1/purge');
+    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/monitoring/queues/q1/purge', undefined, { timeout: 40_000 });
     expect(result).toEqual(response);
   });
 
@@ -74,7 +74,7 @@ describe('adminService', () => {
 
     const result = await adminService.retryDlq('q1');
 
-    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/monitoring/queues/q1/retry-dlq');
+    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/monitoring/queues/q1/retry-dlq', undefined, { timeout: 40_000 });
     expect(result).toEqual(response);
   });
 
@@ -84,7 +84,7 @@ describe('adminService', () => {
 
     const result = await adminService.getAIStatus();
 
-    expect(apiMock.get).toHaveBeenCalledWith('/api/admin/v1/ai/status');
+    expect(apiMock.get).toHaveBeenCalledWith('/api/admin/v1/ai/status', { timeout: 40_000 });
     expect(result).toEqual(status);
   });
 
@@ -94,7 +94,7 @@ describe('adminService', () => {
 
     const result = await adminService.getModelInfo();
 
-    expect(apiMock.get).toHaveBeenCalledWith('/api/admin/v1/ai/model/info');
+    expect(apiMock.get).toHaveBeenCalledWith('/api/admin/v1/ai/model/info', { timeout: 40_000 });
     expect(result).toEqual(info);
   });
 
@@ -104,7 +104,7 @@ describe('adminService', () => {
 
     const result = await adminService.getModelHistory();
 
-    expect(apiMock.get).toHaveBeenCalledWith('/api/admin/v1/ai/model/history');
+    expect(apiMock.get).toHaveBeenCalledWith('/api/admin/v1/ai/model/history', { timeout: 40_000 });
     expect(result).toEqual(history);
   });
 
@@ -114,7 +114,7 @@ describe('adminService', () => {
 
     const result = await adminService.triggerRetrain();
 
-    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/ai/model/retrain');
+    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/ai/model/retrain', undefined, { timeout: 40_000 });
     expect(result).toEqual(response);
   });
 
@@ -124,7 +124,7 @@ describe('adminService', () => {
 
     const result = await adminService.rollbackModel('v42');
 
-    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/ai/model/rollback', { version: 'v42' });
+    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/ai/model/rollback', { version: 'v42' }, { timeout: 40_000 });
     expect(result).toEqual(response);
   });
 
@@ -134,7 +134,7 @@ describe('adminService', () => {
 
     const result = await adminService.flushAICache();
 
-    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/ai/cache/flush');
+    expect(apiMock.post).toHaveBeenCalledWith('/api/admin/v1/ai/cache/flush', undefined, { timeout: 40_000 });
     expect(result).toEqual(response);
   });
 });

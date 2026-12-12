@@ -101,6 +101,9 @@ function toConfigValue(value: string | number | boolean): string {
   return String(value);
 }
 
+// Longer than the backend's own AI timeout (5s connect + 30s read), so its reason reaches the page.
+const AI_PROXY_REQUEST = { timeout: 40_000 };
+
 export const adminService = {
   // ─── Users ───
   listUsers: async (params: { role?: string; status?: string; email?: string; page?: number; size?: number }) => {
@@ -167,41 +170,41 @@ export const adminService = {
     return res.data.data;
   },
   getQueueStats: async () => {
-    const res = await apiClient.get<QueueStats>('/api/admin/v1/monitoring/queues');
+    const res = await apiClient.get<QueueStats>('/api/admin/v1/monitoring/queues', AI_PROXY_REQUEST);
     return res.data;
   },
   purgeQueue: async (queueName: string) => {
-    const res = await apiClient.post<PurgeResult>(`/api/admin/v1/monitoring/queues/${queueName}/purge`);
+    const res = await apiClient.post<PurgeResult>(`/api/admin/v1/monitoring/queues/${queueName}/purge`, undefined, AI_PROXY_REQUEST);
     return res.data;
   },
   retryDlq: async (queueName: string) => {
-    const res = await apiClient.post<RetryResult>(`/api/admin/v1/monitoring/queues/${queueName}/retry-dlq`);
+    const res = await apiClient.post<RetryResult>(`/api/admin/v1/monitoring/queues/${queueName}/retry-dlq`, undefined, AI_PROXY_REQUEST);
     return res.data;
   },
 
   // ─── AI Service (proxied to AI service) ───
   getAIStatus: async () => {
-    const res = await apiClient.get<AIStatus>('/api/admin/v1/ai/status');
+    const res = await apiClient.get<AIStatus>('/api/admin/v1/ai/status', AI_PROXY_REQUEST);
     return res.data;
   },
   getModelInfo: async () => {
-    const res = await apiClient.get<ModelInfo>('/api/admin/v1/ai/model/info');
+    const res = await apiClient.get<ModelInfo>('/api/admin/v1/ai/model/info', AI_PROXY_REQUEST);
     return res.data;
   },
   getModelHistory: async () => {
-    const res = await apiClient.get<{ versions: ModelVersion[] }>('/api/admin/v1/ai/model/history');
+    const res = await apiClient.get<{ versions: ModelVersion[]; error?: string }>('/api/admin/v1/ai/model/history', AI_PROXY_REQUEST);
     return res.data;
   },
   triggerRetrain: async () => {
-    const res = await apiClient.post<RetrainResult>('/api/admin/v1/ai/model/retrain');
+    const res = await apiClient.post<RetrainResult>('/api/admin/v1/ai/model/retrain', undefined, AI_PROXY_REQUEST);
     return res.data;
   },
   rollbackModel: async (version: string) => {
-    const res = await apiClient.post<{ status: string; version: string; message?: string }>('/api/admin/v1/ai/model/rollback', { version });
+    const res = await apiClient.post<{ status: string; version: string; message?: string }>('/api/admin/v1/ai/model/rollback', { version }, AI_PROXY_REQUEST);
     return res.data;
   },
   flushAICache: async () => {
-    const res = await apiClient.post<{ status: string; keys_deleted: number }>('/api/admin/v1/ai/cache/flush');
+    const res = await apiClient.post<{ status: string; keys_deleted: number }>('/api/admin/v1/ai/cache/flush', undefined, AI_PROXY_REQUEST);
     return res.data;
   },
 };

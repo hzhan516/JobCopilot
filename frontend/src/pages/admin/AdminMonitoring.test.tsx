@@ -40,6 +40,9 @@ import AdminMonitoring from './AdminMonitoring';
 describe('AdminMonitoring', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockStore.fetchStats.mockResolvedValue(undefined);
+    mockStore.fetchQueueStats.mockResolvedValue(undefined);
+    mockStore.purgeQueue.mockResolvedValue(undefined);
     mockStore.stats = null;
     mockStore.health = null;
     mockStore.queueStats = null;
@@ -120,5 +123,45 @@ describe('AdminMonitoring', () => {
       const card = screen.getByText(`admin.stats.${label}`).closest('[data-testid="stat-card"]');
       expect(card).toHaveTextContent(value);
     }
+  });
+
+  it('does not present a failed queue request as an empty queue list, and recovers', async () => {
+    mockStore.fetchQueueStats.mockRejectedValueOnce(new Error('boom'));
+
+    render(<AdminMonitoring />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('admin.monitoring.queueLoadError');
+    expect(screen.queryByText('admin.monitoring.noQueues')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText('admin.monitoring.refresh'));
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it('shows unreachable queues as unavailable instead of zero consumers', async () => {
+    mockStore.queueStats = {
+      queues: { 'ai.queue.feedback': { depth: 'connection_error', consumers: 0 } },
+    } as never;
+
+    render(<AdminMonitoring />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('admin.monitoring.queuePartial');
+    expect(screen.getByText('admin.monitoring.queueUnavailable')).toBeInTheDocument();
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(screen.queryByText('connection_error')).not.toBeInTheDocument();
+  });
+
+  it('reports a successful purge even when the following refresh fails', async () => {
+    const { toast } = await import('sonner');
+    mockStore.queueStats = { queues: { 'ai.queue.feedback': { depth: 1, consumers: 1 } } } as never;
+    mockStore.fetchQueueStats.mockResolvedValueOnce(undefined).mockRejectedValue(new Error('boom'));
+
+    render(<AdminMonitoring />);
+    fireEvent.click(await screen.findByText('admin.monitoring.purge'));
+    fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('admin.monitoring.queueLoadError');
+    expect(toast.success).toHaveBeenCalledWith('admin.monitoring.purgeSuccess');
+    expect(toast.error).not.toHaveBeenCalledWith('admin.monitoring.purgeError');
   });
 });

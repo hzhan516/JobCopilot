@@ -654,7 +654,10 @@
       "deletePermanently": "永久删除"
     },
     "common": {
-      "title": "管理后台"
+      "title": "管理后台",
+      "forbidden": "当前账号无权执行此操作。",
+      "timeout": "服务器响应超时。请先刷新确认，再决定是否重复操作。",
+      "network": "无法连接服务器。请检查网络后重试。"
     },
     "monitoring": {
       "title": "系统监控",
@@ -684,7 +687,11 @@
         "ready": "就绪",
         "unavailable": "不可用",
         "unknown": "未知"
-      }
+      },
+      "queueLoadError": "队列状态加载失败。请刷新重试。",
+      "queuePartial": "部分队列无法读取。请检查 RabbitMQ 后刷新。",
+      "queueUnavailable": "不可用",
+      "staleData": "当前显示上次加载的数据。"
     },
     "config": {
       "title": "动态配置",

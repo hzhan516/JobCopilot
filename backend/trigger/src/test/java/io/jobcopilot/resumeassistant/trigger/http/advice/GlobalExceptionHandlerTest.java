@@ -244,4 +244,14 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getMessage()).isNotEmpty();
     }
+
+    @Test
+    void reportsAServiceCredentialMismatchAsAGatewayFailureWithAStableCode() {
+        ResponseEntity<ApiResponse<java.util.Map<String, String>>> response = exceptionHandler.handleAiAdmin(
+                new io.jobcopilot.resumeassistant.domain.admin.exception.AiAdminException(
+                        io.jobcopilot.resumeassistant.domain.admin.exception.AiAdminException.Reason.SERVICE_AUTH_FAILED));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
+        assertThat(response.getBody().getData()).containsEntry("errorCode", "SERVICE_AUTH_FAILED");
+    }
 }

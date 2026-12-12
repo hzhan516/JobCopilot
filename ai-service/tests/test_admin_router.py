@@ -277,3 +277,26 @@ def test_cache_flush_success(client, mock_admin_redis):
     data = response.json()
     assert data["status"] == "flushed"
     assert data["keys_deleted"] == 3
+
+
+def test_queue_stats_does_not_leak_the_broker_error(client, monkeypatch):
+    def refuse(*args, **kwargs):
+        raise ConnectionError("cannot reach rabbit-internal-host:5672")
+
+    monkeypatch.setattr("app.api.admin_router.pika.BlockingConnection", refuse)
+
+    response = client.get("/admin/queue-stats")
+
+    assert "rabbit-internal-host" not in response.text
+    assert {q["depth"] for q in response.json()["queues"].values()} == {
+        "connection_error"
+    }
+
+
+def test_model_history_does_not_leak_the_storage_error(client, mock_admin_minio):
+    mock_admin_minio.list_objects.side_effect = RuntimeError("minio-internal-host")
+
+    response = client.get("/admin/model/history")
+
+    assert "minio-internal-host" not in response.text
+    assert response.json() == {"versions": [], "error": "unavailable"}

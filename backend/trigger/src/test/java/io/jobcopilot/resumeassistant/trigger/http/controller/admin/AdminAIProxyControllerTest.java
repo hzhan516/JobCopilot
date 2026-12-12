@@ -4,14 +4,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.client.RestTemplate;
@@ -41,13 +39,15 @@ class AdminAIProxyControllerTest {
     @Mock
     private RestTemplate restTemplate;
 
-    @InjectMocks
     private AdminAIProxyController controller;
+
+    private AiAdminProxy aiProxy() {
+        return new AiAdminProxy(restTemplate, AI_BASE_URL, INTERNAL_KEY);
+    }
 
     @BeforeEach
     void setUp() {
-        ReflectionTestUtils.setField(controller, "aiServiceBaseUrl", AI_BASE_URL);
-        ReflectionTestUtils.setField(controller, "internalApiKey", INTERNAL_KEY);
+        controller = new AdminAIProxyController(aiProxy());
         mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
     }
 

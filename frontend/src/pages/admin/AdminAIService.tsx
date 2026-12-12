@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 
 import { useAdminStore } from '@/store/admin.store';
+import { adminErrorMessage } from '@/utils/adminError';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -62,12 +63,15 @@ export default function AdminAIService() {
     flushAICache,
   } = useAdminStore();
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const refresh = async () => {
     setLoading(true);
     try {
       await Promise.all([fetchAIStatus(), fetchModelInfo(), fetchModelHistory()]);
-    } catch {
-      toast.error(t('admin.ai.loadError'));
+      setLoadError(null);
+    } catch (error) {
+      setLoadError(adminErrorMessage(error, t, t('admin.ai.loadError')));
     } finally {
       setLoading(false);
     }
@@ -75,14 +79,7 @@ export default function AdminAIService() {
 
   useEffect(() => {
     const init = async () => {
-      setLoading(true);
-      try {
-        await Promise.all([fetchAIStatus(), fetchModelInfo(), fetchModelHistory()]);
-      } catch {
-        toast.error(t('admin.ai.loadError'));
-      } finally {
-        setLoading(false);
-      }
+      await refresh();
     };
     init();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -95,9 +92,11 @@ export default function AdminAIService() {
       } else {
         toast.warning(result.message ?? t('admin.ai.retrainError'));
       }
-    } catch {
-      toast.error(t('admin.ai.retrainError'));
+    } catch (error) {
+      toast.error(adminErrorMessage(error, t, t('admin.ai.retrainError')));
+      return;
     }
+    await refresh();
   };
 
   const handleRollback = async () => {
@@ -105,19 +104,21 @@ export default function AdminAIService() {
     try {
       await rollbackModel(rollbackTarget.version);
       toast.success(t('admin.ai.rollbackSuccess'));
-    } catch {
-      toast.error(t('admin.ai.rollbackError'));
+    } catch (error) {
+      toast.error(adminErrorMessage(error, t, t('admin.ai.rollbackError')));
+      return;
     } finally {
       setRollbackTarget(null);
     }
+    await refresh();
   };
 
   const handleFlushCache = async () => {
     try {
       await flushAICache();
       toast.success(t('admin.ai.flushSuccess'));
-    } catch {
-      toast.error(t('admin.ai.flushError'));
+    } catch (error) {
+      toast.error(adminErrorMessage(error, t, t('admin.ai.flushError')));
     }
   };
 
@@ -132,6 +133,12 @@ export default function AdminAIService() {
           {t('admin.ai.refreshStatus')}
         </Button>
       </div>
+
+      {loadError && (
+        <p role="alert" className="mb-4 text-sm text-red-700">
+          {loadError}
+        </p>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <Card>
@@ -154,7 +161,9 @@ export default function AdminAIService() {
             </div>
             <div className="flex justify-between text-sm items-center">
               <span className="text-gray-500">{t('admin.ai.mqConnected')}</span>
-              {aiStatus?.mq_connected ? (
+              {!aiStatus ? (
+                <span className="font-medium">-</span>
+              ) : aiStatus.mq_connected ? (
                 <Badge className="bg-green-100 text-green-800 hover:bg-green-100 flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   {t('common.yes')}
@@ -175,7 +184,7 @@ export default function AdminAIService() {
           </CardHeader>
           <CardContent>
             {!modelInfo?.loaded ? (
-              <div className="text-gray-500">{t('admin.ai.noModel')}</div>
+              <div className="text-gray-500">{modelInfo ? t('admin.ai.noModel') : '-'}</div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
                 <div>
@@ -235,7 +244,7 @@ export default function AdminAIService() {
         </CardHeader>
         <CardContent>
           {modelHistory.length === 0 ? (
-            <div className="text-gray-500">{t('admin.ai.noHistory')}</div>
+            <div className="text-gray-500">{loadError ? '-' : t('admin.ai.noHistory')}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
