@@ -95,6 +95,10 @@ export interface RetryResult {
   status: string;
   queue: string;
   messages_retried: number;
+  /** Dead letters that belong to another queue or carry no origin. */
+  skipped: number;
+  failed: number;
+  remaining: number;
 }
 
 interface VersionInfo {

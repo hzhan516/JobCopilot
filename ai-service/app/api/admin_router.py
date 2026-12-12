@@ -15,6 +15,8 @@ from pydantic import BaseModel
 
 from app.api.model_manager import get_model_manager, model_manager
 from app.config import (
+    AI_DLQ_QUEUE,
+    CONVERSATION_COMPACT_REQUEST_QUEUE,
     CONVERSATION_REQUEST_QUEUE,
     ENV,
     FEEDBACK_REQUEST_QUEUE,
@@ -32,6 +34,7 @@ from app.config import (
 )
 from app.infrastructure.minio.client import get_minio_client
 from app.infrastructure.redis.client import get_redis_client
+from app.mq.dlq_retry import retry_dead_letters
 from app.worker.scheduler.trainer import get_trainer
 from app import main as app_main
 
@@ -52,6 +55,17 @@ START_TIME = time.time()
 MINIO_PROBE_TIMEOUT = httpx.Timeout(
     MINIO_PROBE_TIMEOUT_SECONDS, connect=MINIO_PROBE_CONNECT_TIMEOUT_SECONDS
 )
+
+# The request queues an administrator may inspect, purge and retry.
+ADMIN_QUEUES = (
+    JOB_PARSE_REQUEST_QUEUE,
+    RESUME_PARSE_REQUEST_QUEUE,
+    CONVERSATION_REQUEST_QUEUE,
+    CONVERSATION_COMPACT_REQUEST_QUEUE,
+    JOB_RANK_REQUEST_QUEUE,
+    FEEDBACK_REQUEST_QUEUE,
+)
+
 
 # ─── Security ───
 
@@ -110,13 +124,7 @@ async def minio_health(_=Depends(verify_internal_key)) -> dict[str, str]:
 @router.get("/queue-stats")
 async def queue_stats(_=Depends(verify_internal_key)):
     """Return real message counts for the AI service RabbitMQ queues."""
-    queues = [
-        JOB_PARSE_REQUEST_QUEUE,
-        RESUME_PARSE_REQUEST_QUEUE,
-        CONVERSATION_REQUEST_QUEUE,
-        JOB_RANK_REQUEST_QUEUE,
-        FEEDBACK_REQUEST_QUEUE,
-    ]
+    queues = ADMIN_QUEUES
     stats: dict[str, dict[str, Any]] = {}
 
     def _connect():
@@ -279,14 +287,7 @@ async def rollback_model(request: ModelRollbackRequest, _=Depends(verify_interna
 @router.post("/queue/purge/{queue_name}")
 async def purge_queue(queue_name: str, _=Depends(verify_internal_key)):
     """Purge all messages from an allowed AI service queue."""
-    allowed_queues = {
-        JOB_PARSE_REQUEST_QUEUE,
-        RESUME_PARSE_REQUEST_QUEUE,
-        CONVERSATION_REQUEST_QUEUE,
-        JOB_RANK_REQUEST_QUEUE,
-        FEEDBACK_REQUEST_QUEUE,
-    }
-    if queue_name not in allowed_queues:
+    if queue_name not in ADMIN_QUEUES:
         raise HTTPException(status_code=400, detail=f"Unknown queue: {queue_name}")
 
     def _connect():
@@ -319,52 +320,37 @@ async def purge_queue(queue_name: str, _=Depends(verify_internal_key)):
 
 @router.post("/queue/retry-dlq/{queue_name}")
 async def retry_dlq(queue_name: str, _=Depends(verify_internal_key)):
-    """Move messages from the dead-letter queue back to the original queue."""
-    dlq_name = f"{queue_name}.dlq"
-    retried = 0
+    """Requeue the shared dead-letter queue's messages that died in this queue."""
+    if queue_name not in ADMIN_QUEUES:
+        raise HTTPException(status_code=400, detail=f"Unknown queue: {queue_name}")
 
-    def _connect():
-        return pika.BlockingConnection(
+    def _retry() -> dict[str, int]:
+        connection = pika.BlockingConnection(
             pika.ConnectionParameters(
                 host=RABBITMQ_HOST,
                 port=RABBITMQ_PORT,
                 credentials=pika.PlainCredentials(RABBITMQ_USERNAME, RABBITMQ_PASSWORD),
+                connection_attempts=1,
+                socket_timeout=3,
+                blocked_connection_timeout=10,
             )
         )
+        # Closing returns any still-unacknowledged message to the queue.
+        with connection:
+            return retry_dead_letters(connection.channel(), queue_name, AI_DLQ_QUEUE)
 
     try:
-        connection = await asyncio.get_event_loop().run_in_executor(None, _connect)
-        channel = await asyncio.get_event_loop().run_in_executor(
-            None, connection.channel
-        )
-
-        while True:
-            method, properties, body = await asyncio.get_event_loop().run_in_executor(
-                None,
-                lambda: channel.basic_get(queue=dlq_name, auto_ack=False),
-            )
-            if method is None:
-                break
-            await asyncio.get_event_loop().run_in_executor(
-                None,
-                lambda: channel.basic_publish(
-                    exchange="", routing_key=queue_name, body=body
-                ),
-            )
-            await asyncio.get_event_loop().run_in_executor(
-                None,
-                lambda: channel.basic_ack(delivery_tag=method.delivery_tag),
-            )
-            retried += 1
-
-        await asyncio.get_event_loop().run_in_executor(None, connection.close)
-        return {
-            "status": "completed",
-            "queue": queue_name,
-            "messages_retried": retried,
-        }
+        counts = await asyncio.to_thread(_retry)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"DLQ retry failed: {exc}") from exc
+        logger.error("Dead-letter retry failed for %s", queue_name, exc_info=True)
+        raise HTTPException(status_code=500, detail="DLQ retry failed") from exc
+    logger.info("Dead-letter retry for %s: %s", queue_name, counts)
+    return {
+        "status": "completed",
+        "queue": queue_name,
+        "messages_retried": counts["requeued"],
+        **counts,
+    }
 
 
 @router.post("/cache/flush")

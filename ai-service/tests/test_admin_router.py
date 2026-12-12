@@ -238,30 +238,31 @@ def test_purge_queue_success(client):
         }
 
 
-def test_retry_dlq_success(client):
-    with patch("app.api.admin_router.pika.BlockingConnection") as mock_conn_cls:
-        connection = MagicMock()
-        channel = MagicMock()
-        connection.channel.return_value = channel
-        mock_conn_cls.return_value = connection
+def test_retry_dlq_reads_the_shared_dead_letter_queue(client):
+    result = {"scanned": 3, "requeued": 2, "skipped": 1, "failed": 0, "remaining": 0}
+    with patch("app.api.admin_router.pika.BlockingConnection"), patch(
+        "app.api.admin_router.retry_dead_letters", return_value=result
+    ) as retry:
+        response = client.post("/admin/queue/retry-dlq/ai.queue.conversation.compact")
 
-        method1 = MagicMock()
-        method1.delivery_tag = 1
-        method2 = MagicMock()
-        method2.delivery_tag = 2
-        channel.basic_get.side_effect = [
-            (method1, None, b"msg1"),
-            (method2, None, b"msg2"),
-            (None, None, None),
-        ]
+    assert response.json() == {
+        "status": "completed",
+        "queue": "ai.queue.conversation.compact",
+        "messages_retried": 2,
+        **result,
+    }
+    assert retry.call_args.args[1:] == (
+        "ai.queue.conversation.compact",
+        "ai.dlq.queue",
+    )
 
-        response = client.post("/admin/queue/retry-dlq/ai.queue.job.parse")
-        assert response.status_code == 200
-        data = response.json()
-        assert data["status"] == "completed"
-        assert data["messages_retried"] == 2
-        assert channel.basic_publish.call_count == 2
-        assert channel.basic_ack.call_count == 2
+
+def test_retry_dlq_unknown_queue_returns_400(client):
+    with patch("app.api.admin_router.pika.BlockingConnection") as connection:
+        response = client.post("/admin/queue/retry-dlq/backend.queue.conversation")
+
+    assert response.status_code == 400
+    connection.assert_not_called()
 
 
 def test_cache_flush_success(client, mock_admin_redis):

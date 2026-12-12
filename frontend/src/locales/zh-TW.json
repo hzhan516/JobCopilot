@@ -676,7 +676,6 @@
       "retryDlqConfirm": "確定要重試 {{queue}} 的死信佇列中的所有訊息嗎？",
       "purgeSuccess": "佇列清空成功",
       "purgeError": "清空佇列失敗",
-      "retryDlqSuccess": "死信訊息重試成功",
       "retryDlqError": "死信訊息重試失敗",
       "loadError": "載入監控資料失敗",
       "noQueues": "暫無佇列資料",
@@ -691,7 +690,8 @@
       "queueLoadError": "佇列狀態載入失敗。請重新整理再試。",
       "queuePartial": "部分佇列無法讀取。請檢查 RabbitMQ 後重新整理。",
       "queueUnavailable": "無法使用",
-      "staleData": "目前顯示上次載入的資料。"
+      "staleData": "目前顯示上次載入的資料。",
+      "retryDlqResult": "已重新入佇列 {{requeued}} 筆。仍留在死信佇列：其他來源 {{skipped}} 筆，失敗 {{failed}} 筆，未掃描 {{remaining}} 筆。"
     },
     "config": {
       "title": "動態設定",

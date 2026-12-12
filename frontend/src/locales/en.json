@@ -676,7 +676,6 @@
       "retryDlqConfirm": "Are you sure you want to retry all dead-letter messages for {{queue}}?",
       "purgeSuccess": "Queue purged successfully",
       "purgeError": "Failed to purge queue",
-      "retryDlqSuccess": "DLQ messages retried successfully",
       "retryDlqError": "Failed to retry DLQ messages",
       "loadError": "Failed to load monitoring data",
       "noQueues": "No queue data available",
@@ -691,7 +690,8 @@
       "queueLoadError": "Failed to load queue status. Refresh to try again.",
       "queuePartial": "Some queues could not be read. Check RabbitMQ and refresh.",
       "queueUnavailable": "Unavailable",
-      "staleData": "Showing the last loaded data."
+      "staleData": "Showing the last loaded data.",
+      "retryDlqResult": "Requeued {{requeued}}. Left in the dead-letter queue: {{skipped}} from other sources, {{failed}} failed, {{remaining}} not scanned."
     },
     "config": {
       "title": "Dynamic Configuration",

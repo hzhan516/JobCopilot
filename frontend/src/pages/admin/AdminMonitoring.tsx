@@ -101,8 +101,15 @@ export default function AdminMonitoring() {
         await purgeQueue(queue);
         toast.success(t('admin.monitoring.purgeSuccess'));
       } else {
-        await retryDlq(queue);
-        toast.success(t('admin.monitoring.retryDlqSuccess'));
+        const result = await retryDlq(queue);
+        const summary = t('admin.monitoring.retryDlqResult', {
+          requeued: result.messages_retried,
+          skipped: result.skipped,
+          failed: result.failed,
+          remaining: result.remaining,
+        });
+        const incomplete = result.failed > 0 || result.remaining > 0;
+        toast[incomplete ? 'warning' : 'success'](summary);
       }
     } catch (error) {
       const fallback = type === 'purge' ? t('admin.monitoring.purgeError') : t('admin.monitoring.retryDlqError');

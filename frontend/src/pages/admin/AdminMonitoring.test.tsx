@@ -164,4 +164,20 @@ describe('AdminMonitoring', () => {
     expect(toast.success).toHaveBeenCalledWith('admin.monitoring.purgeSuccess');
     expect(toast.error).not.toHaveBeenCalledWith('admin.monitoring.purgeError');
   });
+
+  it.each([
+    [{ messages_retried: 2, skipped: 1, failed: 0, remaining: 0 }, 'success'],
+    [{ messages_retried: 0, skipped: 0, failed: 1, remaining: 0 }, 'warning'],
+    [{ messages_retried: 1, skipped: 0, failed: 0, remaining: 5 }, 'warning'],
+  ] as const)('reports the dead-letter counts %o as %s', async (counts, level) => {
+    const { toast } = await import('sonner');
+    mockStore.queueStats = { queues: { 'ai.queue.feedback': { depth: 1, consumers: 1 } } } as never;
+    mockStore.retryDlq.mockResolvedValueOnce({ queue: 'ai.queue.feedback', ...counts });
+
+    render(<AdminMonitoring />);
+    fireEvent.click(await screen.findByText('admin.monitoring.retryDlq'));
+    fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
+
+    await waitFor(() => expect(toast[level]).toHaveBeenCalledWith('admin.monitoring.retryDlqResult'));
+  });
 });

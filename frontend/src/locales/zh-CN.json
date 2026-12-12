@@ -676,7 +676,6 @@
       "retryDlqConfirm": "确定要重试 {{queue}} 的死信队列中的所有消息吗？",
       "purgeSuccess": "队列清空成功",
       "purgeError": "清空队列失败",
-      "retryDlqSuccess": "死信消息重试成功",
       "retryDlqError": "死信消息重试失败",
       "loadError": "加载监控数据失败",
       "noQueues": "暂无队列数据",
@@ -691,7 +690,8 @@
       "queueLoadError": "队列状态加载失败。请刷新重试。",
       "queuePartial": "部分队列无法读取。请检查 RabbitMQ 后刷新。",
       "queueUnavailable": "不可用",
-      "staleData": "当前显示上次加载的数据。"
+      "staleData": "当前显示上次加载的数据。",
+      "retryDlqResult": "已重新入队 {{requeued}} 条。仍留在死信队列：其他来源 {{skipped}} 条，失败 {{failed}} 条，未扫描 {{remaining}} 条。"
     },
     "config": {
       "title": "动态配置",
