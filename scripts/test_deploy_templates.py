@@ -129,9 +129,11 @@ class ClusterTemplatesTest(unittest.TestCase):
         for path, text in rendered.items():
             with self.subTest(path=path):
                 self.assertNotRegex(text, r"(?m)^( *)- namespaceSelector: \{\}\n\1  podSelector")
-                for controller in ("traefik", "ingress-nginx"):
+                # k3s runs its bundled Traefik in kube-system.
+                for namespace, controller in (("traefik", "traefik"), ("kube-system", "traefik"),
+                                              ("ingress-nginx", "ingress-nginx")):
                     peers = re.findall(
-                        rf"kubernetes\.io/metadata\.name: {controller}\s*\n\s+podSelector:"
+                        rf"kubernetes\.io/metadata\.name: {namespace}\s*\n\s+podSelector:"
                         r"(.*?)ports:", text, re.S)
                     self.assertEqual(len(peers), 2, f"{controller}: frontend and backend")
                     for peer in peers:

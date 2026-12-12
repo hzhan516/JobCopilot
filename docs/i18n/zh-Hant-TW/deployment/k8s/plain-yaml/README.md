@@ -76,9 +76,9 @@ kubectl apply -k overlays/development/
 kubectl apply -k overlays/production/
 ```
 
-各 overlay 僅以命名空間區分環境，保留 base 的資源名稱。先前版本為 production 資源加上 `prod-` 前綴；套用新 overlay 會在旁邊另建一套資源，不會接管舊資料卷。移除舊資源前請先遷移資料（見資料卷升級章節）。
+各 overlay 僅以命名空間區分環境，保留 base 的資源名稱。先前版本為 production 資源加上 `prod-` 前綴；套用新 overlay 會在旁邊另建一套資源，不會接管舊資料卷。兩套資源的標籤相同，新的 Service 會把流量同時分給舊資料儲存與空的新資料儲存。**套用之前**請先備份資料，並將所有 `prod-` Deployment 與 StatefulSet 縮容到 0；遷移後的資料核對無誤前保留其資料卷（見資料卷升級章節）。
 
-網路政策只放行 `traefik` 命名空間中帶有 `app.kubernetes.io/name: traefik` 標籤的 Pod，或 `ingress-nginx` 命名空間中的 `ingress-nginx`。若控制器部署在別處（k3s 的 Traefik 位於 `kube-system`），請修改 `networkPolicy.ingressControllers`（Helm）或 `base/network-policies.yaml` 中的兩個來源項目。
+網路政策只放行 `traefik` 命名空間中帶有 `app.kubernetes.io/name: traefik` 標籤的 Pod，`kube-system` 中的 `traefik`（k3s），或 `ingress-nginx` 命名空間中的 `ingress-nginx`。若控制器部署在別處，請修改 `networkPolicy.ingressControllers`（Helm）或 `base/network-policies.yaml` 中的來源項目。
 
 development overlay 部署到 `jobcopilot-kustomize` 命名空間，存取網域為 `kustomize.jobcopilot.local`；請在該命名空間建立 Secret 和 ConfigMap。
 

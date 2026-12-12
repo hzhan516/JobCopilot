@@ -100,12 +100,14 @@ ingress:
 networkPolicy:
   enabled: true
   # Only pods with this label, in this namespace, may reach the frontend and backend.
-  # Change it if your ingress controller runs elsewhere (k3s Traefik uses kube-system).
+  # Change it if your ingress controller runs elsewhere. kube-system covers k3s Traefik.
   ingressControllers:
     - namespace: traefik
       name: traefik
     - namespace: ingress-nginx
       name: ingress-nginx
+    - namespace: kube-system
+      name: traefik
   # Egress for the AI service and worker to external LLM providers. The default-deny egress
   # policy would otherwise block every provider call. Default: TCP 443 to any destination.
   # Customize the ports, restrict destinations with CIDRs, or set ports: [] to disable.

@@ -49,6 +49,19 @@ spec:
         # Both conditions in one peer: the label alone is trusted in no other namespace.
         - namespaceSelector:
             matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [traefik]
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
               kubernetes.io/metadata.name: traefik
           podSelector:
             matchExpressions:
@@ -103,6 +116,19 @@ spec:
     - Egress
   ingress:
     # The Ingress routes /api directly to the backend.
+    - from:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [traefik]
+      ports:
+        - protocol: TCP
+          port: 8080
     - from:
         # Both conditions in one peer: the label alone is trusted in no other namespace.
         - namespaceSelector:
