@@ -97,7 +97,7 @@ async def admin_status():
         "uptime_seconds": time.time() - START_TIME,
         "model_version": meta.get("version") if meta else None,
         "model_trained_at": meta.get("trained_at") if meta else None,
-        "mq_connected": app_main._mq_is_connected,
+        "mq_connected": app_main.consumer.connected,
     }
 
 

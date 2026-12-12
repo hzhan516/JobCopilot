@@ -236,10 +236,8 @@ def configure_test_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[None
     monkeypatch.setenv("LLM_EMBEDDING_MODEL_DIMENSION", "1536")
     monkeypatch.setenv("LLM_TEMPERATURE", "0")
 
-    monkeypatch.setattr(main_module, "_mq_started", False)
-    monkeypatch.setattr(main_module, "_mq_is_connected", True)
-    monkeypatch.setattr(main_module, "_start_mq_consumer_once", lambda: None)
-    monkeypatch.setattr(main_module, "initialize_mq", lambda: None)
+    monkeypatch.setattr(main_module.consumer, "connected", True)
+    monkeypatch.setattr(main_module.consumer, "start", lambda: None)
 
     # Suppress model_manager external calls during lifespan / outside of specific model tests
     # 屏蔽 model_manager 对 Redis/MinIO 的外部调用，避免 lifespan 触发真实连接

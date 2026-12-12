@@ -102,6 +102,18 @@ class ClusterTemplatesTest(unittest.TestCase):
                 backend = self.workload(path, "backend")
                 self.assertIn("5432/$(POSTGRES_DB)", backend)
 
+    def test_ai_probes_separate_process_health_from_consumer_state(self) -> None:
+        for path in self.rendered:
+            with self.subTest(path=path):
+                api = self.workload(path, "ai-service")
+                self.assertRegex(api, r"startupProbe:\s*\n(\s+.*\n)*?\s+path: /health/live")
+                worker = self.workload(path, "ai-worker")
+                for probe, state in (("startupProbe", "live"), ("livenessProbe", "live"),
+                                     ("readinessProbe", "ready")):
+                    block = worker.split(f"{probe}:")[1].split("Probe:")[0]
+                    self.assertIn("app.mq.supervisor", block)
+                    self.assertIn(state, block)
+
 
 class ChartContractTest(unittest.TestCase):
     def test_a_chart_managed_secret_requires_every_credential(self) -> None:
@@ -134,6 +146,11 @@ class ComposeTest(unittest.TestCase):
         self.assertNotIn("JWT_SECRET", services["ai-service"]["environment"])
         self.assertNotIn("ADMIN_PASSWORD", services["ai-worker"]["environment"])
         self.assertEqual(services["backend"]["environment"]["SPRING_DATASOURCE_USERNAME"], "jobs_user")
+
+    def test_ai_healthchecks_follow_consumer_registration(self) -> None:
+        compose = (Path(__file__).resolve().parent.parent / "docker-compose.yml").read_text()
+        self.assertIn("http://localhost:8000/health/consumer", compose)
+        self.assertIn('["CMD", "python", "-m", "app.mq.supervisor", "ready"]', compose)
 
     def test_the_default_project_keeps_its_names(self) -> None:
         services = self.config()["services"]

@@ -1,8 +1,8 @@
 from fastapi.testclient import TestClient
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from types import SimpleNamespace
 
-from app.main import app, initialize_mq, _start_mq_consumer_once, resolve_app_version
+from app.main import app, resolve_app_version
 import app.main as main_module
 from app.__version__ import __version__
 
@@ -31,7 +31,7 @@ def test_resolve_app_version_prefers_environment(monkeypatch):
 
 
 def test_health_check_healthy(monkeypatch):
-    monkeypatch.setattr(main_module, "_mq_is_connected", True)
+    monkeypatch.setattr(main_module.consumer, "connected", True)
     monkeypatch.setattr(
         main_module.provider_readiness, "snapshot", lambda: SimpleNamespace(ready=True)
     )
@@ -44,7 +44,7 @@ def test_health_check_healthy(monkeypatch):
 
 
 def test_health_check_unhealthy(monkeypatch):
-    monkeypatch.setattr(main_module, "_mq_is_connected", False)
+    monkeypatch.setattr(main_module.consumer, "connected", False)
     response = client.get("/health")
     assert response.status_code == 503
     assert response.json()["status"] == "degraded"
@@ -52,14 +52,14 @@ def test_health_check_unhealthy(monkeypatch):
 
 
 def test_liveness_does_not_fail_when_dependencies_are_down(monkeypatch):
-    monkeypatch.setattr(main_module, "_mq_is_connected", False)
+    monkeypatch.setattr(main_module.consumer, "connected", False)
     response = client.get("/health/live")
     assert response.status_code == 200
     assert response.json()["status"] == "alive"
 
 
 def test_status(monkeypatch):
-    monkeypatch.setattr(main_module, "_mq_is_connected", True)
+    monkeypatch.setattr(main_module.consumer, "connected", True)
     monkeypatch.setattr(
         main_module.provider_readiness, "snapshot", lambda: SimpleNamespace(ready=True)
     )
@@ -73,60 +73,44 @@ def test_status(monkeypatch):
 
 @patch("app.main.create_connection")
 @patch("app.main.setup_all_queues")
-@patch("app.main.start_all_consumers")
-def test_initialize_mq_success(mock_start, mock_setup, mock_create, monkeypatch):
-    mock_conn = MagicMock()
-    mock_channel = MagicMock()
-    mock_conn.channel.return_value = mock_channel
-    mock_create.return_value = mock_conn
+def test_open_consumer_channel_declares_the_topology(mock_setup, mock_create):
+    connection = mock_create.return_value
 
-    monkeypatch.setattr(main_module, "_mq_is_connected", False)
-    initialize_mq()
-
-    assert main_module._mq_is_connected is True
-    mock_create.assert_called_once()
-    mock_setup.assert_called_once_with(mock_channel)
-    mock_start.assert_called_once_with(mock_channel)
+    assert main_module._open_consumer_channel() == (
+        connection,
+        connection.channel.return_value,
+    )
+    mock_setup.assert_called_once_with(connection.channel.return_value)
 
 
-@patch("time.sleep")
-@patch("app.main.create_connection")
-@patch("app.main.setup_all_queues")
-@patch("app.main.start_all_consumers")
-def test_initialize_mq_retries_after_failure(
-    mock_start, mock_setup, mock_create, mock_sleep, monkeypatch
-):
-    mock_conn = MagicMock()
-    mock_channel = MagicMock()
-    mock_conn.channel.return_value = mock_channel
-    mock_create.side_effect = [Exception("Connection failed"), mock_conn]
+def test_liveness_fails_only_when_the_consumer_thread_died(monkeypatch):
+    consumer = main_module.consumer
+    monkeypatch.setattr(consumer, "connected", False)
+    monkeypatch.setattr(consumer, "alive", lambda: True)
+    monkeypatch.setattr(consumer, "_thread", object())
+    assert client.get("/health/live").status_code == 200
 
-    monkeypatch.setattr(main_module, "_mq_is_connected", True)
-    initialize_mq()
-
-    assert main_module._mq_is_connected is True
-    assert mock_create.call_count == 2
-    mock_sleep.assert_called_once_with(5)
-    mock_setup.assert_called_once_with(mock_channel)
-    mock_start.assert_called_once_with(mock_channel)
+    monkeypatch.setattr(consumer, "alive", lambda: False)
+    assert client.get("/health/live").status_code == 503
 
 
-@patch("threading.Thread")
-def test_start_mq_consumer_once(mock_thread, monkeypatch):
-    monkeypatch.setattr(main_module, "_mq_started", False)
+def test_consumer_check_reports_registration_separately(monkeypatch):
+    consumer = main_module.consumer
+    monkeypatch.setattr(consumer, "alive", lambda: True)
+    monkeypatch.setattr(consumer, "connected", False)
+    monkeypatch.setattr(consumer, "last_error", "AMQPConnectionError")
 
-    mock_thread_instance = MagicMock()
-    mock_thread.return_value = mock_thread_instance
+    response = client.get("/health/consumer")
 
-    _start_mq_consumer_once()
+    assert response.status_code == 503
+    assert response.json() == {
+        "consuming": False,
+        "thread_alive": True,
+        "error": "AMQPConnectionError",
+    }
 
-    assert main_module._mq_started is True
-    mock_thread.assert_called_once()
-    mock_thread_instance.start.assert_called_once()
-
-    # Second call should be a no-op because _mq_started is already True.
-    _start_mq_consumer_once()
-    mock_thread.assert_called_once()
+    monkeypatch.setattr(consumer, "connected", True)
+    assert client.get("/health/consumer").status_code == 200
 
 
 @patch("app.main.evaluate_suitability_with_vertex")
@@ -225,8 +209,9 @@ def test_batch_embeddings_keeps_partial_successes(mock_generate_embedding):
     assert body["errorCount"] == 1
 
 
-@patch("app.main._start_mq_consumer_once")
-def test_startup_event(mock_start):
+@patch.object(main_module.consumer, "stop")
+@patch.object(main_module.consumer, "start")
+def test_startup_event(mock_start, mock_stop):
     import asyncio
     from app.main import lifespan, app, model_manager
 
@@ -236,5 +221,6 @@ def test_startup_event(mock_start):
 
     asyncio.run(run_lifespan())
     mock_start.assert_called_once()
+    mock_stop.assert_called_once()
     model_manager.load_latest.assert_called_once()
     model_manager.watch_for_reloads.assert_called_once()

@@ -38,6 +38,24 @@ spec:
           env:
             - name: FILE_STORAGE_PATH
               value: "/app/uploads"
+          startupProbe:
+            exec:
+              command: ["python", "-m", "app.mq.supervisor", "live"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            exec:
+              command: ["python", "-m", "app.mq.supervisor", "live"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["python", "-m", "app.mq.supervisor", "ready"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           volumeMounts:
             - name: uploads
               mountPath: /app/uploads
