@@ -12,6 +12,7 @@ import AdminLayout from '@/components/admin/AdminLayout';
 
 import Login from '@/pages/auth/Login';
 import Register from '@/pages/auth/Register';
+import AdminLogin from '@/pages/auth/AdminLogin';
 import Dashboard from '@/pages/Dashboard';
 import ResumesPage from '@/pages/resumes/ResumesPage';
 import ResumeEdit from '@/pages/resumes/ResumeEdit';
@@ -51,6 +52,9 @@ function App() {
                 </PublicRoute>
               }
             />
+
+            {/* Admin portal sign-in: email and password only */}
+            <Route path="/admin/login" element={<AdminLogin />} />
 
             {/* Protected routes — 统一嵌套在 MainLayout 下（Outlet 模式） */}
             <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>

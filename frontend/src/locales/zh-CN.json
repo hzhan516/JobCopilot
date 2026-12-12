@@ -141,6 +141,10 @@
       "required": "请完成安全验证",
       "modalTitle": "安全验证",
       "modalDesc": "请完成验证以继续操作"
+    },
+    "adminLogin": {
+      "title": "管理门户",
+      "submit": "登录"
     }
   },
   "dashboard": {

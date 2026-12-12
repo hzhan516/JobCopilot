@@ -6,7 +6,7 @@ export default function AdminRoute({ children }: { children: React.ReactNode }) 
   const location = useLocation();
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/admin/login" state={{ from: location }} replace />;
   }
   if (user?.role !== 'ADMIN') {
     return <Navigate to="/" replace />;

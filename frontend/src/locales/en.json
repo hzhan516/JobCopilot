@@ -141,6 +141,10 @@
       "required": "Please complete the security verification",
       "modalTitle": "Security Verification",
       "modalDesc": "Please complete the verification to continue"
+    },
+    "adminLogin": {
+      "title": "Admin Portal",
+      "submit": "Sign in"
     }
   },
   "dashboard": {
