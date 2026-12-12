@@ -200,5 +200,15 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(services["backend"]["image"], "jobcopilot-backend:latest")
 
 
+class ComposeColdStartTest(unittest.TestCase):
+    def test_rabbitmq_health_command_cannot_create_a_root_owned_cookie(self) -> None:
+        compose = (deploy.REPO / "docker-compose.yml").read_text()
+        service = compose.split("\n  rabbitmq:\n", 1)[1].split("healthcheck:", 1)[1]
+
+        # The first check runs before the server has written its Erlang cookie.
+        self.assertIn('test: ["CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics"',
+                      service.split("interval:", 1)[0])
+
+
 if __name__ == "__main__":
     unittest.main()

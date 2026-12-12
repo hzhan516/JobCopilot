@@ -553,7 +553,9 @@ services:
       - internal-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      # As the server user: run as root, an early check creates the Erlang cookie
+      # root-owned and the first start of a new volume exits.
+      test: ["CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics", "ping"]
       interval: 30s
       timeout: 10s
       retries: 5
