@@ -200,6 +200,14 @@ class ComposeTest(unittest.TestCase):
         self.assertEqual(services["backend"]["image"], "jobcopilot-backend:latest")
 
 
+class FrontendLogStreamTest(unittest.TestCase):
+    def test_nginx_writes_only_warnings_and_errors_to_standard_error(self) -> None:
+        dockerfile = (deploy.REPO / "frontend/Dockerfile").read_text()
+
+        self.assertIn("error_log /dev/stderr warn;", dockerfile)
+        self.assertIn("access_log /dev/stdout main;", dockerfile)
+
+
 class FrontendProxyTest(unittest.TestCase):
     def test_backend_address_is_resolved_again_after_it_changes(self) -> None:
         frontend = deploy.REPO / "frontend"

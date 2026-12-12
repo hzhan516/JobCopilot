@@ -8,10 +8,11 @@ from app.worker.consumers.rabbitmq_setup import (
     setup_feedback_queue,
 )
 from app.worker.consumers.feedback import handle_feedback_message
-from app.config import FEEDBACK_REQUEST_QUEUE
+from app.config import FEEDBACK_REQUEST_QUEUE, LOG_LEVEL
+from app.logging_setup import configure_logging
 from app.mq.supervisor import STATE_DIR, ConsumerSupervisor
 
-logging.basicConfig(level=logging.INFO)
+configure_logging(LOG_LEVEL)
 logger = logging.getLogger(__name__)
 
 

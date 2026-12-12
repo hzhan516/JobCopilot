@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from app.logging_setup import configure_logging
 from app.config import (
     LOG_LEVEL,
     LLM_EMBEDDING_MODEL,
@@ -50,10 +51,7 @@ def resolve_app_version() -> str:
 
 APP_VERSION = resolve_app_version()
 
-logging.basicConfig(
-    level=getattr(logging, LOG_LEVEL.upper(), logging.INFO),
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-)
+configure_logging(LOG_LEVEL)
 
 logger = logging.getLogger(__name__)
 

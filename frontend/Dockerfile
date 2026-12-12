@@ -43,7 +43,7 @@ RUN mkdir -p /var/cache/nginx /var/run /tmp \
     && touch /var/run/nginx.pid \
     && chown nginx:nginx /var/run/nginx.pid \
     && sed -i 's|pid /var/run/nginx.pid;|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
-    && sed -i 's|error_log .*|error_log /dev/stderr notice;|' /etc/nginx/nginx.conf \
+    && sed -i 's|error_log .*|error_log /dev/stderr warn;|' /etc/nginx/nginx.conf \
     && sed -i 's|access_log .*|access_log /dev/stdout main;|' /etc/nginx/nginx.conf
 
 # Replace default site config with SPA + API reverse proxy config
