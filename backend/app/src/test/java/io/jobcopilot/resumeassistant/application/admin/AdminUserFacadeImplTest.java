@@ -1,6 +1,7 @@
 package io.jobcopilot.resumeassistant.application.admin;
 
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserListRequest;
+import io.jobcopilot.resumeassistant.domain.admin.exception.AdminUserNotFoundException;
 import io.jobcopilot.resumeassistant.domain.admin.repository.AuditLogRepository;
 import io.jobcopilot.resumeassistant.domain.conversation.repository.ConversationRepository;
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
@@ -119,7 +120,7 @@ class AdminUserFacadeImplTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> facade.getUserDetail(USER_ID))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(AdminUserNotFoundException.class);
     }
 
     @Test

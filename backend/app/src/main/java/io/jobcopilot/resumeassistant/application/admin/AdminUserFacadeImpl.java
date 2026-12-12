@@ -5,6 +5,7 @@ import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserResponse;
 import io.jobcopilot.resumeassistant.api.admin.facade.AdminUserFacade;
 import io.jobcopilot.resumeassistant.application.user.AccountPurgeService;
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
+import io.jobcopilot.resumeassistant.domain.admin.exception.AdminUserNotFoundException;
 import io.jobcopilot.resumeassistant.domain.admin.entity.AuditLog;
 import io.jobcopilot.resumeassistant.domain.admin.repository.AuditLogRepository;
 import io.jobcopilot.resumeassistant.domain.conversation.repository.ConversationRepository;
@@ -55,7 +56,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
     @Transactional(readOnly = true)
     public AdminUserResponse getUserDetail(UUID id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new AdminUserNotFoundException());
         return toDetailResponse(user);
     }
 
@@ -63,7 +64,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
     public AdminUserResponse updateUserRole(UUID id, String role, UUID adminUserId) {
         rejectOwnAccount(id, adminUserId);
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new AdminUserNotFoundException());
         UserRole newRole = UserRole.valueOf(role);
         // The admin portal signs in with email and password only, so an account without a password cannot be one.
         if (newRole == UserRole.ADMIN && user.getAuthProvider() != OAuthProvider.EMAIL) {
@@ -82,7 +83,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
     public AdminUserResponse updateUserStatus(UUID id, String status, UUID adminUserId) {
         rejectOwnAccount(id, adminUserId);
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new AdminUserNotFoundException());
         UserStatus newStatus = UserStatus.valueOf(status);
         if (newStatus != UserStatus.ACTIVE) {
             requireAnotherActiveAdmin(user);
@@ -98,7 +99,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
         rejectOwnAccount(id, adminUserId);
         requireAdminPassword(adminUserId, adminPassword);
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+                .orElseThrow(() -> new AdminUserNotFoundException());
         if (user.getStatus() == UserStatus.DELETED) {
             accountPurgeService.purge(id);
             audit(adminUserId, "PURGE_USER", "user", id.toString(), null);

@@ -2,6 +2,7 @@ package io.jobcopilot.resumeassistant.trigger.http.advice;
 
 import io.jobcopilot.resumeassistant.api.common.dto.ApiResponse;
 import io.jobcopilot.resumeassistant.api.shared.service.ExceptionMessageResolver;
+import io.jobcopilot.resumeassistant.domain.admin.exception.AdminUserNotFoundException;
 import io.jobcopilot.resumeassistant.domain.job.exception.JobContentNotReadyException;
 import io.jobcopilot.resumeassistant.domain.conversation.exception.AiReplyInProgressException;
 import io.jobcopilot.resumeassistant.domain.matching.exception.ResumeVectorNotReadyException;
@@ -137,6 +138,12 @@ public class GlobalExceptionHandler {
      * Resolves message keys dynamically so business exceptions can carry i18n identifiers instead of hard-coded text.
      * 动态解析消息键，使业务异常能够携带国际化标识而非硬编码文本，支持多语言扩展
      */
+    @ExceptionHandler(AdminUserNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAdminUserNotFound(AdminUserNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(HttpStatus.NOT_FOUND.value(), messageProvider.getMessage(ex.getMessageKey())));
+    }
+
     @ExceptionHandler(LocalizedException.class)
     public ResponseEntity<ApiResponse<Void>> handleLocalizedException(LocalizedException ex) {
         log.warn("Localized exception: {}", ex.getMessageKey());

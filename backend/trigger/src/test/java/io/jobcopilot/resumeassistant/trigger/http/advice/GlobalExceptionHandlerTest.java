@@ -2,6 +2,7 @@ package io.jobcopilot.resumeassistant.trigger.http.advice;
 
 import io.jobcopilot.resumeassistant.api.common.dto.ApiResponse;
 import io.jobcopilot.resumeassistant.api.shared.service.ExceptionMessageResolver;
+import io.jobcopilot.resumeassistant.domain.admin.exception.AdminUserNotFoundException;
 import io.jobcopilot.resumeassistant.domain.shared.exception.BusinessException;
 import io.jobcopilot.resumeassistant.domain.shared.service.MessageProvider;
 import io.jobcopilot.resumeassistant.domain.user.exception.AuthException;
@@ -53,6 +54,18 @@ class GlobalExceptionHandlerTest {
 
     @InjectMocks
     private GlobalExceptionHandler exceptionHandler;
+
+    @Test
+    @DisplayName("Should answer 404 when the administered user does not exist")
+    void shouldAnswerNotFoundForMissingAdminUser() {
+        when(messageProvider.getMessage("admin.user.not.found")).thenReturn("User not found");
+
+        ResponseEntity<ApiResponse<Void>> response = exceptionHandler.handleAdminUserNotFound(new AdminUserNotFoundException());
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody().getCode()).isEqualTo(404);
+        assertThat(response.getBody().getMessage()).isEqualTo("User not found");
+    }
 
     @Test
     @DisplayName("Should handle auth exception with EMAIL_EXISTS type")
