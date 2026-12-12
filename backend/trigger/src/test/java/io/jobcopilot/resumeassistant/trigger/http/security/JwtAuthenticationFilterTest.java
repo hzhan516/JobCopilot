@@ -202,6 +202,23 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
+    @DisplayName("Should report unavailability, not forbidden, when the account status cannot be read")
+    void shouldAnswer503WhenAccountStatusCannotBeRead() throws ServletException, IOException {
+        when(request.getRequestURI()).thenReturn("/v1/resumes");
+        when(request.getHeader("Authorization")).thenReturn("Bearer " + VALID_TOKEN);
+        when(tokenService.validateTokenDetailed(VALID_TOKEN)).thenReturn(TokenValidationResult.VALID);
+        when(tokenService.getUserIdFromToken(VALID_TOKEN)).thenReturn(TEST_USER_ID);
+        when(accountStatus.isActive(TEST_USER_ID)).thenThrow(new IllegalStateException("database down"));
+        when(response.getWriter()).thenReturn(new PrintWriter(new StringWriter()));
+
+        jwtFilter.doFilterInternal(request, response, filterChain);
+
+        verify(filterChain, never()).doFilter(request, response);
+        verify(response).setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+    }
+
+    @Test
     @DisplayName("Should reject request with invalid token")
     void shouldRejectRequestWithInvalidToken() throws ServletException, IOException {
         // 给定

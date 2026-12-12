@@ -52,7 +52,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String role = tokenService.getRoleFromToken(token);
 
                 // A suspended or deleted account must lose access at once, not when its token expires.
-                if (!accountStatus.isActive(userId)) {
+                boolean active;
+                try {
+                    active = accountStatus.isActive(userId);
+                } catch (RuntimeException e) {
+                    // Still refused, but left to escape this surfaces as 403 "forbidden".
+                    log.error("Cannot read account status for request: {}", request.getRequestURI(), e);
+                    writeError(response, HttpServletResponse.SC_SERVICE_UNAVAILABLE,
+                            "Service unavailable / 服务暂时不可用");
+                    return;
+                }
+                if (!active) {
                     log.warn("Rejected token of inactive account for request: {}", request.getRequestURI());
                     writeUnauthorizedResponse(response, "Account inactive / 账号不可用");
                     return;
@@ -85,9 +95,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void writeUnauthorizedResponse(HttpServletResponse response, String message) throws IOException {
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        writeError(response, HttpServletResponse.SC_UNAUTHORIZED, message);
+    }
+
+    private void writeError(HttpServletResponse response, int status, String message) throws IOException {
+        response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
-        response.getWriter().write(String.format("{\"code\":401,\"message\":\"%s\"}", message));
+        response.getWriter().write(String.format("{\"code\":%d,\"message\":\"%s\"}", status, message));
     }
 
     private String extractToken(HttpServletRequest request) {
