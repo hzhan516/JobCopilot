@@ -21,6 +21,7 @@ import io.jobcopilot.resumeassistant.domain.user.service.PasswordEncoder;
 import io.jobcopilot.resumeassistant.app.config.EmailProperties;
 import io.jobcopilot.resumeassistant.types.enums.CredentialType;
 import io.jobcopilot.resumeassistant.types.enums.OAuthProvider;
+import io.jobcopilot.resumeassistant.types.enums.UserRole;
 import io.jobcopilot.resumeassistant.types.enums.UserStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -76,7 +77,25 @@ public class AuthApplicationService {
         return savedUser;
     }
 
+    /** User portal: administrators sign in only through the admin portal. */
     public User loginByEmail(LoginByEmailCommand command) {
+        User user = verifyPassword(command);
+        if (user.getRole() == UserRole.ADMIN) {
+            throw new AuthException(AuthException.ErrorType.INVALID_CREDENTIALS);
+        }
+        return user;
+    }
+
+    /** Admin portal: email and password only, and only for administrators. */
+    public User loginAdmin(LoginByEmailCommand command) {
+        User user = verifyPassword(command);
+        if (user.getRole() != UserRole.ADMIN) {
+            throw new AuthException(AuthException.ErrorType.INVALID_CREDENTIALS);
+        }
+        return user;
+    }
+
+    private User verifyPassword(LoginByEmailCommand command) {
         User user = userRepository.findByEmail(command.email())
                 .orElseThrow(() -> new AuthException(AuthException.ErrorType.INVALID_CREDENTIALS));
 
@@ -109,6 +128,9 @@ public class AuthApplicationService {
 
             if (user.getAuthProvider() == OAuthProvider.GOOGLE) {
                 requireActive(user);
+                if (user.getRole() == UserRole.ADMIN) {
+                    throw new AuthException(AuthException.ErrorType.INVALID_CREDENTIALS);
+                }
                 updateOAuthBindingIfNeeded(user.getId(), googleUserInfo);
                 return user;
             }

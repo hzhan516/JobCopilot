@@ -16,6 +16,7 @@ import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import io.jobcopilot.resumeassistant.domain.user.service.PasswordEncoder;
 import io.jobcopilot.resumeassistant.types.enums.CredentialType;
 import io.jobcopilot.resumeassistant.types.common.PageResult;
+import io.jobcopilot.resumeassistant.types.enums.OAuthProvider;
 import io.jobcopilot.resumeassistant.types.enums.UserRole;
 import io.jobcopilot.resumeassistant.types.enums.UserStatus;
 import lombok.RequiredArgsConstructor;
@@ -64,6 +65,10 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         UserRole newRole = UserRole.valueOf(role);
+        // The admin portal signs in with email and password only, so an account without a password cannot be one.
+        if (newRole == UserRole.ADMIN && user.getAuthProvider() != OAuthProvider.EMAIL) {
+            throw new AdminOperationException("admin.user.admin.requires.password");
+        }
         if (newRole != UserRole.ADMIN) {
             requireAnotherActiveAdmin(user);
         }

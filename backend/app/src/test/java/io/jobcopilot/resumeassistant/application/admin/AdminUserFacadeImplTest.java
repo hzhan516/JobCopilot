@@ -216,6 +216,17 @@ class AdminUserFacadeImplTest {
     }
 
     @Test
+    @DisplayName("Only password accounts can become administrators, because the admin portal has no Google login")
+    void googleAccountCannotBecomeAdministrator() {
+        User googleUser = User.create("g@test.com", OAuthProvider.GOOGLE);
+        when(userRepository.findById(googleUser.getId())).thenReturn(Optional.of(googleUser));
+
+        assertThatThrownBy(() -> facade.updateUserRole(googleUser.getId(), "ADMIN", ADMIN_ID))
+                .isInstanceOf(AdminOperationException.class);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
     @DisplayName("Should refuse to demote, suspend or delete the last active administrator")
     void shouldKeepAtLeastOneActiveAdmin() {
         adminKnowsPassword();
