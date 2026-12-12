@@ -76,6 +76,10 @@ kubectl apply -k overlays/development/
 kubectl apply -k overlays/production/
 ```
 
+Overlays are separated by namespace only and keep the base resource names. Releases before this one prefixed production resources with `prod-`; applying the new overlay creates a second set next to them and does not adopt their data volumes. Migrate the data (see the volume upgrade section) before removing the old set.
+
+Network policies admit ingress traffic only from pods labelled `app.kubernetes.io/name: traefik` in the `traefik` namespace, or `ingress-nginx` in `ingress-nginx`. If your controller runs elsewhere (k3s ships Traefik in `kube-system`), change `networkPolicy.ingressControllers` (Helm) or the two peers in `base/network-policies.yaml`.
+
 The development overlay deploys to the `jobcopilot-kustomize` namespace with host `kustomize.jobcopilot.local`; create the Secret and ConfigMap there.
 
 Do not add a `namePrefix`: the application ConfigMap and the Nginx configuration embed short Service names that Kustomize does not rewrite.

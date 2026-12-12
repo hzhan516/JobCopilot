@@ -129,6 +129,21 @@ class ClusterTemplatesTest(unittest.TestCase):
                         self.assertIn(controller, peer)
                         self.assertNotIn("environment", peer)
 
+    def test_the_production_overlay_keeps_the_names_its_configuration_refers_to(self) -> None:
+        base = kustomize_rendered(PLAIN / "base")
+        production = kustomize_rendered(PLAIN / "overlays/production")
+
+        def names(text: str) -> set:
+            return set(re.findall(r"^kind: (\S+)\nmetadata:(?:\n  [ ]+.*|\n  (?!name:).*)*"
+                                  r"\n  name: (\S+)", text, re.M))
+
+        self.assertEqual({n for n in names(base) if n[0] != "Namespace"},
+                         {n for n in names(production) if n[0] != "Namespace"})
+        services = {name for kind, name in names(production) if kind == "Service"}
+        hosts = set(re.findall(r"(?:://|_HOST: )(jobcopilot-[a-z-]+)", production))
+        self.assertTrue(hosts)
+        self.assertLessEqual(hosts, services)
+
 
 class ChartContractTest(unittest.TestCase):
     def test_a_chart_managed_secret_requires_every_credential(self) -> None:

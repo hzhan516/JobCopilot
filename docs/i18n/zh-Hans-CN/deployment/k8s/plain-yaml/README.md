@@ -76,6 +76,10 @@ kubectl apply -k overlays/development/
 kubectl apply -k overlays/production/
 ```
 
+各 overlay 仅以命名空间区分环境，保持 base 的资源名称。此前版本给 production 资源加了 `prod-` 前缀；应用新 overlay 会在旁边另建一套资源，不会接管旧数据卷。删除旧资源前请先迁移数据（见数据卷升级章节）。
+
+网络策略只放行 `traefik` 命名空间中带 `app.kubernetes.io/name: traefik` 标签的 Pod，或 `ingress-nginx` 命名空间中的 `ingress-nginx`。如果控制器部署在别处（k3s 的 Traefik 位于 `kube-system`），请修改 `networkPolicy.ingressControllers`（Helm）或 `base/network-policies.yaml` 中的两个来源条目。
+
 development overlay 部署到 `jobcopilot-kustomize` 命名空间，访问域名为 `kustomize.jobcopilot.local`；请在该命名空间创建 Secret 和 ConfigMap。
 
 不要添加 `namePrefix`：应用 ConfigMap 与 Nginx 配置内嵌了短服务名，Kustomize 不会改写它们。
