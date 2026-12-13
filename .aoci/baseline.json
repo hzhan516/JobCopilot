@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-11T04:05:18Z",
-  "updated_at": "2026-12-13T07:43:31Z",
+  "updated_at": "2026-12-13T07:59:11Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -773,9 +773,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "e515ea51379a8ea848fa22358ba8f028d7ddc99d9f055fa948121496a32eca92",
-      "size": 360707,
-      "normalized_sha256": "e515ea51379a8ea848fa22358ba8f028d7ddc99d9f055fa948121496a32eca92"
+      "sha256": "5a321af553874b6800f7dbd51043b188e9cd2ca030ee7a5f6bf7d9b7fb9b2822",
+      "size": 360723,
+      "normalized_sha256": "5a321af553874b6800f7dbd51043b188e9cd2ca030ee7a5f6bf7d9b7fb9b2822"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -7013,9 +7013,9 @@
     },
     "scripts/deploy.py": {
       "role": "index",
-      "sha256": "0da8b35c7721c90eef81970dbaffb6fb5963b82326630de5a20b4fed7f933097",
-      "size": 25930,
-      "normalized_sha256": "0da8b35c7721c90eef81970dbaffb6fb5963b82326630de5a20b4fed7f933097"
+      "sha256": "7664fba7ff43d26e055a2ee8bce57ba992c2d79beafab413dff5cce0205e39e9",
+      "size": 25995,
+      "normalized_sha256": "7664fba7ff43d26e055a2ee8bce57ba992c2d79beafab413dff5cce0205e39e9"
     },
     "scripts/generate-env-setup.py": {
       "role": "index",
@@ -7043,9 +7043,9 @@
     },
     "scripts/test_deploy.py": {
       "role": "observe",
-      "sha256": "5293efb5d66d96cea1b678c7268161f6fc9e3adfda60ab1c7caf8ab871833ba7",
-      "size": 17277,
-      "normalized_sha256": "5293efb5d66d96cea1b678c7268161f6fc9e3adfda60ab1c7caf8ab871833ba7"
+      "sha256": "64ddc26e06b9c7e039e148265ccde7b06bb3de07234b7eec1b874c7902694202",
+      "size": 17285,
+      "normalized_sha256": "64ddc26e06b9c7e039e148265ccde7b06bb3de07234b7eec1b874c7902694202"
     },
     "scripts/test_deploy_templates.py": {
       "role": "observe",
