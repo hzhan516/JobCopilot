@@ -168,7 +168,7 @@ class ComposeFilesTest(unittest.TestCase):
         )
 
         rendered = subprocess.run(
-            ["docker-compose", "config", "--format", "json"],
+            [*deploy.compose_binary(), "config", "--format", "json"],
             cwd=directory,
             capture_output=True,
             text=True,

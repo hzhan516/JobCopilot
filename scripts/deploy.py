@@ -445,6 +445,10 @@ def deploy_cluster(args: argparse.Namespace, env: Env) -> None:
                             f"--timeout={args.timeout}", capture=False)
 
 
+def compose_binary() -> List[str]:
+    return ["docker-compose"] if shutil.which("docker-compose") else ["docker", "compose"]
+
+
 def compose_environment(args: argparse.Namespace, env: Env, directory: Path) -> "tuple[List[str], Env]":
     """Write the per-service files and return the Compose command with its process environment."""
     write_compose_env(directory / "compose.env", env)
@@ -459,7 +463,7 @@ def compose_environment(args: argparse.Namespace, env: Env, directory: Path) -> 
         COMPOSE_IMAGE_PREFIX=args.image_prefix if args.image_tag else "",
         COMPOSE_IMAGE_TAG=args.image_tag or "latest",
     )
-    binary = ["docker-compose"] if shutil.which("docker-compose") else ["docker", "compose"]
+    binary = compose_binary()
     command = binary + ["-p", args.project, "-f", str(REPO / "docker-compose.yml"),
                         "--env-file", str(directory / "compose.env")]
     for extra in args.values:
