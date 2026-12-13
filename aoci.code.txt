@@ -1637,7 +1637,7 @@ Dashboard.tsx[EU5L]: F:User dashboard aggregating entity counts, quick actions, 
 AdminAIService.tsx[EO5M]: F:Admin AI console with status, model metrics, retrain, cache flush and rollback | R:code:frontend/src/store/admin.store.ts | A:AdminAIService | S:Load failures show the reason and keep unknown state visible
 AdminAuditLogs.tsx[EO4T]: F:Admin table displaying the first 50 audit log entries with action, target, admin, timestamp, and details | R:code:frontend/src/services/adminService.ts | A:AdminAuditLogs | S:Fetches only page 0 with size 50 and has no pagination, filters, or i18n (hardcoded English)
 AdminConfig.tsx[EC5M]: F:Admin configuration editor with categories, search, typed editing, masking, reset and refusal messages | R:code:frontend/src/store/admin.store.ts | A:AdminConfig; refusalMessage | S:-
-AdminDashboard.tsx[EO4T]: F:Admin overview with version banner, stat cards and component health grid | R:code:frontend/src/store/admin.store.ts | A:AdminDashboard | S:-
+AdminDashboard.tsx[EO4T]: F:Admin overview with version banner, stat cards and component health grid | R:code:frontend/src/store/admin.store.ts | A:AdminDashboard | S:A failed load is reported by toast through adminErrorMessage
 AdminMonitoring.tsx[EO5M]: F:Monitoring page with auto-refresh, component health, queues with purge and DLQ retry, and recent errors | R:code:frontend/src/store/admin.store.ts | A:AdminMonitoring | S:Stale queue data is labelled after a failed load
 AdminUsers.tsx[EI4S]: F:Paged user table with role change and password-confirmed deletion | R:code:frontend/src/store/admin.store.ts | A:AdminUsers | S:-
 

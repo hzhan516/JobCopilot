@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-11T04:05:18Z",
-  "updated_at": "2026-12-13T05:26:09Z",
+  "updated_at": "2026-12-13T06:01:13Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -773,9 +773,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "7d835809a4e6ef51dad14d88e879a9f0a1ad49900a1dbe428a97ad95d7db2f40",
-      "size": 360483,
-      "normalized_sha256": "7d835809a4e6ef51dad14d88e879a9f0a1ad49900a1dbe428a97ad95d7db2f40"
+      "sha256": "dbbc4ef6a0c109166420596fd66287cae1ed2b18b0e552f5808d66f1e848532d",
+      "size": 360542,
+      "normalized_sha256": "dbbc4ef6a0c109166420596fd66287cae1ed2b18b0e552f5808d66f1e848532d"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -6405,11 +6405,17 @@
       "size": 12368,
       "normalized_sha256": "b363d113cf485c70ed049dbeef78f5a412ccf32360c9d06d23f8efbbbde766cc"
     },
+    "frontend/src/pages/admin/AdminDashboard.test.tsx": {
+      "role": "observe",
+      "sha256": "afe82e5623522ad1bfb2e99c3257857beec25408c7e2c9c1b294b93ceedf763d",
+      "size": 936,
+      "normalized_sha256": "afe82e5623522ad1bfb2e99c3257857beec25408c7e2c9c1b294b93ceedf763d"
+    },
     "frontend/src/pages/admin/AdminDashboard.tsx": {
       "role": "index",
-      "sha256": "b0b8bc807d2e7f29e87faa423d61129f4368d412fab38a4aec10cf6d5feaf15d",
-      "size": 1741,
-      "normalized_sha256": "b0b8bc807d2e7f29e87faa423d61129f4368d412fab38a4aec10cf6d5feaf15d"
+      "sha256": "51e543a7fff70f006e9e6bd941e738647aeaddc6f84efff92d6041c389d0c174",
+      "size": 2084,
+      "normalized_sha256": "51e543a7fff70f006e9e6bd941e738647aeaddc6f84efff92d6041c389d0c174"
     },
     "frontend/src/pages/admin/AdminMonitoring.test.tsx": {
       "role": "observe",
