@@ -47,6 +47,8 @@ spec:
             capabilities:
               drop:
                 - ALL
+      # Covers the preStop delay plus Spring's 30s graceful shutdown.
+      terminationGracePeriodSeconds: 45
       containers:
         - name: backend
           image: jobcopilot-backend:latest
@@ -91,6 +93,11 @@ spec:
               value: "/app/uploads"
             - name: LOCAL_STORAGE_BASE_PATH
               value: "/app/uploads"
+          # The pod keeps serving while its endpoint is withdrawn; exiting at once turns rollouts into 502/504.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           ports:
             - name: http
               containerPort: 8080
