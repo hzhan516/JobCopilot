@@ -268,5 +268,10 @@ kubectl -n jobcopilot rollout status statefulset/jobcopilot-postgres
 kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- dropdb -U resume_user --force resume_assistant
 kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- createdb -U resume_user resume_assistant
 kubectl -n jobcopilot exec -i jobcopilot-postgres-0 -c postgresql -- pg_restore -U resume_user -d resume_assistant --exit-on-error < backup.dump
+# The dump carries the old schema. Add the tables it lacks, or the new backend never becomes Ready.
+for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
+  kubectl -n jobcopilot exec -i jobcopilot-postgres-0 -c postgresql -- psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    < "$(git rev-parse --show-toplevel)/backend/app/src/main/resources/db/migration/$f"
+done
 # 5. Run the same `helm upgrade` again to restore the replicas, then re-enable Argo CD automated sync.
 ```
