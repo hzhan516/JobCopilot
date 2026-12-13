@@ -85,8 +85,10 @@ public class ConversationCompactionService {
     @Transactional(timeout = 30)
     public boolean applyCompactionResult(String conversationId, String requestId, String summary,
                                          int throughSequence, int promptTokens) {
-        Conversation conversation = conversationRepository.findById(UUID.fromString(conversationId))
-                .orElseThrow(() -> new ConversationException("conversation.not.found"));
+        Conversation conversation = findForAiResult(UUID.fromString(conversationId)).orElse(null);
+        if (conversation == null) {
+            return false;
+        }
 
         if (!conversation.completeCompaction(UUID.fromString(requestId), summary, throughSequence, promptTokens)) {
             log.info("Ignoring duplicate or stale compaction result: conversation={}, requestId={}",
@@ -102,8 +104,10 @@ public class ConversationCompactionService {
 
     @Transactional(timeout = 30)
     public boolean failCompaction(String conversationId, String requestId) {
-        Conversation conversation = conversationRepository.findById(UUID.fromString(conversationId))
-                .orElseThrow(() -> new ConversationException("conversation.not.found"));
+        Conversation conversation = findForAiResult(UUID.fromString(conversationId)).orElse(null);
+        if (conversation == null) {
+            return false;
+        }
         if (!conversation.failCompaction(UUID.fromString(requestId))) {
             log.info("Ignoring duplicate or stale compaction failure: conversation={}, requestId={}",
                     conversationId, requestId);
@@ -111,5 +115,14 @@ public class ConversationCompactionService {
         }
         conversationRepository.save(conversation);
         return true;
+    }
+
+    // A result can outlive its conversation; throwing would dead-letter it and keep the reply text.
+    private Optional<Conversation> findForAiResult(UUID conversationId) {
+        Optional<Conversation> conversation = conversationRepository.findById(conversationId);
+        if (conversation.isEmpty()) {
+            log.info("Discarding AI result for a deleted conversation: {}", conversationId);
+        }
+        return conversation;
     }
 }
