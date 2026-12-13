@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-11T04:05:18Z",
-  "updated_at": "2026-12-13T07:59:11Z",
+  "updated_at": "2026-12-13T08:40:04Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -773,9 +773,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "5a321af553874b6800f7dbd51043b188e9cd2ca030ee7a5f6bf7d9b7fb9b2822",
-      "size": 360723,
-      "normalized_sha256": "5a321af553874b6800f7dbd51043b188e9cd2ca030ee7a5f6bf7d9b7fb9b2822"
+      "sha256": "2362dcc1125b6c694229be2d5744786395ae6b0a34e87a6a0100f3ae7a2f2911",
+      "size": 360842,
+      "normalized_sha256": "2362dcc1125b6c694229be2d5744786395ae6b0a34e87a6a0100f3ae7a2f2911"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -1469,9 +1469,9 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationCompactionService.java": {
       "role": "index",
-      "sha256": "df3b74d710e04c6f73cec48e11935452f6cd5694534cb7b684d097bc5f7ccb55",
-      "size": 5130,
-      "normalized_sha256": "df3b74d710e04c6f73cec48e11935452f6cd5694534cb7b684d097bc5f7ccb55"
+      "sha256": "91a4c282989ac18880be783f8c94bd0fafedfa477ede87c881954f74a1622d23",
+      "size": 5539,
+      "normalized_sha256": "91a4c282989ac18880be783f8c94bd0fafedfa477ede87c881954f74a1622d23"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationContextService.java": {
       "role": "index",
@@ -1493,9 +1493,9 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationMessageService.java": {
       "role": "index",
-      "sha256": "bb6ef76d086facf2f7392b69b97b22d71db3bd04879c02506f901ba815c03ae0",
-      "size": 7558,
-      "normalized_sha256": "bb6ef76d086facf2f7392b69b97b22d71db3bd04879c02506f901ba815c03ae0"
+      "sha256": "2a7647baabaa7cce6e28971713501c8e1ba4c2dda2dec71525d9f7d0adbde5ee",
+      "size": 7994,
+      "normalized_sha256": "2a7647baabaa7cce6e28971713501c8e1ba4c2dda2dec71525d9f7d0adbde5ee"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationQueryService.java": {
       "role": "index",
@@ -2282,6 +2282,12 @@
       "sha256": "fced940c04dbeb9b97a7b037a16301b2884a71783734c90bd75d46b2ffb954cb",
       "size": 4712,
       "normalized_sha256": "fced940c04dbeb9b97a7b037a16301b2884a71783734c90bd75d46b2ffb954cb"
+    },
+    "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/conversation/service/LateAiResultForDeletedConversationTest.java": {
+      "role": "index",
+      "sha256": "7632323a2fe63fb6d9db4bdffe8c67ae605d6910cb1e596de5564cd6f1f01141",
+      "size": 2528,
+      "normalized_sha256": "7632323a2fe63fb6d9db4bdffe8c67ae605d6910cb1e596de5564cd6f1f01141"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/embedding/service/FailedVectorPersistenceServiceTest.java": {
       "role": "index",
@@ -4799,9 +4805,9 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/backend/deployment.yaml": {
       "role": "index",
-      "sha256": "24193e7af77c166ad8df9d5783edc95d57d424e8c90b977603e2b423d292b43b",
-      "size": 4636,
-      "normalized_sha256": "24193e7af77c166ad8df9d5783edc95d57d424e8c90b977603e2b423d292b43b"
+      "sha256": "b8bb61e3ac890106c74bb031c87f2e51852b24124fcd9825f130a901e2ee1c9c",
+      "size": 4970,
+      "normalized_sha256": "b8bb61e3ac890106c74bb031c87f2e51852b24124fcd9825f130a901e2ee1c9c"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/backend/hpa.yaml": {
       "role": "index",
@@ -4835,9 +4841,9 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/frontend/deployment.yaml": {
       "role": "index",
-      "sha256": "d867b43a90ce78b063bf86e307c19bfad3f7d529dfcf4e82c648f2313f189ad3",
-      "size": 2554,
-      "normalized_sha256": "d867b43a90ce78b063bf86e307c19bfad3f7d529dfcf4e82c648f2313f189ad3"
+      "sha256": "4f40d9a6661c98a0264aadae90c40ee6af7859ec673d4816490486aff3302997",
+      "size": 2778,
+      "normalized_sha256": "4f40d9a6661c98a0264aadae90c40ee6af7859ec673d4816490486aff3302997"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/frontend/service.yaml": {
       "role": "index",
@@ -4979,9 +4985,9 @@
     },
     "docs/deployment/k8s/plain-yaml/base/backend/deployment.yaml": {
       "role": "index",
-      "sha256": "827a2bb5df52aa5dd71a10e26161f7435f0eb9ad14d7d5c7d61afc9b31839aaf",
-      "size": 4252,
-      "normalized_sha256": "827a2bb5df52aa5dd71a10e26161f7435f0eb9ad14d7d5c7d61afc9b31839aaf"
+      "sha256": "9fbcbfcf945228e9ed9bc1082728851f854b43ed51a0e83dd98e84bf5bc280d3",
+      "size": 4586,
+      "normalized_sha256": "9fbcbfcf945228e9ed9bc1082728851f854b43ed51a0e83dd98e84bf5bc280d3"
     },
     "docs/deployment/k8s/plain-yaml/base/backend/service.yaml": {
       "role": "index",
@@ -5003,9 +5009,9 @@
     },
     "docs/deployment/k8s/plain-yaml/base/frontend/deployment.yaml": {
       "role": "index",
-      "sha256": "295be36733397cd4ac9c3afbf454421c89f4fa3b849d9875fd0a535ccf13596f",
-      "size": 1807,
-      "normalized_sha256": "295be36733397cd4ac9c3afbf454421c89f4fa3b849d9875fd0a535ccf13596f"
+      "sha256": "b16d3271eb14fd0ccdf4edfa5372ccbec8e92f28f4613089e3b7b1dee116b7b9",
+      "size": 2031,
+      "normalized_sha256": "b16d3271eb14fd0ccdf4edfa5372ccbec8e92f28f4613089e3b7b1dee116b7b9"
     },
     "docs/deployment/k8s/plain-yaml/base/frontend/service.yaml": {
       "role": "index",
@@ -7049,9 +7055,9 @@
     },
     "scripts/test_deploy_templates.py": {
       "role": "observe",
-      "sha256": "3504d55edbb96695bbc4df3e34da32e45107b83670c74beb3e68cb871a3cd65a",
-      "size": 11918,
-      "normalized_sha256": "3504d55edbb96695bbc4df3e34da32e45107b83670c74beb3e68cb871a3cd65a"
+      "sha256": "5f7f96f1cddd8dc3cdcc1a253b547b6c1a0f1c3234ffe34c02806608232334f8",
+      "size": 12752,
+      "normalized_sha256": "5f7f96f1cddd8dc3cdcc1a253b547b6c1a0f1c3234ffe34c02806608232334f8"
     }
   },
   "managed_scope": {
