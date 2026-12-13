@@ -14,7 +14,7 @@
 - **AI 处理优先走异步流程**：解析、对话、排序等耗时任务通过 MQ 处理。后端也会通过同步 REST 调用 AI 服务的轻量 embedding、适配度评分和模型重算端点。
 - **统一 Exchange**：所有 MQ 消息共用 `ai.direct.exchange`（DirectExchange）。
 - **事务发件箱（Outbox）**：后端**不直接**发送 MQ 消息，而是将消息与业务数据在同一个本地数据库事务中持久化到 `outbox_message` 表。`OutboxRelayScheduler` 每 2 秒轮询 PENDING 记录并异步投递到 RabbitMQ。
-- **死信队列（DLQ）**：所有工作流队列均配置了 `x-dead-letter-exchange: ai.dlx.exchange`。当 Python 消费者以 `nack(requeue=false)` 拒绝消息时，消息会自动路由到 `ai.dlq.queue`，避免静默丢失。
+- **死信队列（DLQ）**：所有工作流队列均配置了 `x-dead-letter-exchange: ai.dlx.exchange`。当 Python 消费者以 `nack(requeue=false)` 拒绝消息时，消息会自动路由到 `ai.dlq.queue`，避免静默丢失。后端无法处理某个结果时同样如此：尝试 3 次后消息进入死信队列；已删除记录的结果则直接丢弃。管理员可在监控页面重试死信中的请求和结果；只有请求队列可以清空。
 
 ---
 

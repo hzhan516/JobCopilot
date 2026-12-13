@@ -259,10 +259,52 @@ def test_retry_dlq_reads_the_shared_dead_letter_queue(client):
 
 def test_retry_dlq_unknown_queue_returns_400(client):
     with patch("app.api.admin_router.pika.BlockingConnection") as connection:
-        response = client.post("/admin/queue/retry-dlq/backend.queue.conversation")
+        response = client.post("/admin/queue/retry-dlq/ai.dlq.queue")
 
     assert response.status_code == 400
     connection.assert_not_called()
+
+
+RESULT_QUEUES = [
+    "backend.queue.job.parse",
+    "backend.queue.resume.parse",
+    "backend.queue.conversation",
+    "backend.queue.conversation.compact",
+    "backend.queue.job.rank",
+]
+
+
+@pytest.mark.parametrize("queue", RESULT_QUEUES)
+def test_results_the_backend_rejected_can_be_retried(client, queue):
+    result = {"scanned": 1, "requeued": 1, "skipped": 0, "failed": 0, "remaining": 0}
+    with patch("app.api.admin_router.pika.BlockingConnection"), patch(
+        "app.api.admin_router.retry_dead_letters", return_value=result
+    ) as retry:
+        response = client.post(f"/admin/queue/retry-dlq/{queue}")
+
+    assert response.status_code == 200
+    assert retry.call_args.args[1:] == (queue, "ai.dlq.queue")
+
+
+@pytest.mark.parametrize("queue", RESULT_QUEUES)
+def test_result_queues_cannot_be_purged(client, queue):
+    with patch("app.api.admin_router.pika.BlockingConnection") as connection:
+        response = client.post(f"/admin/queue/purge/{queue}")
+
+    assert response.status_code == 400
+    connection.assert_not_called()
+
+
+def test_queue_stats_lists_result_queues_as_not_purgeable(client):
+    with patch("app.api.admin_router.pika.BlockingConnection") as mock_conn_cls:
+        channel = mock_conn_cls.return_value.channel.return_value
+        channel.queue_declare.return_value.method.message_count = 0
+        channel.queue_declare.return_value.method.consumer_count = 1
+
+        queues = client.get("/admin/queue-stats").json()["queues"]
+
+    assert queues["ai.queue.job.parse"]["purgeable"] is True
+    assert [queues[name]["purgeable"] for name in RESULT_QUEUES] == [False] * 5
 
 
 def test_cache_flush_success(client, mock_admin_redis):

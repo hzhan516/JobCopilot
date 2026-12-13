@@ -180,4 +180,15 @@ describe('AdminMonitoring', () => {
 
     await waitFor(() => expect(toast[level]).toHaveBeenCalledWith('admin.monitoring.retryDlqResult'));
   });
+
+  it('offers retry but not purge on a result queue', async () => {
+    mockStore.queueStats = {
+      queues: { 'backend.queue.conversation': { depth: 0, consumers: 1, purgeable: false } },
+    } as never;
+
+    render(<AdminMonitoring />);
+
+    expect(await screen.findByText('admin.monitoring.retryDlq')).toBeInTheDocument();
+    expect(screen.queryByText('admin.monitoring.purge')).not.toBeInTheDocument();
+  });
 });

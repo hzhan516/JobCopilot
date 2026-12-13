@@ -49,7 +49,8 @@ export interface DynamicConfig {
 }
 
 export interface QueueStats {
-  queues: Record<string, { depth: number | string; consumers: number; error?: string }>;
+  /** Result queues are not purgeable: purging would drop answers that are still wanted. */
+  queues: Record<string, { depth: number | string; consumers: number; error?: string; purgeable?: boolean }>;
 }
 
 export interface AIStatus {

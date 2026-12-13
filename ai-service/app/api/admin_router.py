@@ -17,12 +17,16 @@ from app.api.model_manager import get_model_manager, model_manager
 from app.config import (
     AI_DLQ_QUEUE,
     CONVERSATION_COMPACT_REQUEST_QUEUE,
+    CONVERSATION_COMPACT_RESULT_QUEUE,
     CONVERSATION_REQUEST_QUEUE,
+    CONVERSATION_RESULT_QUEUE,
     ENV,
     FEEDBACK_REQUEST_QUEUE,
     INTERNAL_API_KEY,
     JOB_PARSE_REQUEST_QUEUE,
+    JOB_PARSE_RESULT_QUEUE,
     JOB_RANK_REQUEST_QUEUE,
+    JOB_RANK_RESULT_QUEUE,
     MINIO_ENDPOINT,
     MINIO_PROBE_CONNECT_TIMEOUT_SECONDS,
     MINIO_PROBE_TIMEOUT_SECONDS,
@@ -31,6 +35,7 @@ from app.config import (
     RABBITMQ_PORT,
     RABBITMQ_USERNAME,
     RESUME_PARSE_REQUEST_QUEUE,
+    RESUME_PARSE_RESULT_QUEUE,
 )
 from app.infrastructure.minio.client import get_minio_client
 from app.infrastructure.redis.client import get_redis_client
@@ -64,6 +69,16 @@ ADMIN_QUEUES = (
     CONVERSATION_COMPACT_REQUEST_QUEUE,
     JOB_RANK_REQUEST_QUEUE,
     FEEDBACK_REQUEST_QUEUE,
+)
+
+# Results the backend rejected land in the dead-letter queue. They may be retried, never purged:
+# purging would drop answers that are still wanted.
+RESULT_QUEUES = (
+    JOB_PARSE_RESULT_QUEUE,
+    RESUME_PARSE_RESULT_QUEUE,
+    CONVERSATION_RESULT_QUEUE,
+    CONVERSATION_COMPACT_RESULT_QUEUE,
+    JOB_RANK_RESULT_QUEUE,
 )
 
 
@@ -123,8 +138,8 @@ async def minio_health(_=Depends(verify_internal_key)) -> dict[str, str]:
 
 @router.get("/queue-stats")
 async def queue_stats(_=Depends(verify_internal_key)):
-    """Return real message counts for the AI service RabbitMQ queues."""
-    queues = ADMIN_QUEUES
+    """Return real message counts for the RabbitMQ queues an administrator can act on."""
+    queues = ADMIN_QUEUES + RESULT_QUEUES
     stats: dict[str, dict[str, Any]] = {}
 
     def _connect():
@@ -160,6 +175,9 @@ async def queue_stats(_=Depends(verify_internal_key)):
         logger.warning("Queue statistics unavailable", exc_info=True)
         for queue in queues:
             stats[queue] = {"depth": "connection_error", "consumers": 0}
+
+    for queue, stat in stats.items():
+        stat["purgeable"] = queue in ADMIN_QUEUES
 
     return {"queues": stats}
 
@@ -321,7 +339,7 @@ async def purge_queue(queue_name: str, _=Depends(verify_internal_key)):
 @router.post("/queue/retry-dlq/{queue_name}")
 async def retry_dlq(queue_name: str, _=Depends(verify_internal_key)):
     """Requeue the shared dead-letter queue's messages that died in this queue."""
-    if queue_name not in ADMIN_QUEUES:
+    if queue_name not in ADMIN_QUEUES + RESULT_QUEUES:
         raise HTTPException(status_code=400, detail=f"Unknown queue: {queue_name}")
 
     def _retry() -> dict[str, int]:

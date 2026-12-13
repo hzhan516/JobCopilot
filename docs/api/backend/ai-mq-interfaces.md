@@ -14,7 +14,7 @@
 - **Async-first AI processing**: Long-running parsing, conversation, and ranking work goes through MQ. The backend also has synchronous REST calls to the AI service for lightweight embedding, suitability-scoring, and model recompute endpoints.
 - **Unified Exchange**: All MQ messages share `ai.direct.exchange` (DirectExchange).
 - **Transactional Outbox**: The backend does **not** send MQ messages directly. Instead, it persists them into the `outbox_message` table within the same local database transaction as the business data. An `OutboxRelayScheduler` polls pending records every 2 seconds and delivers them to RabbitMQ asynchronously.
-- **Dead Letter Queue (DLQ)**: All workflow queues are configured with `x-dead-letter-exchange: ai.dlx.exchange`. When the Python consumer rejects a message with `nack(requeue=false)`, the message is automatically routed to `ai.dlq.queue` instead of being silently dropped.
+- **Dead Letter Queue (DLQ)**: All workflow queues are configured with `x-dead-letter-exchange: ai.dlx.exchange`. When the Python consumer rejects a message with `nack(requeue=false)`, the message is automatically routed to `ai.dlq.queue` instead of being silently dropped. The backend does the same for a result it cannot process: after 3 attempts the message is dead-lettered. Results for deleted records are discarded instead. An administrator can retry dead-lettered requests and results from the monitoring page; only request queues can be purged.
 
 ---
 
