@@ -30,6 +30,8 @@ spec:
       securityContext:
         {{- toYaml .Values.aiService.podSecurityContext | nindent 8 }}
       {{- include "jobcopilot.waitForDependencies" (dict "root" . "needs" (list "rabbitmq" "redis" "minio")) | nindent 6 }}
+      # Covers the preStop delay plus requests still waiting on a provider.
+      terminationGracePeriodSeconds: 45
       containers:
         - name: ai-service
           image: "{{ .Values.global.imageRegistry }}{{ .Values.aiService.image.repository }}:{{ .Values.aiService.image.tag }}"
@@ -46,6 +48,11 @@ spec:
             - name: VERTEX_CREDENTIALS
               value: "/app/credentials/gcp-service-account.json"
             {{- end }}
+          # The pod keeps serving while its endpoint is withdrawn; exiting at once turns rollouts into 503s.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           ports:
             - name: http
               containerPort: 8000

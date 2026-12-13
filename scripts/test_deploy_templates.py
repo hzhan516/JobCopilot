@@ -114,16 +114,16 @@ class ClusterTemplatesTest(unittest.TestCase):
                     self.assertIn("app.mq.supervisor", block)
                     self.assertIn(state, block)
 
-    def test_ingress_facing_pods_keep_serving_while_their_endpoint_is_withdrawn(self) -> None:
+    def test_pods_behind_a_service_keep_serving_while_their_endpoint_is_withdrawn(self) -> None:
         for path in self.rendered:
-            for component in ("backend", "frontend"):
+            for component in ("backend", "frontend", "ai-service"):
                 with self.subTest(path=path, component=component):
                     workload = self.workload(path, component)
                     delay = re.search(r"preStop:\s+exec:\s+command:.*?sleep (\d+)", workload, re.S)
                     self.assertIsNotNone(delay, "no preStop delay")
                     grace = re.search(r"terminationGracePeriodSeconds: (\d+)", workload)
-                    # The grace period includes the delay and must leave the backend its 30s drain.
-                    drain = 30 if component == "backend" else 1
+                    # The grace period includes the delay and must leave APIs 30s to finish requests.
+                    drain = 1 if component == "frontend" else 30
                     self.assertGreaterEqual(int(grace[1]) if grace else 30, int(delay[1]) + drain)
 
     def test_backend_restarts_only_for_its_own_health(self) -> None:

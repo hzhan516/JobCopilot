@@ -46,6 +46,8 @@ spec:
             capabilities:
               drop:
                 - ALL
+      # Covers the preStop delay plus requests still waiting on a provider.
+      terminationGracePeriodSeconds: 45
       containers:
         - name: ai-service
           image: jobcopilot-ai-service:latest
@@ -58,6 +60,11 @@ spec:
           env:
             - name: FILE_STORAGE_PATH
               value: "/app/uploads"
+          # The pod keeps serving while its endpoint is withdrawn; exiting at once turns rollouts into 503s.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           ports:
             - name: http
               containerPort: 8000
