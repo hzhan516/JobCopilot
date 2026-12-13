@@ -1549,7 +1549,7 @@ SliderCaptcha.tsx[EI5S]: F:Pointer-events slider CAPTCHA widget fetching a chall
 ===/<repository>/frontend/src/components/admin/===
 AdminDeleteUserDialog.tsx[EI4T]: F:Dialog requiring the administrator password before deleting a user | R:- | A:AdminDeleteUserDialog | S:Password is cleared on close
 AdminLayout.tsx[EU4T]: F:Admin shell layout rendering a dark sidebar with navigation links to dashboard, users, audit logs, monitoring, config, and AI service plus user email/logout | R:code:frontend/src/App.tsx | A:AdminLayout | S:Uses hardcoded English labels (not wired to i18next) and an emoji gear icon
-ComponentHealthGrid.tsx[EO4T]: F:Grid of component health tones including MinIO ready, unavailable or unknown | R:- | A:ComponentHealthGrid | S:A missing health object shows the other components as down
+ComponentHealthGrid.tsx[EO4T]: F:Grid of component health tones including MinIO ready, unavailable or unknown | R:- | A:ComponentHealthGrid | S:Without health data every component shows as unknown, never down
 RecentErrors.tsx[EO4T]: F:Panel loading recent operational errors with loading and load-failure states | R:- | A:RecentErrors | S:Reloads on refreshToken
 StatCard.tsx[EU3T]: F:Admin metric card with title, icon, value and subtitle | R:- | A:StatCard | S:-
 VersionBanner.tsx[EU3T]: F:Admin banner announcing frontend releases with hardcoded changelog notes and per-version localStorage dismissal | R:code:frontend/src/services/adminService.ts | A:VersionBanner; DISMISS_KEY; CHANGELOG | S:Ignores fetch errors; hardcoded changelog
@@ -1697,7 +1697,7 @@ tokenStorage.ts[IS6T]: F:Stores access token, expiry, and user profile in localS
 trackingService.ts[IN5T]: F:REST client for application tracking CRUD and statistics mapping | R:code:frontend/src/services/api.ts | A:trackingService; BackendTrackingStatsResponse | S:Maps backend *Count fields into TrackingStatsResponse and hardcodes screening to 0 because the backend stats DTO does not return screeningCount
 
 ===/<repository>/frontend/src/store/===
-admin.store.ts[AD5S]: F:Zustand store for admin users, stats, config, queues and AI model actions | R:code:frontend/src/services/adminService.ts | A:useAdminStore | S:Queue and retrain actions do not refetch; pages refresh themselves
+admin.store.ts[AD5M]: F:Zustand store for admin users, stats, config, queues and AI model actions | R:code:frontend/src/services/adminService.ts | A:useAdminStore | S:A failed stats or health fetch clears health; queue and retrain actions do not refetch
 copilot.store.ts[AD4T]: F:Zustand store holding Copilot drawer visibility, desktop rail collapse state, and job/general invocation context | R:- | A:useCopilotStore; CopilotContext | S:open() simultaneously sets isOpen=true and railCollapsed=false; close() clears context but leaves railCollapsed unchanged
 job.store.ts[AD5M]: F:Zustand store for job search/sort, per-(job,resume) suitability score cache, history hydration, submission, and deletion | R:code:frontend/src/services/jobService.ts | A:useJobStore; applyFilters; buildScoreStateFromHistory; omitJobScoreState | S:Caches scores under ${jobId}_${resumeVersionId}; rethrows scoring/submission errors after toasting so callers can keep modals open; silently ignores score-history load failures
 language.store.ts[AL3T]: F:Thin Zustand wrapper around i18next.changeLanguage for the active UI locale | R:code:frontend/src/i18n/index.ts | A:useLanguageStore | S:-

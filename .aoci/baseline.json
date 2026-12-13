@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-11T04:05:18Z",
-  "updated_at": "2026-12-13T05:15:36Z",
+  "updated_at": "2026-12-13T05:26:09Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -773,9 +773,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "77c2574e8a56ae25983efaa0a2b6b609d8c22863588d18794e17c88cdc14ecea",
-      "size": 360457,
-      "normalized_sha256": "77c2574e8a56ae25983efaa0a2b6b609d8c22863588d18794e17c88cdc14ecea"
+      "sha256": "7d835809a4e6ef51dad14d88e879a9f0a1ad49900a1dbe428a97ad95d7db2f40",
+      "size": 360483,
+      "normalized_sha256": "7d835809a4e6ef51dad14d88e879a9f0a1ad49900a1dbe428a97ad95d7db2f40"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -5837,15 +5837,15 @@
     },
     "frontend/src/components/admin/ComponentHealthGrid.test.tsx": {
       "role": "observe",
-      "sha256": "0d7883fe5c0b0ce0badb410c0884cf4a8dfb2c0f308dadda64717e5f75be58d1",
-      "size": 990,
-      "normalized_sha256": "0d7883fe5c0b0ce0badb410c0884cf4a8dfb2c0f308dadda64717e5f75be58d1"
+      "sha256": "28e1fba94f30930a5d57eabb8e106c37422b67e4a48be65df7fba0d9594fefbe",
+      "size": 1329,
+      "normalized_sha256": "28e1fba94f30930a5d57eabb8e106c37422b67e4a48be65df7fba0d9594fefbe"
     },
     "frontend/src/components/admin/ComponentHealthGrid.tsx": {
       "role": "index",
-      "sha256": "ee1fc69afd0f69c287e3d981aef1df85e29deacde4a2b338e3fb72355d974101",
-      "size": 1936,
-      "normalized_sha256": "ee1fc69afd0f69c287e3d981aef1df85e29deacde4a2b338e3fb72355d974101"
+      "sha256": "ea1610ff514f0867e510e3cd600edaa956e68a21befa6fb36c9a1d912e9727a9",
+      "size": 2195,
+      "normalized_sha256": "ea1610ff514f0867e510e3cd600edaa956e68a21befa6fb36c9a1d912e9727a9"
     },
     "frontend/src/components/admin/RecentErrors.test.tsx": {
       "role": "observe",
@@ -6761,15 +6761,15 @@
     },
     "frontend/src/store/admin.store.test.ts": {
       "role": "observe",
-      "sha256": "c1867d0b855b67e7462d2990c07ce24ebd89ac35e02bff718f196df1742c3454",
-      "size": 4459,
-      "normalized_sha256": "c1867d0b855b67e7462d2990c07ce24ebd89ac35e02bff718f196df1742c3454"
+      "sha256": "ad76e1faae4d0f1765d69720b117c9bf637fd791e4e1a0b9a5ec4573afb39c3f",
+      "size": 4966,
+      "normalized_sha256": "ad76e1faae4d0f1765d69720b117c9bf637fd791e4e1a0b9a5ec4573afb39c3f"
     },
     "frontend/src/store/admin.store.ts": {
       "role": "index",
-      "sha256": "cbd0ef4c48f8e606a78efa3b66c1f57cb7d5d6d4b792ec3e796b1eeff59bbc9a",
-      "size": 5219,
-      "normalized_sha256": "cbd0ef4c48f8e606a78efa3b66c1f57cb7d5d6d4b792ec3e796b1eeff59bbc9a"
+      "sha256": "7856aac37f597f3265e7a48658efc21671592f2f09dd049c42feb89c62f69e50",
+      "size": 5371,
+      "normalized_sha256": "7856aac37f597f3265e7a48658efc21671592f2f09dd049c42feb89c62f69e50"
     },
     "frontend/src/store/copilot.store.ts": {
       "role": "index",
