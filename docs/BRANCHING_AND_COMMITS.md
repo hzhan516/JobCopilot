@@ -203,7 +203,9 @@ Both branches are protected. The policy applies to every change, including docum
 
 - Merge changes only through a pull request (PR). Direct pushes are prohibited.
 - Each PR requires **at least one approval**. The reviewer must have write or admin access to the repository and cannot be the PR author.
-- The same approval requirement applies to manual and automatic merges.
+- New reviewable commits invalidate previous approvals. Resolve all review conversations before merging.
+- Any eligible reviewer can approve the PR. Code owner approval is optional. Authors with write access can merge their own PRs once all requirements are met.
+- The rules apply to administrators and automated merges. Force pushes and branch deletion are disabled. Keep linear history on `main`.
 
 These are repository policies. Verify enforcement separately in GitHub's branch settings.
 
@@ -222,7 +224,10 @@ require_status_checks:
 
 ### Pre-merge CI Pipeline
 
-For PRs targeting `main` or `develop`, `docs.yml` checks version consistency and Markdown links. The main workflow (`ci.yml`) skips changes limited to `docs/**`, root-level `*.md` files and `LICENSE`. The table lists targets for applicable checks.
+Both workflows run on PRs targeting `main` or `develop`. Require these two checks from GitHub Actions after the corresponding workflow is available on the target branch.
+
+- `documentation-version` checks version consistency and Markdown links on every PR.
+- `Service tests` requires successful backend, frontend and AI service jobs. Only changes limited to Markdown files (`*.md`) and the root `LICENSE` skip all three jobs. Deployment manifests and scripts under `docs/` still trigger all three. A failed change detection step or an unexpected skip fails the check.
 
 | Stage | Checks | Target Duration |
 |-------|--------|----------------|
@@ -336,8 +341,7 @@ We use [release-please](https://github.com/googleapis/release-please) for zero-t
 - Detect-secrets baseline check
 
 **CI scan:**
-- Trivy filesystem scan on every PR
-- truffleHog in CI pipeline
+- Trivy scans the filesystem after the backend job succeeds on PRs with service changes.
 
 ### Emergency Response (Secret Exposed)
 

@@ -9,10 +9,6 @@ on:
       - 'LICENSE'
   pull_request:
     branches: [main, develop]
-    paths-ignore:
-      - 'docs/**'
-      - '*.md'
-      - 'LICENSE'
   workflow_dispatch:
 
 concurrency:
@@ -20,11 +16,42 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: scope
+        name: Check for changes beyond Markdown and LICENSE
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Compare the PR merge result with its base. Count both paths of a rename.
+          status=0
+          git diff --quiet --no-renames HEAD^1 HEAD -- \
+            ':(exclude,glob)**/*.md' ':(exclude,top,literal)LICENSE' || status=$?
+          case "$status" in
+            0) echo "docs_only=true" >> "$GITHUB_OUTPUT" ;;
+            1) echo "docs_only=false" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$status" ;;
+          esac
+
   # ───────────────────────────────────────────────
   # Backend (Java / Maven / Spring Boot)
   # ───────────────────────────────────────────────
   backend-build:
     name: Backend Build & Test
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -81,6 +108,8 @@ jobs:
   # ───────────────────────────────────────────────
   frontend-build:
     name: Frontend Build & Test
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -122,6 +151,8 @@ jobs:
   # ───────────────────────────────────────────────
   ai-service-build:
     name: AI Service Build & Test
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -163,6 +194,30 @@ jobs:
           flags: ai-service
           fail_ci_if_error: false
 
+  # Branch protection requires this result even if a dependency failed or was skipped.
+  service-tests:
+    name: Service tests
+    needs: [changes, backend-build, frontend-build, ai-service-build]
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Verify service test results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
+          BACKEND: ${{ needs.backend-build.result }}
+          FRONTEND: ${{ needs.frontend-build.result }}
+          AI: ${{ needs.ai-service-build.result }}
+        run: |
+          echo "Changes=$CHANGES docs_only=$DOCS_ONLY backend=$BACKEND frontend=$FRONTEND ai=$AI"
+          case "$CHANGES:$DOCS_ONLY" in
+            success:true) expected=skipped ;;
+            success:false) expected=success ;;
+            *) exit 1 ;;
+          esac
+          [[ "$BACKEND" == "$expected" && "$FRONTEND" == "$expected" && "$AI" == "$expected" ]]
+
   # ───────────────────────────────────────────────
   # Security Scan
   # ───────────────────────────────────────────────
@@ -201,6 +256,7 @@ jobs:
   # ───────────────────────────────────────────────
   docker-build-test:
     name: Docker Build & Push
+    needs: changes
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -209,8 +265,10 @@ jobs:
     # images to GHCR when changes land on main or develop so that deployable
     # artifacts are always available from GitHub.
     if: |
-      (github.event_name == 'pull_request' && github.actor != 'dependabot[bot]') ||
-      (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'))
+      needs.changes.outputs.docs_only == 'false' && (
+        (github.event_name == 'pull_request' && github.actor != 'dependabot[bot]') ||
+        (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'))
+      )
     strategy:
       fail-fast: false
       matrix:
