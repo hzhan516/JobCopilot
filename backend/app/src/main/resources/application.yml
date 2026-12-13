@@ -9,6 +9,12 @@ spring:
   profiles:
     active: dev
 
+  # Without a read timeout, a query in flight when the database freezes waits until it thaws.
+  datasource:
+    hikari:
+      data-source-properties:
+        socketTimeout: 30
+
   # Lettuce queues commands for 60 s while disconnected; a Redis outage must fail fast instead.
   data:
     redis:

@@ -33,6 +33,10 @@ spring:
   # Flyway / Flyway configuration
   flyway:
     enabled: ${SPRING_FLYWAY_ENABLED:true}
+    # A separate connection: the pool's read timeout must not cut off a long migration.
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
     locations: classpath:db/migration
     # A database without a schema history table that already holds tables was built from db/init.sql.
     # Treat it as migrated up to the version init.sql represents instead of replaying every script.
