@@ -142,6 +142,8 @@ helm install jobcopilot ./docs/deployment/k8s/helm/jobcopilot --namespace jobcop
   --set-file postgres.initSql=backend/app/src/main/resources/db/init.sql
 ```
 
+Chart 把资源放在 `namespace.name`（默认 `jobcopilot`），而不是 Release 的 `--namespace`。要使用其他命名空间，请在三条命令中一并替换，并额外传入 `--set namespace.name=<命名空间>`。
+
 ### 方案 3：External Secrets Operator
 
 ```yaml
