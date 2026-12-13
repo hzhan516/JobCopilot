@@ -313,6 +313,18 @@ class Cluster:
         # Server-side apply keeps no last-applied annotation, which would copy Secret values.
         self.kubectl("apply", "--server-side", "--force-conflicts", "-f", "-", stdin=manifest)
 
+    def apply_workloads(self, manifest: str) -> None:
+        """Apply manifests that hold no Secret, including over a plain `kubectl apply` installation."""
+        listed = self.kubectl("get", "statefulset,deployment", "-n", self.namespace,
+                              "--show-managed-fields", "-o", "json")
+        managers = {entry.get("manager")
+                    for item in json.loads(listed or "{}").get("items", [])
+                    for entry in item["metadata"].get("managedFields", [])}
+        if "kubectl-client-side-apply" in managers:
+            # Server-side apply cannot drop fields that manager still owns; a client-side merge can.
+            self.kubectl("apply", "-f", "-", stdin=manifest)
+        self.apply(manifest)
+
     def ensure_secret(self, env: Env, name: str, previous: Optional[str],
                       rotated: bool) -> bool:
         """Create or update the Secret; return True when running pods must be restarted."""
@@ -423,7 +435,7 @@ def deploy_cluster(args: argparse.Namespace, env: Env) -> None:
             "--dry-run=client", "-o", "json",
         )
         cluster.apply(config)
-        cluster.apply(render_overlay(args))
+        cluster.apply_workloads(render_overlay(args))
     if restart:
         cluster.kubectl("rollout", "restart", "deployment,statefulset", "-n", args.namespace)
         cluster.kubectl("annotate", "secret", name, "-n", args.namespace, f"{RESTART_PENDING}-")

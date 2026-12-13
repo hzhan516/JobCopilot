@@ -231,6 +231,41 @@ class FakeCluster(deploy.Cluster):
         self.applied.append(manifest)
 
 
+class WorkloadCluster(deploy.Cluster):
+    """Lists workloads with the given field managers and records how manifests are applied."""
+
+    def __init__(self, managers: list) -> None:
+        super().__init__("kubectl", "ns")
+        self.managers, self.calls = managers, []
+
+    def kubectl(self, *args: str, **kwargs) -> str:
+        self.calls.append(args)
+        if args[0] == "get":
+            fields = [{"manager": name} for name in self.managers]
+            return json.dumps({"items": [{"metadata": {"managedFields": fields}}]})
+        return ""
+
+
+class ClientSideInstallationTest(unittest.TestCase):
+    def applies(self, managers: list) -> list:
+        cluster = WorkloadCluster(managers)
+        cluster.apply_workloads("manifest")
+        return [args for args in cluster.calls if args[0] == "apply"]
+
+    def test_objects_from_a_plain_kubectl_apply_are_merged_client_side_first(self) -> None:
+        # Server-side apply alone keeps the old owner's fields, so env `value` collides with `valueFrom`.
+        first, second = self.applies(["kubectl-client-side-apply", "kube-controller-manager"])
+
+        self.assertNotIn("--server-side", first)
+        self.assertIn("--server-side", second)
+
+    def test_other_installations_are_only_applied_server_side(self) -> None:
+        for managers in ([], ["kubectl", "kube-controller-manager"]):
+            with self.subTest(managers=managers):
+                (only,) = self.applies(managers)
+                self.assertIn("--server-side", only)
+
+
 class SecretMigrationTest(unittest.TestCase):
     def test_redis_authentication_can_be_added_to_an_older_installation(self) -> None:
         current = deploy.secret_data(valid_env())
