@@ -1285,7 +1285,7 @@ rbac.yaml[FS2T]: F:Placeholder Helm RBAC template intentionally granting no Kube
 serviceaccount.yaml[FS3T]: F:Helm template creating dedicated per-component ServiceAccounts for backend, AI service/worker, frontend, and middleware StatefulSets | R:code:docs/deployment/k8s/helm/jobcopilot/templates/_helpers.tpl | A:ServiceAccount loop | S:-
 
 ===/<repository>/docs/deployment/k8s/helm/jobcopilot/templates/ai-service/===
-deployment.yaml[OA5S]: F:AI service Deployment with dependency wait, ConfigMap and Secret env, live probes and uploads volume | R:- | A:AI service Deployment | S:All probes use /health/live so a broker outage does not restart the pod; uploads are a per-pod emptyDir
+deployment.yaml[OA5S]: F:AI service Deployment with dependency wait, ConfigMap and Secret env, live probes and uploads volume | R:- | A:AI service Deployment | S:preStop delay and 45s grace period keep rollouts free of 503; probes use /health/live so a broker outage does not restart the pod; uploads are a per-pod emptyDir
 hpa.yaml[OP4T]: F:Helm HorizontalPodAutoscaler v2 template for the AI service with CPU/memory targets and fast scale-up/slow scale-down behavior | R:code:docs/deployment/k8s/helm/jobcopilot/templates/ai-service/deployment.yaml | A:AI service HPA | S:Scale-down stabilizes over 300s at max 10%/min while scale-up allows 100% or 4 pods per 15s
 pod-monitor.yaml[OO4T]: F:Prometheus Operator ServiceMonitor template scraping the AI service /metrics endpoint | R:code:docs/deployment/k8s/helm/jobcopilot/templates/ai-service/service.yaml | A:AI service ServiceMonitor | S:Scrapes plain HTTP /metrics without X-Internal-API-Key, which FastAPI auth middleware rejects outside dev unless exempted
 service.yaml[ON4T]: F:Helm ClusterIP Service template exposing the AI service on port 8000 with optional Prometheus scrape annotations | R:code:docs/deployment/k8s/helm/jobcopilot/templates/ai-service/deployment.yaml | A:AI service Service | S:-
@@ -1326,7 +1326,7 @@ README.md[SO4S]: F:Plain YAML and Kustomize guide: namespace, hand-made Secret, 
 kustomization.yaml[FD4T]: F:Default-namespace Kustomization wrapping the base directory | R:- | A:resources | S:-
 
 ===/<repository>/docs/deployment/k8s/plain-yaml/base/ai-service/===
-deployment.yaml[OA4S]: F:Plain AI service Deployment with dependency wait, ConfigMap and Secret env and probes | R:- | A:AI service Deployment | S:Uses a latest image tag and per-pod uploads
+deployment.yaml[OA4S]: F:Plain AI service Deployment with dependency wait, ConfigMap and Secret env and probes | R:- | A:AI service Deployment | S:preStop delay with 45s grace period; latest image tag and per-pod uploads
 service.yaml[ON3T]: F:Raw Kubernetes ClusterIP Service manifest exposing jobcopilot-ai-service on port 8000 | R:- | A:AI service base Service | S:-
 
 ===/<repository>/docs/deployment/k8s/plain-yaml/base/ai-worker/===
