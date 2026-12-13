@@ -10,37 +10,16 @@
 
 ---
 
-## 1. 分支策略：GitHub Flow
+## 1. 分支策略
 
-我們使用 **GitHub Flow** —— 一種輕量化的基於主幹的模型，針對持續交付最佳化。
+每項變更使用一個短期工作分支。從預計合併的目標分支建立工作分支，讓審查者只看到本次要合併的變更。
 
-```
-main（受保護，始終可部署）
-  ↑
-feat/123-resume-upload
-  ↑
-fix/456-login-timeout
-  ↑
-hotfix/789-connection-pool
-```
+| 目標分支 | 用途 | PR 範例 |
+|----------|------|---------|
+| `main` | 穩定程式碼與版本發布 | `hotfix/789-connection-pool` → `main` |
+| `develop` | 整合與測試 | `feat/123-resume-upload` → `develop` |
 
-### 為什麼選擇 GitHub Flow？
-
-| 因素 | 我們的情況 | 適配度 |
-|--------|--------------|--------|
-| 團隊規模 | 3 名核心成員 | ✅ 完美適配 |
-| 發布節奏 | 持續交付或按標籤發布 | 強適配 |
-| CI/CD 成熟度 | 正在建設中（CI就緒，CD進行中） | ✅ 良好 |
-| 功能開關 | 可選；大型功能建議使用 | 良好適配 |
-| 複雜度 | 低 —— `main` 加短生命週期主題分支 | 強適配 |
-
-### 被我們拒絕的替代策略
-
-| 策略 | 未採用原因 |
-|----------|-------------|
-| **GitFlow** | 對本專案來說偏重；長期存在的 `develop` 分支會增加開銷 |
-| **Trunk-Based** | 需要功能開關和 >80% 覆蓋率 —— 尚未就緒 |
-| **Release Flow** | 僅在後續需要長期維護多個發布線時採用 |
+從 `develop` 合併至 `main` 時，須另開 PR 並取得核准。原功能 PR 的核准僅對該 PR 有效。
 
 ### 分支命名規範
 
@@ -67,7 +46,7 @@ hotfix/789-connection-pool
 - 全部小寫，空格用連字號替代
 - `type/` 後最多 50 個字元
 - 有 issue 編號時優先包含；否則使用清晰的短描述
-- 合併後分支自動刪除（通過 GitHub 設定）
+- 合併後只清理短期工作分支
 
 ### 分支生命週期目標
 
@@ -189,42 +168,23 @@ hotfix/789-connection-pool
 | `praise:` | 做得好 | 否 |
 | `thought:` | 長期考慮 | 否 |
 
-### 批准規則
+### 核准規則
 
-| 變更類型 | 最少批准數 | 要求審查者 | 自動合併？ |
-|-------------|--------------|-------------------|------------|
-| Feature | 2 | 1 名領域專家 | 否 |
-| Bug fix | 1 | 任何團隊成員 | 可選 |
-| Hotfix | 1 | On-call + 負責人 | 部署後 |
-| Refactor | 2 | 原作者（如可用） | 否 |
-| Docs only | 1 | 任何人 | 是 |
-| Dependency update | 1 | 安全意識審查者 | Dependabot: 是 |
-| Config change | 2 | Ops + dev | 否 |
-| Database migration | 2 | DBA/資深 + 1 名開發 | 否 |
+審查者須選擇 **Approve** 才算核准。留言、請求審查或 CI 通過均不計為核准。可透過 `.github/CODEOWNERS` 尋找熟悉相關檔案的審查者。涉及資料庫遷移、安全修補或設定變更時，建議及早邀請相關領域的成員參與。
 
 ---
 
 ## 4. 分支保護規則
 
-### `main` 分支
+### `main` 與 `develop`
 
-```yaml
-required_reviews: 2
-dismiss_stale_reviews: true
-require_code_owner_reviews: true
-require_signed_commits: false  # 團隊就緒後啟用
-require_linear_history: true    # 無合併提交
-require_status_checks:
-  - "Backend Build & Test"
-  - "Frontend Build & Test"
-  - "AI Service Build & Test"
-  - "Security Scan"
-  - "Docker Build Test"
-restrict_push: [release-bot]
-allow_force_push: false
-allow_deletions: false
-require_conversation_resolution: true
-```
+兩個分支均為受保護分支。以下規則適用於所有變更，包括文件、緊急修補與自動化相依套件更新。
+
+- 只能透過提取要求（PR）合併變更，禁止直接推送。
+- 每個 PR **至少需要 1 名審查者核准**。審查者須有儲存庫寫入或管理權限，且不能是 PR 作者。
+- 手動合併與自動合併都須符合相同的核准要求。
+
+以上為儲存庫規範。實際執行情況須在 GitHub 的分支設定中另行確認。
 
 ### `release/*` 分支（可选）
 
@@ -241,7 +201,7 @@ require_status_checks:
 
 ### 合併前 CI 流水線
 
-CI 在每個 PR 以及推送到 `main` 和受支援的 `release/*` 分支時執行：
+對於目標為 `main` 或 `develop` 的 PR，`docs.yml` 會檢查版本一致性與 Markdown 連結。如果變更僅涉及 `docs/**`、根目錄下的 `*.md` 與 `LICENSE`，主工作流程 `ci.yml` 會略過。下表列出各項檢查適用時的執行時間目標。
 
 | 階段 | 檢查 | 目標時長 |
 |-------|--------|----------------|
@@ -256,7 +216,7 @@ CI 在每個 PR 以及推送到 `main` 和受支援的 `release/*` 分支時執�
 
 ### CI 規則
 
-- 所有檢查通過才能合併
+- 合併前須通過目標分支要求的所有檢查
 - 不穩定測試 24 小時內隔離
 - 新程式碼不得降低覆蓋率
 - 安全發現（HIGH/CRITICAL）阻塞合併
@@ -362,7 +322,7 @@ MAJOR.MINOR.PATCH[-prerelease]
 
 1. **立即撤銷憑證** —— 不要等待歷史清理
 2. 使用 `git filter-repo` 或 BFG Repo-Cleaner 移除
-3. 強制推送清理後的歷史
+3. 如需改寫歷史，請與儲存庫管理員及 GitHub 支援團隊協調。禁止直接推送至 `main` 或 `develop`。
 4. 聯絡 GitHub 支援清除快取
 5. 審計憑證使用日誌
 6. 輪換所有可能暴露的憑證
@@ -404,9 +364,7 @@ git config --global commit.gpgsign true
 
 ### 過期分支清理
 
-- 合併後分支自動刪除（GitHub 設定）
-- 每月審查過期分支（>30 天）
-- `git branch -r --merged main | grep -v main | xargs -n1 git push --delete origin`
+每月檢查超過 30 天的工作分支，確認已合併至預定目標後再刪除。清理時一律排除 `main` 與 `develop`。
 
 ---
 
@@ -479,4 +437,4 @@ git gc --prune=now --aggressive
 
 ---
 
-*最後更新：2026-05-25*
+*最後更新：2026-12-13*

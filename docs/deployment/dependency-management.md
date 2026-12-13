@@ -8,12 +8,14 @@ This document defines how JobCopilot manages automated dependency updates from D
 
 ## Policy at a glance
 
+Every dependency PR targeting `main` or `develop` requires [at least one approval from someone other than the author](../BRANCHING_AND_COMMITS.md). This includes patch updates and emergency fixes. Dependabot version updates and the patch auto-merge workflow are currently disabled. The auto-merge column describes the policy if they are re-enabled.
+
 | Update type | Source | Review required | Auto-merge | Notes |
 |---|---|---|---|---|
-| **Patch** (`X.Y.Z → X.Y.Z+1`) | Dependabot | No | Yes | Security and bug fixes with low risk. |
+| **Patch** (`X.Y.Z → X.Y.Z+1`) | Dependabot | 1 person | After approval and required checks | Security and bug fixes with low risk. |
 | **Minor** (`X.Y → X.Y+1`) | Dependabot | 1 person | No | Must check release notes for behavior changes. |
 | **Major** (`X → X+1`) | Dependabot | N/A | N/A | **Automatically closed.** Open a regular PR with a compatibility assessment if truly needed. |
-| **CVE emergency fix** | Manual PR | 2 persons | No | May require major bump; must include impact analysis and regression plan. |
+| **CVE emergency fix** | Manual PR | 1 person | No | May require a major upgrade. Include an impact analysis and a regression plan. |
 
 ---
 
@@ -33,7 +35,7 @@ If a major upgrade is genuinely required (e.g., to fix a CVE with no patched min
 1. A clear rationale (CVE ID, performance need, or EOL timeline).
 2. A compatibility checklist based on the upstream changelog.
 3. Evidence that existing tests pass.
-4. Approval from **two** code owners.
+4. Approval from another reviewer. Request a review from a code owner familiar with the affected service.
 
 ---
 
@@ -61,7 +63,7 @@ Runs on every Dependabot pull request. Detects major version bumps in the PR tit
 
 ### `dependabot-auto-merge.yml`
 
-Runs on Dependabot PRs after the `CI` workflow succeeds. Enables GitHub auto-merge (squash) **only** for patch-level updates (`semver-patch`). Minor updates still require a human review.
+If re-enabled, this workflow may enable auto-merge for patch updates only. The PR must still receive independent approval and pass all required checks before it merges.
 
 ### `dependency-check-nightly.yml`
 
@@ -86,7 +88,7 @@ Runs OWASP dependency-check every Sunday at 02:00 UTC. It is intentionally **not
    - Open a manual PR with a compatibility assessment.
    - Add the CVE ID and severity to the PR description.
    - Add a suppression entry to `backend/owasp-suppressions.xml` **only** if the CVE is a confirmed false-positive.
-   - Obtain two approvals before merging.
+   - Obtain approval from at least one reviewer other than the author before merging.
 
 ### Adding an OWASP suppression
 
@@ -116,7 +118,7 @@ Only add suppressions when you have evidence that the CVE does not affect the pr
 |---|---|
 | **Dependabot** | Open patch/minor PRs; ignore major. |
 | `block-major-upgrades.yml` | Close major Dependabot PRs automatically. |
-| `dependabot-auto-merge.yml` | Merge patch PRs after CI passes. |
+| `dependabot-auto-merge.yml` | Merge eligible patch PRs only after approval and required checks. |
 | **Code owners** | Review minor PRs within 3 business days. |
 | **Security lead** | Review nightly OWASP reports and drive CVE exceptions. |
 
@@ -125,7 +127,7 @@ Only add suppressions when you have evidence that the CVE does not affect the pr
 ## Success metrics
 
 - Open Dependabot PRs stay below **5** at any time.
-- Patch PRs merge within **24 hours** without human intervention.
+- Patch PRs merge within **24 hours**, including review.
 - Minor PRs merge within **3 business days**.
 - Zero major Dependabot PRs remain open longer than 1 hour.
 - No unplanned major version upgrades enter `main`.

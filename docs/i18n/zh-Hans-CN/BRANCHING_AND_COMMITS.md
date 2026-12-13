@@ -10,37 +10,16 @@
 
 ---
 
-## 1. 分支策略：GitHub Flow
+## 1. 分支策略
 
-我们使用 **GitHub Flow** —— 一种轻量化的基于主干的模型，针对持续交付优化。
+每项变更使用一个短期工作分支。从计划合入的目标分支创建工作分支，让审查者只看到本次要合入的变更。
 
-```
-main（受保护，始终可部署）
-  ↑
-feat/123-resume-upload
-  ↑
-fix/456-login-timeout
-  ↑
-hotfix/789-connection-pool
-```
+| 目标分支 | 用途 | PR 示例 |
+|----------|------|---------|
+| `main` | 稳定代码和版本发布 | `hotfix/789-connection-pool` → `main` |
+| `develop` | 集成和测试 | `feat/123-resume-upload` → `develop` |
 
-### 为什么选择 GitHub Flow？
-
-| 因素 | 我们的情况 | 适配度 |
-|--------|--------------|--------|
-| 贡献者模式 | 开源贡献者与维护者协作 | 强适配 |
-| 发布节奏 | 持续交付或按标签发布 | 强适配 |
-| CI/CD 成熟度 | PR 校验，可选自动发布 | 强适配 |
-| 功能开关 | 可选；大型功能建议使用 | 良好适配 |
-| 复杂度 | 低 —— `main` 加短生命周期主题分支 | 强适配 |
-
-### 被我们拒绝的替代策略
-
-| 策略 | 未采用原因 |
-|----------|-------------|
-| **GitFlow** | 对本项目来说偏重；长期存在的 `develop` 分支会增加开销 |
-| **Trunk-Based** | 需要功能开关和 >80% 覆盖率 —— 尚未就绪 |
-| **Release Flow** | 仅在后续需要长期维护多个发布线时采用 |
+从 `develop` 合入 `main` 时，需单独发起 PR 并获得批准。原功能 PR 的批准仅对该 PR 有效。
 
 ### 分支命名规范
 
@@ -67,7 +46,7 @@ hotfix/789-connection-pool
 - 全部小写，空格用连字符替代
 - `type/` 后最多 50 个字符
 - 有 issue 编号时优先包含；否则使用清晰的短描述
-- 合并后分支自动删除（通过 GitHub 设置）
+- 合并后只清理短期工作分支
 
 ### 分支生命周期目标
 
@@ -191,40 +170,21 @@ hotfix/789-connection-pool
 
 ### 批准规则
 
-| 变更类型 | 最少批准数 | 要求审查者 | 自动合并？ |
-|-------------|--------------|-------------------|------------|
-| Feature | 2 | 1 名领域专家 | 否 |
-| Bug fix | 1 | 任何团队成员 | 可选 |
-| Hotfix | 1 | On-call + 负责人 | 部署后 |
-| Refactor | 2 | 原作者（如可用） | 否 |
-| Docs only | 1 | 任何人 | 是 |
-| Dependency update | 1 | 安全意识审查者 | Dependabot: 是 |
-| Config change | 2 | Ops + dev | 否 |
-| Database migration | 2 | DBA/资深 + 1 名开发 | 否 |
+审查者需选择 **Approve** 才算批准。发表评论、请求审查或 CI 通过均不计为批准。可通过 `.github/CODEOWNERS` 查找熟悉相关文件的审查者。涉及数据库迁移、安全修复或配置变更时，建议尽早邀请相关领域的成员参与。
 
 ---
 
 ## 4. 分支保护规则
 
-### `main` 分支
+### `main` 和 `develop`
 
-```yaml
-required_reviews: 2
-dismiss_stale_reviews: true
-require_code_owner_reviews: true
-require_signed_commits: false  # 团队就绪后启用
-require_linear_history: true    # 无合并提交
-require_status_checks:
-  - "Backend Build & Test"
-  - "Frontend Build & Test"
-  - "AI Service Build & Test"
-  - "Security Scan"
-  - "Docker Build Test"
-restrict_push: [release-bot]
-allow_force_push: false
-allow_deletions: false
-require_conversation_resolution: true
-```
+两个分支均为受保护分支。以下规则适用于所有变更，包括文档、紧急修复和自动化依赖更新。
+
+- 只能通过拉取请求（PR）合并变更，禁止直接推送。
+- 每个 PR **至少需要 1 名审查者批准**。审查者须有仓库写入或管理权限，且不能是 PR 作者。
+- 手动合并和自动合并都必须满足相同的批准要求。
+
+以上为仓库规范。实际执行情况需在 GitHub 的分支设置中单独核实。
 
 ### `release/*` 分支（可选）
 
@@ -241,7 +201,7 @@ require_status_checks:
 
 ### 合并前 CI 流水线
 
-CI 在每个 PR 以及推送到 `main` 和受支持的 `release/*` 分支时运行：
+对于目标为 `main` 或 `develop` 的 PR，`docs.yml` 检查版本一致性和 Markdown 链接。如果改动仅涉及 `docs/**`、根目录下的 `*.md` 和 `LICENSE`，主工作流 `ci.yml` 会跳过。下表列出各项检查适用时的耗时目标。
 
 | 阶段 | 检查 | 目标时长 |
 |-------|--------|----------------|
@@ -256,7 +216,7 @@ CI 在每个 PR 以及推送到 `main` 和受支持的 `release/*` 分支时运�
 
 ### CI 规则
 
-- 所有检查通过才能合并
+- 合并前必须通过目标分支要求的所有检查
 - 不稳定测试 24 小时内隔离
 - 新代码不得降低覆盖率
 - 安全发现（HIGH/CRITICAL）阻塞合并
@@ -362,7 +322,7 @@ MAJOR.MINOR.PATCH[-prerelease]
 
 1. **立即撤销凭据** —— 不要等待历史清理
 2. 使用 `git filter-repo` 或 BFG Repo-Cleaner 移除
-3. 强制推送清理后的历史
+3. 如需重写历史，请与仓库管理员和 GitHub 支持团队协调。禁止直接推送到 `main` 或 `develop`。
 4. 联系 GitHub 支持清除缓存
 5. 审计凭据使用日志
 6. 轮换所有可能暴露的凭据
@@ -404,9 +364,7 @@ git config --global commit.gpgsign true
 
 ### 过期分支清理
 
-- 合并后分支自动删除（GitHub 设置）
-- 每月审查过期分支（>30 天）
-- `git branch -r --merged main | grep -v main | xargs -n1 git push --delete origin`
+每月检查超过 30 天的工作分支，确认已合入预定目标后再删除。清理时始终排除 `main` 和 `develop`。
 
 ---
 
@@ -479,4 +437,4 @@ git gc --prune=now --aggressive
 
 ---
 
-*最后更新：2026-05-25*
+*最后更新：2026-12-13*

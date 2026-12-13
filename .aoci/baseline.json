@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-11T04:05:18Z",
-  "updated_at": "2026-12-13T06:01:13Z",
+  "updated_at": "2026-12-13T07:33:19Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -23,9 +23,9 @@
     },
     ".github/CODEOWNERS": {
       "role": "index",
-      "sha256": "bcb6adde4063bf33c610bbcf45c65fb24e5fc157de20373ed1cc1ce3109fe748",
-      "size": 3577,
-      "normalized_sha256": "bcb6adde4063bf33c610bbcf45c65fb24e5fc157de20373ed1cc1ce3109fe748"
+      "sha256": "1609b1d1ed6eb3cf9d0f61ff28a7713a81af38a739a8f8e8d602c278f51e36b6",
+      "size": 3593,
+      "normalized_sha256": "1609b1d1ed6eb3cf9d0f61ff28a7713a81af38a739a8f8e8d602c278f51e36b6"
     },
     ".github/ISSUE_TEMPLATE/bug_report.md": {
       "role": "index",
@@ -215,9 +215,9 @@
     },
     "AGENTS.md": {
       "role": "index",
-      "sha256": "8c533f7f203c25803950035023f0cf819a29f5bcd4a3be8fbf2339e06facdf85",
-      "size": 5152,
-      "normalized_sha256": "8c533f7f203c25803950035023f0cf819a29f5bcd4a3be8fbf2339e06facdf85"
+      "sha256": "98893819b69be3ef52e2823c41e67c973f571d971d68dd16a9d2acf2a5a292ab",
+      "size": 5282,
+      "normalized_sha256": "98893819b69be3ef52e2823c41e67c973f571d971d68dd16a9d2acf2a5a292ab"
     },
     "CHANGELOG.md": {
       "role": "index",
@@ -233,9 +233,9 @@
     },
     "CONTRIBUTING.md": {
       "role": "index",
-      "sha256": "e3b1bdbbb63ffaad4d7adf28e0f2ca8c907efee3f8136ccb84b930ea3ca9f5ad",
-      "size": 13704,
-      "normalized_sha256": "e3b1bdbbb63ffaad4d7adf28e0f2ca8c907efee3f8136ccb84b930ea3ca9f5ad"
+      "sha256": "8a8c90944b86e0df8831972eeacb9ce3998f8ce5cd3c0e571e58c824bf3730f8",
+      "size": 13864,
+      "normalized_sha256": "8a8c90944b86e0df8831972eeacb9ce3998f8ce5cd3c0e571e58c824bf3730f8"
     },
     "LICENSE": {
       "role": "index",
@@ -773,9 +773,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "dbbc4ef6a0c109166420596fd66287cae1ed2b18b0e552f5808d66f1e848532d",
-      "size": 360542,
-      "normalized_sha256": "dbbc4ef6a0c109166420596fd66287cae1ed2b18b0e552f5808d66f1e848532d"
+      "sha256": "294ee1bfc8f03067e3756560e6cddbee1c62ccb304afa2dfcf85f78b9d47d01a",
+      "size": 360493,
+      "normalized_sha256": "294ee1bfc8f03067e3756560e6cddbee1c62ccb304afa2dfcf85f78b9d47d01a"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -4553,9 +4553,9 @@
     },
     "docs/BRANCHING_AND_COMMITS.md": {
       "role": "index",
-      "sha256": "c5702ba96c585f871d49f4cc6201a13669c02dd5add04a25d26176df16c780cf",
-      "size": 14893,
-      "normalized_sha256": "c5702ba96c585f871d49f4cc6201a13669c02dd5add04a25d26176df16c780cf"
+      "sha256": "6472216d61d1890d8f4f1113426e0a918fad076611662a85aaf296dfe149ffa0",
+      "size": 14464,
+      "normalized_sha256": "6472216d61d1890d8f4f1113426e0a918fad076611662a85aaf296dfe149ffa0"
     },
     "docs/VISION.md": {
       "role": "index",
@@ -4691,9 +4691,9 @@
     },
     "docs/deployment/dependency-management.md": {
       "role": "index",
-      "sha256": "c262609501285d81e3273928229c2fe6aab21ceb75c844291a6af69be157b948",
-      "size": 5372,
-      "normalized_sha256": "c262609501285d81e3273928229c2fe6aab21ceb75c844291a6af69be157b948"
+      "sha256": "6d69219d10f33c70cde9bf6991a5ea048cecd8e9fa90e85fc32d8c7b5c45191d",
+      "size": 5881,
+      "normalized_sha256": "6d69219d10f33c70cde9bf6991a5ea048cecd8e9fa90e85fc32d8c7b5c45191d"
     },
     "docs/deployment/env-setup.html": {
       "role": "index",
@@ -5123,9 +5123,9 @@
     },
     "docs/i18n/zh-Hans-CN/BRANCHING_AND_COMMITS.md": {
       "role": "index",
-      "sha256": "8585187c1ca2393b7057c39e0ecea5e52d27d9b50b4e4ec6b128349ef966caee",
-      "size": 14296,
-      "normalized_sha256": "8585187c1ca2393b7057c39e0ecea5e52d27d9b50b4e4ec6b128349ef966caee"
+      "sha256": "534c6877a45f03632d0b636ab670d36d858059feed0a3fe7abbca9b6e21af4ce",
+      "size": 13739,
+      "normalized_sha256": "534c6877a45f03632d0b636ab670d36d858059feed0a3fe7abbca9b6e21af4ce"
     },
     "docs/i18n/zh-Hans-CN/CODE_OF_CONDUCT.md": {
       "role": "index",
@@ -5135,9 +5135,9 @@
     },
     "docs/i18n/zh-Hans-CN/CONTRIBUTING.md": {
       "role": "index",
-      "sha256": "67eba7ee286af2172895274d6e07e6db56c522b7153b644881d2425b780cf809",
-      "size": 13024,
-      "normalized_sha256": "67eba7ee286af2172895274d6e07e6db56c522b7153b644881d2425b780cf809"
+      "sha256": "074a9da7af83df9a4954c69df3d3ab5f83a4aa1fe4225a1763f1c9231cfcde40",
+      "size": 13042,
+      "normalized_sha256": "074a9da7af83df9a4954c69df3d3ab5f83a4aa1fe4225a1763f1c9231cfcde40"
     },
     "docs/i18n/zh-Hans-CN/PULL_REQUEST_TEMPLATE.md": {
       "role": "index",
@@ -5285,9 +5285,9 @@
     },
     "docs/i18n/zh-Hans-CN/deployment/dependency-management.md": {
       "role": "index",
-      "sha256": "64c45946b03633115acf5d8f55ab7ea2a1a3f3fe8154206366eccaa8f2534a46",
-      "size": 2804,
-      "normalized_sha256": "64c45946b03633115acf5d8f55ab7ea2a1a3f3fe8154206366eccaa8f2534a46"
+      "sha256": "159372e24900f53c370d2df4f098e452a23e4372b9491fae738fb148c38b556a",
+      "size": 3254,
+      "normalized_sha256": "159372e24900f53c370d2df4f098e452a23e4372b9491fae738fb148c38b556a"
     },
     "docs/i18n/zh-Hans-CN/deployment/environment-variables.md": {
       "role": "index",
@@ -5345,9 +5345,9 @@
     },
     "docs/i18n/zh-Hant-TW/BRANCHING_AND_COMMITS.md": {
       "role": "index",
-      "sha256": "2b6db4f3f2b36c9cc33322a4a2d7ee220ae8c83c55764d53be0a895b6f21753a",
-      "size": 14334,
-      "normalized_sha256": "2b6db4f3f2b36c9cc33322a4a2d7ee220ae8c83c55764d53be0a895b6f21753a"
+      "sha256": "85de88a35aa677eecc7b99df110d6530a137f63d49b61cd059fa505f14265553",
+      "size": 13790,
+      "normalized_sha256": "85de88a35aa677eecc7b99df110d6530a137f63d49b61cd059fa505f14265553"
     },
     "docs/i18n/zh-Hant-TW/CODE_OF_CONDUCT.md": {
       "role": "index",
@@ -5357,9 +5357,9 @@
     },
     "docs/i18n/zh-Hant-TW/CONTRIBUTING.md": {
       "role": "index",
-      "sha256": "6765d0565869f089ae7c34286df99c6a2e4e9160f48056496f2229edb8f897f5",
-      "size": 13093,
-      "normalized_sha256": "6765d0565869f089ae7c34286df99c6a2e4e9160f48056496f2229edb8f897f5"
+      "sha256": "55154daa59d5fcecfd8d97bafa3b7290e74d9c71f6870c186d47c74924f9c17a",
+      "size": 13114,
+      "normalized_sha256": "55154daa59d5fcecfd8d97bafa3b7290e74d9c71f6870c186d47c74924f9c17a"
     },
     "docs/i18n/zh-Hant-TW/PULL_REQUEST_TEMPLATE.md": {
       "role": "index",
@@ -5507,9 +5507,9 @@
     },
     "docs/i18n/zh-Hant-TW/deployment/dependency-management.md": {
       "role": "index",
-      "sha256": "9b54bde48727eef4d93e23cf0355ac9ef7b2ff44b28f2ca381e5d81ca857fd50",
-      "size": 2828,
-      "normalized_sha256": "9b54bde48727eef4d93e23cf0355ac9ef7b2ff44b28f2ca381e5d81ca857fd50"
+      "sha256": "5d5ee411d8592e4fe90ca07058ae919a0842a7cb2527e473f055998e91b5fb14",
+      "size": 3299,
+      "normalized_sha256": "5d5ee411d8592e4fe90ca07058ae919a0842a7cb2527e473f055998e91b5fb14"
     },
     "docs/i18n/zh-Hant-TW/deployment/environment-variables.md": {
       "role": "index",

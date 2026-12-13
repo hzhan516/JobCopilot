@@ -61,7 +61,7 @@ Run the schema check whenever you touch migrations, `init.sql`, `contracts/ai-ch
 ## Git
 
 - Conventional Commits: `type(scope)!: subject`. Use the template in [.gitmessage](.gitmessage).
-- GitHub Flow with short-lived branches off `main`. Details in [docs/BRANCHING_AND_COMMITS.md](docs/BRANCHING_AND_COMMITS.md).
+- Use short-lived topic branches. Changes to `main` and `develop` require a PR and at least one approval from a reviewer other than the author. Never push directly to either branch. Details in [docs/BRANCHING_AND_COMMITS.md](docs/BRANCHING_AND_COMMITS.md).
 
 ## Code intelligence tools
 

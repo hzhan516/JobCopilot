@@ -148,31 +148,28 @@ uvicorn app.main:app --reload
 
 ## 分支策略
 
-我们采用适合开源协作的轻量主干开发流程：
+请使用短期工作分支。`main` 和 `develop` 均禁止直接推送，只能通过 PR 合并。每个 PR 须经**至少 1 名作者以外的审查者批准**。详见[分支与审查规范](BRANCHING_AND_COMMITS.md)。
 
-| 分支 | 用途 | 保护规则 |
-|--------|---------|------------|
-| `main` | 稳定开发分支和发布来源 | 受保护；需要 PR + 审查 |
-| `feature/*` | 新功能 | 短生命周期分支；通过 PR 合并到 `main` |
-| `fix/*` | Bug 修复 | 短生命周期分支；通过 PR 合并到 `main` |
-| `docs/*` | 仅文档变更 | 短生命周期分支；通过 PR 合并到 `main` |
-| `chore/*` | 维护、依赖、工具链变更 | 短生命周期分支；通过 PR 合并到 `main` |
+| 分支 | 用途 | 贡献方式 |
+|------|------|----------|
+| `main` | 稳定代码和版本发布 | 向 `main` 发起 PR |
+| `develop` | 集成和测试 | 向 `develop` 发起 PR |
+| `feat/*`、`fix/*`、`docs/*`、`chore/*` | 短期工作分支 | 从预定的 PR 目标分支创建 |
 | `release/v*` | 可选的发布稳定分支 | 仅在维护者准备发布时创建 |
 
 ### 工作流程
 
 ```bash
 # 开始新功能
-git checkout main
-git pull upstream main
-git checkout -b feature/your-feature-name
+git fetch upstream
+git checkout -b feat/your-feature-name upstream/develop
 
 # 工作、提交、推送
 git add .
 git commit -m "feat(matching): add vector caching for recall"
-git push origin feature/your-feature-name
+git push origin feat/your-feature-name
 
-# 针对 main 开启 Pull Request
+# 本例向 develop 发起 PR
 ```
 
 ---
@@ -215,7 +212,7 @@ BREAKING CHANGE: /api/v1/* 端点已移除。请迁移至 /api/v2/*。
 
 ### 提交前
 
-1. **更新分支**：`git pull upstream main`
+1. **更新分支**：从目标分支拉取更新，例如 `git pull upstream develop`
 2. **本地运行质量检查**：
    ```bash
    # 后端
@@ -254,11 +251,10 @@ PR 必须包含：
 
 ### 审查流程
 
-1. 作者针对 `main` 开启 PR
-2. CI 检查必须通过（构建、测试、Lint、安全扫描）
-3. 至少需要一个维护者审查
-4. 使用 fixup 提交处理审查反馈
-5. 维护者 squash 合并
+1. 向 `main` 或 `develop` 发起 PR。
+2. 在工作分支上处理审查反馈。
+3. 由作者以外至少 1 名有写入或管理权限的成员选择 **Approve** 批准。
+4. 获得批准且所有必需检查通过后，方可合并 PR。
 
 ---
 
