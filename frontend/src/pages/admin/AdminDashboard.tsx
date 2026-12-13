@@ -1,14 +1,22 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Users, FileText, Briefcase, MessageSquare, Activity, Server } from 'lucide-react';
 import { useAdminStore } from '@/store/admin.store';
 import StatCard from '@/components/admin/StatCard';
 import ComponentHealthGrid from '@/components/admin/ComponentHealthGrid';
 import VersionBanner from '@/components/admin/VersionBanner';
+import { adminErrorMessage } from '@/utils/adminError';
 
 export default function AdminDashboard() {
+  const { t } = useTranslation();
   const { stats, health, statsLoading, fetchStats } = useAdminStore();
 
-  useEffect(() => { fetchStats(); }, [fetchStats]);
+  useEffect(() => {
+    fetchStats().catch((error: unknown) => {
+      toast.error(adminErrorMessage(error, t, t('admin.monitoring.loadError')));
+    });
+  }, [fetchStats]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>
