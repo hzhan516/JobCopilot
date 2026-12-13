@@ -17,16 +17,18 @@ const MINIO_TONES: Record<ComponentHealth['minioStatus'], Tone> = {
   unknown: 'unknown',
 };
 
-const toTone = (ok: boolean | undefined): Tone => (ok ? 'ok' : 'down');
 
 export default function ComponentHealthGrid({ health }: { health: ComponentHealth | null }) {
   const { t } = useTranslation();
   const minioStatus = health?.minioStatus ?? 'unknown';
+  // Without health data nothing is known to be down.
+  const toTone = (ok: boolean | undefined): Tone => (health ? (ok ? 'ok' : 'down') : 'unknown');
+  const unknownDetail = health ? undefined : t('admin.monitoring.minioStatus.unknown');
   const items: { label: string; tone: Tone; detail?: string }[] = [
-    { label: 'PostgreSQL', tone: toTone(health?.postgres) },
-    { label: 'Redis', tone: toTone(health?.redis) },
-    { label: 'RabbitMQ', tone: toTone(health?.rabbitmq) },
-    { label: 'AI Service', tone: toTone(health?.aiService) },
+    { label: 'PostgreSQL', tone: toTone(health?.postgres), detail: unknownDetail },
+    { label: 'Redis', tone: toTone(health?.redis), detail: unknownDetail },
+    { label: 'RabbitMQ', tone: toTone(health?.rabbitmq), detail: unknownDetail },
+    { label: 'AI Service', tone: toTone(health?.aiService), detail: unknownDetail },
     {
       label: 'MinIO',
       tone: MINIO_TONES[minioStatus],

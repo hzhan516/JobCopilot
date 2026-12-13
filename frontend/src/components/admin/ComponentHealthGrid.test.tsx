@@ -29,4 +29,13 @@ describe('ComponentHealthGrid', () => {
 
     expect(screen.getByText(`admin.monitoring.minioStatus.${minioStatus}`)).toBeInTheDocument();
   });
+
+  it('shows every component as unknown, not down, when there is no health data', () => {
+    render(<ComponentHealthGrid health={null} />);
+
+    for (const item of screen.getAllByRole('listitem')) {
+      expect(item).toHaveTextContent('admin.monitoring.minioStatus.unknown');
+      expect(item).not.toHaveClass('bg-red-50');
+    }
+  });
 });

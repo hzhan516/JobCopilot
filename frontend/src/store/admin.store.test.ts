@@ -39,6 +39,18 @@ describe('useAdminStore', () => {
     });
   });
 
+  it('forgets the last health result when it cannot be refreshed', async () => {
+    useAdminStore.setState({
+      health: { postgres: true, redis: true, rabbitmq: true, aiService: true, minio: true, minioStatus: 'ready' },
+    });
+    adminServiceMock.getStats.mockResolvedValue({});
+    adminServiceMock.getHealth.mockRejectedValue(new Error('network'));
+
+    await expect(useAdminStore.getState().fetchStats()).rejects.toThrow('network');
+
+    expect(useAdminStore.getState().health).toBeNull();
+  });
+
   it('fetches configs', async () => {
     const configs = [{ key: 'k', value: 'v', valueType: 'STRING' }];
     adminServiceMock.getConfigs.mockResolvedValueOnce(configs);

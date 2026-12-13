@@ -96,6 +96,10 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     try {
       const [stats, health] = await Promise.all([adminService.getStats(), adminService.getHealth()]);
       set({ stats, health });
+    } catch (error) {
+      // Health that could not be refreshed is unknown, not the last known value.
+      set({ health: null });
+      throw error;
     } finally {
       set({ statsLoading: false });
     }
