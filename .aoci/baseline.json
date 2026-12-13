@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-11T04:05:18Z",
-  "updated_at": "2026-12-13T09:59:01Z",
+  "updated_at": "2026-12-13T18:03:01Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -773,9 +773,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "0101e0456485a56115a875497ac174b6e4d0807cd5b74f7958a2ebe0ae94916c",
-      "size": 360727,
-      "normalized_sha256": "0101e0456485a56115a875497ac174b6e4d0807cd5b74f7958a2ebe0ae94916c"
+      "sha256": "72a2c85be97589517ace19edbbb283b9353ff84a92a2a8480cdaa7be0fb1e6a7",
+      "size": 361093,
+      "normalized_sha256": "72a2c85be97589517ace19edbbb283b9353ff84a92a2a8480cdaa7be0fb1e6a7"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -2289,6 +2289,12 @@
       "size": 2528,
       "normalized_sha256": "7632323a2fe63fb6d9db4bdffe8c67ae605d6910cb1e596de5564cd6f1f01141"
     },
+    "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/embedding/VectorGenerationFailureLoggingTest.java": {
+      "role": "index",
+      "sha256": "43abd136a53fd8fb2d108451e774d90181e58127b2ed76f08dc7f4f5c0c989f3",
+      "size": 1545,
+      "normalized_sha256": "43abd136a53fd8fb2d108451e774d90181e58127b2ed76f08dc7f4f5c0c989f3"
+    },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/embedding/service/FailedVectorPersistenceServiceTest.java": {
       "role": "index",
       "sha256": "28c52c420430f227c377c52e381f29f10ff1fe0ab1c099e6b5dc0cd892d2adf9",
@@ -2987,9 +2993,9 @@
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/resume/service/VectorGenerationService.java": {
       "role": "index",
-      "sha256": "428bed8e7dc428edf78ce3677dec645ba01396a048ea54bec3ae6b15dd14c7f1",
-      "size": 1731,
-      "normalized_sha256": "428bed8e7dc428edf78ce3677dec645ba01396a048ea54bec3ae6b15dd14c7f1"
+      "sha256": "a450924fad8af06d6fd52b5c778b1f0d22c7f5f11514b8d2910a6a884b2324f4",
+      "size": 2032,
+      "normalized_sha256": "a450924fad8af06d6fd52b5c778b1f0d22c7f5f11514b8d2910a6a884b2324f4"
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/resume/valueobject/ParseStatus.java": {
       "role": "index",

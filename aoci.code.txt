@@ -717,7 +717,7 @@ ResumeVersionRepository.java[DB5T]: F:Repository port for saving resume versions
 
 ===/<repository>/backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/resume/service/===
 ResumeConverterService.java[DB5T]: F:Plain-Java domain service downloading uploaded resumes and converting them to editable Markdown | R:code:backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/service/DocumentFormatConverter.java | A:convertToMarkdown | S:Non-blocking: returns null on missing files or conversion errors; passes Markdown sources through without conversion
-VectorGenerationService.java[DB5T]: F:Plain-Java domain service delegating resume and job embedding generation to VectorGenerationPort | R:code:backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/embedding/port/VectorGenerationPort.java | A:generateForResume; generateForJob | S:Non-blocking: swallows all exceptions from the port so vector failures never break the caller flow
+VectorGenerationService.java[DB5T]: F:Plain-Java domain service delegating resume and job embedding generation to VectorGenerationPort | R:code:backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/embedding/port/VectorGenerationPort.java | A:generateForResume; generateForJob | S:Non-blocking: port failures are logged with type and ID and never reach the caller
 
 ===/<repository>/backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/resume/valueobject/===
 ParseStatus.java[DB3T]: F:Enum of resume parse states: PENDING, PARSING, COMPLETED, FAILED, NOT_APPLICABLE | R:- | A:ParseStatus | S:-
@@ -1767,3 +1767,6 @@ OperationalErrorTest.java[TS4T]: F:Tests redaction and field bounds of operation
 
 ===/<repository>/frontend/src/components/profile/===
 DeleteAccountDialog.tsx[EI4T]: F:Self-service deletion dialog requiring the typed account email | R:- | A:DeleteAccountDialog | S:Paste, drop and autofill input are blocked
+
+===/<repository>/backend/app/src/test/java/io/jobcopilot/resumeassistant/application/embedding/===
+VectorGenerationFailureLoggingTest.java[TB3T]: F:Tests that vector generation failures are logged without the content | R:code:backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/resume/service/VectorGenerationService.java | A:VectorGenerationFailureLoggingTest | S:-
