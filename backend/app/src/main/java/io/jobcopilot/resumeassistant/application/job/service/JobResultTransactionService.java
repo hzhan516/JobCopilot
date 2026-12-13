@@ -5,6 +5,7 @@ import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRep
 import io.jobcopilot.resumeassistant.domain.job.entity.Job;
 import io.jobcopilot.resumeassistant.domain.job.exception.JobException;
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
+import io.jobcopilot.resumeassistant.domain.job.valueobject.JobStatus;
 import io.jobcopilot.resumeassistant.domain.shared.event.ai.AiResultEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,11 +37,18 @@ class JobResultTransactionService {
      */
     @Transactional(timeout = 60) // dataset sync + save; 60s to accommodate batch-ish writes
     public boolean process(AiResultEvent event) {
-        Job job = jobRepository.findById(event.referenceId())
-                .orElseThrow(() -> new JobException("job.not.found"));
+        Job job = jobRepository.findById(event.referenceId()).orElse(null);
+        if (job == null) {
+            log.info("Discarding parse result for a deleted job: {}", event.referenceId());
+            return false;
+        }
 
         boolean completed = false;
         if ("COMPLETED".equals(event.status()) && event.data() != null) {
+            if (job.getStatus() == JobStatus.COMPLETED) {
+                // Redelivered after the commit: completing twice is illegal, but the vector may still be missing.
+                return true;
+            }
             try {
                 job.markCompleted(jobDatasetSyncService.mapToParsedContent(event.data()));
             } catch (Exception e) {

@@ -209,8 +209,11 @@ public class MatchingApplicationService {
     public void saveMatchResult(final SaveMatchResultCommand command) {
         log.info("Saving match result for matchId: {}", command.matchId());
 
-        final JobMatchResult result = jobMatchResultRepository.findById(command.matchId())
-                .orElseThrow(() -> new IllegalArgumentException("Match result not found: " + command.matchId()));
+        final JobMatchResult result = jobMatchResultRepository.findById(command.matchId()).orElse(null);
+        if (result == null) {
+            log.info("Discarding ranking for a deleted match result: {}", command.matchId());
+            return;
+        }
 
         final List<RankedJob> rankedJobs = command.rankedResults().stream()
                 .map(item -> new RankedJob(

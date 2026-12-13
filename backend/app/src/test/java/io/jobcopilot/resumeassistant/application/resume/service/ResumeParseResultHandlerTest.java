@@ -7,7 +7,6 @@ import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeVersionRepos
 import io.jobcopilot.resumeassistant.domain.resume.service.VectorGenerationService;
 import io.jobcopilot.resumeassistant.domain.resume.valueobject.ParseStatus;
 import io.jobcopilot.resumeassistant.domain.shared.event.ai.AiResultEvent;
-import io.jobcopilot.resumeassistant.domain.shared.exception.StorageException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -250,20 +249,16 @@ class ResumeParseResultHandlerTest {
     // ==================== Exception Path ====================
 
     @Test
-    @DisplayName("Should throw StorageException when version not found")
-    void shouldThrowStorageExceptionWhenVersionNotFound() {
-        // 给定 / Given
+    @DisplayName("Should discard a result for a deleted resume instead of dead-lettering it")
+    void shouldDiscardResultForDeletedVersion() {
         UUID unknownId = UUID.randomUUID();
         when(versionRepository.findById(unknownId)).thenReturn(Optional.empty());
 
-        AiResultEvent event = new AiResultEvent(
+        handler.handle(new AiResultEvent(
                 unknownId.toString(), "RESUME_PARSE", "COMPLETED",
-                Map.of("parsedContent", Map.of()), null, null);
+                Map.of("parsedContent", Map.of()), null, null));
 
-        // 当&那么 / When & Then
-        assertThatThrownBy(() -> handler.handle(event))
-                .isInstanceOf(StorageException.class)
-                .hasMessageContaining("version.not.found");
+        verify(versionRepository, never()).save(any(ResumeVersion.class));
     }
 
     @Test

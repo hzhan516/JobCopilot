@@ -7,7 +7,6 @@ import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeVersionRepos
 import io.jobcopilot.resumeassistant.domain.resume.service.VectorGenerationService;
 import io.jobcopilot.resumeassistant.domain.resume.valueobject.ParseStatus;
 import io.jobcopilot.resumeassistant.domain.shared.event.ai.AiResultEvent;
-import io.jobcopilot.resumeassistant.domain.shared.exception.StorageException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -32,7 +31,12 @@ public class ResumeParseResultHandler {
     @Transactional(timeout = 30)
     public void handle(AiResultEvent event) {
         ResumeVersion originalVersion = versionRepository.findById(UUID.fromString(event.referenceId()))
-                .orElseThrow(() -> new StorageException("version.not.found"));
+                .orElse(null);
+        if (originalVersion == null) {
+            // Retrying cannot bring the resume back, and dead-lettering would keep its parsed content.
+            log.info("Discarding parse result for a deleted resume version: {}", event.referenceId());
+            return;
+        }
 
         if (!"COMPLETED".equals(event.status())) {
             originalVersion.markParseFailed(event.errorMessage() != null ? event.errorMessage() : "Unknown error");

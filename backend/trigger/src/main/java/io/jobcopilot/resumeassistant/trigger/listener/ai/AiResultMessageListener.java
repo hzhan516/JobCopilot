@@ -59,9 +59,10 @@ public class AiResultMessageListener {
         log.info("Received AiResultEvent for JOB_PARSE, referenceId: {}, status: {}", event.referenceId(), event.status());
         try {
             jobFacade.handleJobProcessResult(event);
-            idempotencyService.markProcessed(key);
+            markProcessedBestEffort(key);
         } catch (Exception e) {
             log.error("Error processing AiResultEvent for JOB_PARSE referenceId: {}", event.referenceId(), e);
+            throw e;
         }
     }
 
@@ -75,9 +76,10 @@ public class AiResultMessageListener {
         log.info("Received AiResultEvent for RESUME_PARSE, referenceId: {}, status: {}", event.referenceId(), event.status());
         try {
             resumeFacade.handleParseResult(event);
-            idempotencyService.markProcessed(key);
+            markProcessedBestEffort(key);
         } catch (Exception e) {
             log.error("Error processing AiResultEvent for RESUME_PARSE referenceId: {}", event.referenceId(), e);
+            throw e;
         }
     }
 
@@ -162,13 +164,13 @@ public class AiResultMessageListener {
             if (!"COMPLETED".equals(event.status())) {
                 log.warn("Job rank failed for matchId: {}, error: {}",
                         event.referenceId(), event.errorMessage());
-                idempotencyService.markProcessed(key);
+                markProcessedBestEffort(key);
                 return;
             }
             Map<String, Object> data = event.data();
             if (data == null) {
                 log.warn("Job rank result has no data for matchId: {}", event.referenceId());
-                idempotencyService.markProcessed(key);
+                markProcessedBestEffort(key);
                 return;
             }
 
@@ -196,10 +198,11 @@ public class AiResultMessageListener {
 
             matchingFacade.saveJobRankResult(event.referenceId(), matchItems, rankTimeMs);
             log.info("Job rank result saved for matchId: {}", event.referenceId());
-            idempotencyService.markProcessed(key);
+            markProcessedBestEffort(key);
         } catch (Exception e) {
             log.error("Error processing AiResultEvent for JOB_RANK referenceId: {}",
                     event.referenceId(), e);
+            throw e;
         }
     }
 

@@ -18,7 +18,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.lenient;
@@ -247,5 +251,46 @@ class AiResultMessageListenerTest {
         verify(conversationFacade).saveAiReply("conv-1", "req-2", "Second reply", null, null, 0, 0);
         verify(idempotencyService).markProcessed("conversation:conv-1:req-1:COMPLETED");
         verify(idempotencyService).markProcessed("conversation:conv-1:req-2:COMPLETED");
+    }
+
+    @Test
+    @DisplayName("Should rethrow a job parse failure so the message is retried and dead-lettered")
+    void onJobParseResult_ShouldRethrowFailures() {
+        AiResultEvent event = new AiResultEvent("job-1", "JOB_PARSE", "COMPLETED", null, null, null);
+        doThrow(new IllegalStateException("database down")).when(jobFacade).handleJobProcessResult(event);
+
+        assertThrows(IllegalStateException.class, () -> listener.onJobParseResult(event));
+        verify(idempotencyService, never()).markProcessed(anyString());
+    }
+
+    @Test
+    @DisplayName("Should rethrow a resume parse failure so the message is retried and dead-lettered")
+    void onResumeParseResult_ShouldRethrowFailures() {
+        AiResultEvent event = new AiResultEvent("version-1", "RESUME_PARSE", "COMPLETED", null, null, null);
+        doThrow(new IllegalStateException("database down")).when(resumeFacade).handleParseResult(event);
+
+        assertThrows(IllegalStateException.class, () -> listener.onResumeParseResult(event));
+        verify(idempotencyService, never()).markProcessed(anyString());
+    }
+
+    @Test
+    @DisplayName("Should rethrow a job rank failure so the message is retried and dead-lettered")
+    void onJobRankResult_ShouldRethrowFailures() {
+        AiResultEvent event = new AiResultEvent("match-1", "JOB_RANK", "COMPLETED",
+                Map.of("rankedResults", List.of()), null, null);
+        doThrow(new IllegalStateException("database down"))
+                .when(matchingFacade).saveJobRankResult(anyString(), anyList(), anyLong());
+
+        assertThrows(IllegalStateException.class, () -> listener.onJobRankResult(event));
+        verify(idempotencyService, never()).markProcessed(anyString());
+    }
+
+    @Test
+    @DisplayName("Should not retry a saved result only because the Redis marker could not be written")
+    void onResumeParseResult_ShouldTolerateMarkerFailure() {
+        AiResultEvent event = new AiResultEvent("version-1", "RESUME_PARSE", "COMPLETED", null, null, null);
+        doThrow(new IllegalStateException("redis down")).when(idempotencyService).markProcessed(anyString());
+
+        assertDoesNotThrow(() -> listener.onResumeParseResult(event));
     }
 }

@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.application.job.service;
 
+import io.jobcopilot.resumeassistant.domain.job.valueobject.JobStatus;
 import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRepository;
 import io.jobcopilot.resumeassistant.api.job.dto.request.SubmitJobRequest;
 import io.jobcopilot.resumeassistant.api.job.dto.response.JobResponse;
@@ -270,4 +271,30 @@ class JobApplicationServiceTest {
         assertEquals("access.denied", exception.getMessageKey());
         verify(jobRepository, never()).save(any(Job.class));
     }
+
+    private static final String DONE_JOB_ID = "00000000-0000-0000-0000-000000000001";
+
+    @Test
+    void handleJobProcessResult_discardsAResultForADeletedJob() {
+        when(jobRepository.findById("gone")).thenReturn(Optional.empty());
+
+        jobApplicationService.handleJobProcessResult(
+                new AiResultEvent("gone", "JOB_PARSE", "COMPLETED", Map.of(), null, null));
+
+        verify(jobRepository, never()).save(any(Job.class));
+    }
+
+    @Test
+    void handleJobProcessResult_acceptsARedeliveredResultForACompletedJob() {
+        Job job = mock(Job.class);
+        when(job.getStatus()).thenReturn(JobStatus.COMPLETED);
+        when(jobRepository.findById(DONE_JOB_ID)).thenReturn(Optional.of(job));
+
+        jobApplicationService.handleJobProcessResult(new AiResultEvent(DONE_JOB_ID, "JOB_PARSE", "COMPLETED",
+                Map.of("title", "Engineer", "requirements", List.of()), null, null));
+
+        verify(job, never()).markCompleted(any());
+        verify(jobRepository, never()).save(any(Job.class));
+    }
 }
+
