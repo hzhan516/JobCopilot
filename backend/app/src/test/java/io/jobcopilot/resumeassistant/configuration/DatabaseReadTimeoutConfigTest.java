@@ -31,11 +31,13 @@ class DatabaseReadTimeoutConfigTest {
     }
 
     @Test
-    @DisplayName("Migrations in production are not cut off by the pool's read timeout")
-    void productionMigrationsUseTheirOwnConnection() throws IOException {
-        assertThat(property("application-prod.yml", "spring.flyway.url")).isEqualTo("${spring.datasource.url}");
-        assertThat(property("application-prod.yml", "spring.flyway.user")).isEqualTo("${spring.datasource.username}");
-        assertThat(property("application-prod.yml", "spring.flyway.password"))
+    @DisplayName("Migrations in every profile are not cut off by the pool's read timeout")
+    void migrationsUseTheirOwnConnection() throws IOException {
+        assertThat(property("application.yml", "spring.flyway.url")).isEqualTo("${spring.datasource.url}");
+        assertThat(property("application.yml", "spring.flyway.user")).isEqualTo("${spring.datasource.username}");
+        assertThat(property("application.yml", "spring.flyway.password"))
                 .isEqualTo("${spring.datasource.password}");
+        assertThat(property("application-prod.yml", "spring.flyway.url")).isNull();
+        assertThat(property("application-dev.yml", "spring.flyway.url")).isNull();
     }
 }

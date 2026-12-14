@@ -123,39 +123,33 @@ services:
   #     (defense-in-depth layer 2).
   #   - All user-facing endpoints require a valid JWT (defense-in-depth layer 3).
   # ============================================================================
-  # Development schema upgrade gate. PostgreSQL init scripts only run for an
-  # empty data directory, while the dev profile keeps Flyway disabled until the
-  # historical duplicate V11/V12 migrations have been audited. This one-shot
-  # service upgrades existing dev volumes with idempotent SQL before Backend
-  # starts. Non-dev profiles skip this gate and continue to use Flyway.
+  # Database upgrade gate, run by the backend image before Backend starts, in
+  # every profile. It recognizes the schema first and refuses, without writing,
+  # any database it does not know. Rebuild the images when upgrading.
   db-migrate:
-    image: docker.io/ankane/pgvector:latest
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-backend:${COMPOSE_IMAGE_TAG:-latest}
     container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-db-migrate
+    # Naming the class makes an image built before this step existed fail here, without writing,
+    # instead of starting the old application.
+    command:
+      - java
+      - -cp
+      - /app/app.jar
+      - -Dloader.main=io.jobcopilot.resumeassistant.configuration.schema.SchemaUpgradeCommand
+      - org.springframework.boot.loader.launch.PropertiesLauncher
+    env_file:
+      - ${JOBCOPILOT_BACKEND_ENV_FILE:-.env}
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
-      - PGHOST=${POSTGRES_HOST:-postgres}
-      - PGPORT=${POSTGRES_PORT:-5432}
-      - PGDATABASE=${POSTGRES_DB:?Database name is required}
-      - PGUSER=${POSTGRES_USER:?Database user is required}
-      - PGPASSWORD=${POSTGRES_PASSWORD:?Database password is required}
-    volumes:
-      - ./backend/app/src/main/resources/db/migration:/migrations:ro
-    command:
-      - sh
-      - -ec
-      - |
-        if [ "$${SPRING_PROFILES_ACTIVE}" != "dev" ]; then
-          echo "Skipping dev schema upgrade for profile $${SPRING_PROFILES_ACTIVE}."
-          exit 0
-        fi
-        psql -v ON_ERROR_STOP=1 -f /migrations/V25__admin_infrastructure.sql
-        psql -v ON_ERROR_STOP=1 -f /migrations/V26__dynamic_config.sql
-        psql -v ON_ERROR_STOP=1 -f /migrations/V27__chat_context_compaction.sql
-        psql -v ON_ERROR_STOP=1 -f /migrations/V28__outbox_message.sql
-        psql -v ON_ERROR_STOP=1 -f /migrations/V29__ai_chat_request_state_and_outbox_retry.sql
-        psql -v ON_ERROR_STOP=1 -f /migrations/V30__operational_error_events.sql
-        psql -v ON_ERROR_STOP=1 -f /migrations/V31__align_job_vectors.sql
-        psql -v ON_ERROR_STOP=1 -f /migrations/V32__user_deletion_keeps_history.sql
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:?Database name is required}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:?Database user is required}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Database password is required}
+      - LLM_EMBEDDING_MODEL_DIMENSION=${LLM_EMBEDDING_MODEL_DIMENSION:-1536}
     networks:
       - db-network
     depends_on:
@@ -222,8 +216,6 @@ services:
       - ADMIN_ERROR_RETENTION_DAYS=${ADMIN_ERROR_RETENTION_DAYS:-30}
       - ADMIN_ERROR_MAX_RESULTS=${ADMIN_ERROR_MAX_RESULTS:-100}
       - ADMIN_ERROR_CLEANUP_CRON=${ADMIN_ERROR_CLEANUP_CRON:-0 30 3 * * ?}
-      - FLYWAY_BASELINE_ON_MIGRATE=${FLYWAY_BASELINE_ON_MIGRATE:-true}
-      - FLYWAY_BASELINE_VERSION=${FLYWAY_BASELINE_VERSION:-32}
 
       # --- Embedding Dimension ---
       # Must match the output dimension of the embedding model configured in
@@ -238,8 +230,8 @@ services:
       - AI_SERVICE_BASE_URL=http://ai-service:8000
 
       # --- Spring Boot Profile ---
-      # `dev`  : disables Flyway, enables detailed error responses, 24h JWT.
-      # `prod` : enables Flyway, short JWT lifetime, validate DDL.
+      # `dev`  : enables detailed error responses, 24h JWT.
+      # `prod` : short JWT lifetime, validate DDL.
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
 
       # --- Defense-in-Depth: Internal API Key ---
@@ -663,7 +655,7 @@ services:
       # Named volume for persistent database files.
       - postgres-data:/var/lib/postgresql/data
       # Initialization scripts executed on the FIRST container start only.
-      # Flyway (enabled in prod profile) handles schema migrations afterwards.
+      # The db-migrate service handles schema upgrades afterwards.
       - ./backend/app/src/main/resources/db/init.sql:/docker-entrypoint-initdb.d/templates/init.sql:ro
       - ./backend/app/src/main/resources/db/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
     networks:

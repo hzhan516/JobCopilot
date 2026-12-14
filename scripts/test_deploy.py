@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import argparse
 import json
 import os
 import stat
@@ -146,6 +147,41 @@ class ValidationTest(unittest.TestCase):
         self.assertIn("JWT_SECRET", problems)
 
 
+class DatabaseUpgradeSettingsTest(unittest.TestCase):
+    """The same refusals the backend raises, reported before anything is created."""
+
+    def test_settings_that_skip_or_falsify_the_upgrade_are_refused(self) -> None:
+        unsafe = (
+            {"SPRING_PROFILES_ACTIVE": "prod", "SPRING_FLYWAY_ENABLED": "false"},
+            {"FLYWAY_BASELINE_ON_MIGRATE": "true"},
+            {"SPRING_FLYWAY_BASELINE_ON_MIGRATE": "TRUE"},
+            {"FLYWAY_BASELINE_VERSION": "32"},
+            {"SPRING_FLYWAY_BASELINE_VERSION": "24"},
+            {"SPRING_FLYWAY_TARGET": "32"},
+            {"SPRING_FLYWAY_TABLE": "other"},
+            {"SPRING_FLYWAY_SCHEMAS": "other"},
+            {"SPRING_FLYWAY_DEFAULT_SCHEMA": "other"},
+            {"SPRING_FLYWAY_LOCATIONS": "classpath:other"},
+        )
+        for overrides in unsafe:
+            with self.subTest(overrides=overrides):
+                problems = " ".join(deploy.validate(valid_env(**overrides)))
+                self.assertIn("remove", problems)
+                self.assertIn("FLYWAY", problems)
+
+    def test_harmless_leftovers_are_accepted(self) -> None:
+        env = valid_env(SPRING_PROFILES_ACTIVE="dev", SPRING_FLYWAY_ENABLED="false",
+                        FLYWAY_BASELINE_ON_MIGRATE="false", FLYWAY_BASELINE_VERSION="")
+
+        self.assertEqual(deploy.validate(env), [])
+
+    def test_the_example_file_can_be_switched_to_production(self) -> None:
+        example = deploy.read_env(deploy.REPO / ".env.example")
+        upgrade_keys = {key: value for key, value in example.items() if "FLYWAY" in key}
+
+        self.assertEqual(deploy.validate(valid_env(SPRING_PROFILES_ACTIVE="prod", **upgrade_keys)), [])
+
+
 class ComposeFilesTest(unittest.TestCase):
     def test_each_service_receives_only_the_credentials_it_uses(self) -> None:
         env = valid_env(SMTP_PASSWORD="smtp-secret")
@@ -158,6 +194,28 @@ class ComposeFilesTest(unittest.TestCase):
         self.assertIn("GEMINI_API_KEY", ai)
         for key in ("JWT_SECRET", "ADMIN_PASSWORD", "SMTP_PASSWORD", "POSTGRES_PASSWORD"):
             self.assertNotIn(key, ai)
+
+    def test_database_upgrade_runs_from_the_backend_image_before_the_backend(self) -> None:
+        env = valid_env(SPRING_PROFILES_ACTIVE="prod", LLM_EMBEDDING_MODEL_DIMENSION="768",
+                        FLYWAY_BASELINE_ON_MIGRATE="false")
+        args = argparse.Namespace(project="upgradecheck", image_prefix="localhost/", image_tag="", values=[])
+        with tempfile.TemporaryDirectory() as directory:
+            command, process = deploy.compose_environment(args, env, Path(directory))
+            services = json.loads(subprocess.run(
+                command + ["config", "--format", "json"],
+                env=process, capture_output=True, text=True, check=True,
+            ).stdout)["services"]
+
+        upgrade, backend = services["db-migrate"], services["backend"]
+        self.assertEqual(upgrade["image"], backend["image"])
+        # Naming the class makes an image built before this upgrade path fail instead of starting the old app.
+        self.assertIn("-Dloader.main=io.jobcopilot.resumeassistant.configuration.schema.SchemaUpgradeCommand",
+                      upgrade["command"])
+        self.assertEqual(backend["depends_on"]["db-migrate"]["condition"], "service_completed_successfully")
+        for key in ("SPRING_PROFILES_ACTIVE", "SPRING_DATASOURCE_URL", "LLM_EMBEDDING_MODEL_DIMENSION",
+                    "FLYWAY_BASELINE_ON_MIGRATE"):
+            self.assertEqual(upgrade["environment"][key], backend["environment"][key], key)
+        self.assertNotIn("FLYWAY_BASELINE_VERSION", backend["environment"])
 
     def test_compose_reads_special_characters_back_unchanged(self) -> None:
         directory = Path(tempfile.mkdtemp())

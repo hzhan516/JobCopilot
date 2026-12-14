@@ -43,12 +43,6 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD}
     driver-class-name: ${SPRING_DATASOURCE_DRIVER:org.postgresql.Driver}
 
-  # Flyway 数据库迁移 / Database migrations
-  # 开发环境禁用 Flyway，改用 docker-entrypoint-initdb.d 的 init.sql 初始化
-  # Flyway disabled in dev; use docker-entrypoint-initdb.d init.sql instead
-  flyway:
-    enabled: ${SPRING_FLYWAY_ENABLED:false}
-
   mail:
     host: ${SMTP_HOST:}
     port: ${SMTP_PORT:587}

@@ -143,6 +143,30 @@ def read_env(path: Path) -> Env:
     return env
 
 
+def upgrade_problems(env: Env) -> List[str]:
+    """Settings the backend refuses because they would skip or falsify the database upgrade."""
+    problems = [
+        f"remove {key}: existing databases are now recognized from their schema"
+        for key in ("FLYWAY_BASELINE_ON_MIGRATE", "SPRING_FLYWAY_BASELINE_ON_MIGRATE")
+        if env.get(key, "").lower() == "true"
+    ]
+    problems += [
+        f"remove {key}: a forced baseline skips required database migrations"
+        for key in ("FLYWAY_BASELINE_VERSION", "SPRING_FLYWAY_BASELINE_VERSION")
+        if env.get(key)
+    ]
+    problems += [
+        f"remove {key}: the upgrade always applies every migration to the public schema"
+        for key in ("SPRING_FLYWAY_TARGET", "SPRING_FLYWAY_TABLE", "SPRING_FLYWAY_SCHEMAS",
+                    "SPRING_FLYWAY_DEFAULT_SCHEMA", "SPRING_FLYWAY_LOCATIONS")
+        if env.get(key)
+    ]
+    production = "prod" in env.get("SPRING_PROFILES_ACTIVE", "").split(",")
+    if production and env.get("SPRING_FLYWAY_ENABLED", "").lower() == "false":
+        problems.append("remove SPRING_FLYWAY_ENABLED=false: the prod profile must upgrade the database")
+    return problems
+
+
 def validate(env: Env) -> List[str]:
     problems = [f"{key} is required" for key in REQUIRED_KEYS if not env.get(key)]
     problems += [
@@ -169,7 +193,7 @@ def validate(env: Env) -> List[str]:
     provider_key = PROVIDER_KEYS.get(provider)
     if provider_key and env.get(provider_key, "") in PUBLIC_VALUES | {""}:
         problems.append(f"{provider_key} is required for LLM_TEXT_MODEL provider {provider}")
-    return problems
+    return problems + upgrade_problems(env)
 
 
 def init_env(target: Path, admin_email: str, template: Path) -> None:

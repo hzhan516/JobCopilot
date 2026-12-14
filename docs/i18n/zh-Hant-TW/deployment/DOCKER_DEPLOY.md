@@ -329,30 +329,32 @@ docker-compose up -d --build backend
 
 ## 資料庫初始化與遷移
 
-開發環境停用了 Flyway（`application-dev.yml` 中 `spring.flyway.enabled=false`）。資料庫初始化依賴於 `docker-entrypoint-initdb.d`，該機制**僅在資料庫首次初始化**（資料目錄為空）時執行一次。
+全新的 `postgres-data` 卷由 `backend/app/src/main/resources/db/init.sql` 初始化。之後的所有變更都是 `db/migration/` 中的 Flyway 遷移，兩個設定檔下都會自動執行：
 
-### 全新環境
+- **Compose**：一次性服務 `db-migrate` 在後端啟動前，用後端映像升級資料庫。更新程式碼後請重新建置映像（`docker compose up -d --build`）。`db-migrate` 回報 `ClassNotFoundException` 表示使用的是此步驟出現之前建置的映像。
+- **其他安裝方式**（Kubernetes、本機啟動後端）：後端在啟動時升級。多個副本透過資料庫鎖依序執行。
 
-使用全新的 `postgres-data` 卷啟動時，`docker-entrypoint-initdb.d` 會按字母順序執行 `backend/app/src/main/resources/db/migration/` 目錄下的所有 `.sql` 檔案。新增的資料表（如 `outbox_message`）會自動建立。
+### 支援的起始狀態
 
-### 已有環境
+升級前請先備份資料庫（`pg_dump`）。寫入任何內容之前會先識別結構：
 
-如果資料庫已經初始化過，新增 `.sql` 檔案**不會**自動執行。有兩種處理方式：
+| 資料庫 | 處理方式 |
+|--------|----------|
+| 空庫 | 執行全部遷移 |
+| 由 Flyway 遷移（任意版本） | 執行待處理的遷移 |
+| 由目前的 `init.sql` 或 V33 之前發布的 `init.sql` 建立 | 按等價版本納入管理 |
+| 由早於管理表的 `init.sql` 建立（無論是否跑過舊版 `db-migrate` 重放） | 按 V24 納入，再補齊 |
+| 同上，但被舊版生產預設值誤標為 V32 基線 | 由 V33 向前修復 |
 
-1. **手動執行 SQL**（推薦用於有資料的開發環境）：
-   ```bash
-   docker exec -i jobcopilot-postgres \
-     psql -U resume_user -d resume_assistant \
-     < backend/app/src/main/resources/db/migration/init_outbox_message.sql
-   ```
+其他情況（外來或手動改過的結構、更早的 `init.sql` 快照、失敗或更新版本的遷移歷史）一律拒絕：資料庫保持原樣，後端不會就緒。日誌會列出它與最接近的已知狀態的差異。請對齊這些物件，或還原受支援版本做的備份，然後重新啟動。在兩個遷移之間中斷的升級會在下次啟動時繼續。
 
-2. **重建資料卷**（會清空所有資料）：
-   ```bash
-   docker-compose down -v
-   docker-compose up -d
-   ```
+### 舊版本遺留的設定
 
-> **生產環境說明**：生產環境使用 `spring.flyway.enabled=true`（見 `application-prod.yml`）。Flyway 會在啟動時自動套用待執行的遷移腳本，因此新增表會自動處理。
+請從私有變數檔中刪除以下幾行；後端、`db-migrate` 和 `scripts/deploy.py` 都會拒絕它們：
+
+- `FLYWAY_BASELINE_ON_MIGRATE=true` 和 `FLYWAY_BASELINE_VERSION`（帶 `SPRING_` 前綴的同樣適用）。
+- `prod` 設定下的 `SPRING_FLYWAY_ENABLED=false`。`dev` 下允許，此時後端只檢查資料庫是否為最新；Compose 中的 `db-migrate` 仍會升級。
+- `SPRING_FLYWAY_TARGET`、`SPRING_FLYWAY_TABLE`、`SPRING_FLYWAY_SCHEMAS`、`SPRING_FLYWAY_DEFAULT_SCHEMA` 和 `SPRING_FLYWAY_LOCATIONS`。
 
 ## 注意事項
 

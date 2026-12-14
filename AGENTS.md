@@ -33,8 +33,9 @@ Do not violate these. Ask before changing any of them.
 4. Schema changes must stay in sync across all four places:
    - Flyway migrations in `backend/app/src/main/resources/db/migration/`
    - Dev `backend/app/src/main/resources/db/init.sql` (`vector(1536)` on a single line; HNSW indexes need <= 2000 dims)
-   - The `db-migrate` service in `docker-compose.yml`
+   - The `db-migrate` service in `docker-compose.yml` (runs `SchemaUpgrader` from the backend image)
    - `AiChatSchemaHealthIndicator` in `backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/`
+   - The recognized states in `backend/app/src/main/resources/db/schema/known-states.txt`, regenerated as described in the migration `README.md`
 5. Refresh tokens live in HttpOnly cookies. Sensitive config values are masked in logs and responses.
 
 ## Workflow

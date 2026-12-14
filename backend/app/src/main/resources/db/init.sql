@@ -912,3 +912,14 @@ CREATE TABLE IF NOT EXISTS operational_error_events (
     CONSTRAINT uk_operational_error_attempt UNIQUE (source, attempt_id)
 );
 CREATE INDEX IF NOT EXISTS idx_operational_error_occurred ON operational_error_events (occurred_at DESC);
+
+
+-- ==========================================
+-- V16 / V33: Lookup indexes shared with migrated databases
+-- ==========================================
+-- The HNSW index of V17 depends on the embedding dimension, so init-db.sh creates it.
+CREATE INDEX IF NOT EXISTS idx_messages_sequence ON messages (conversation_id, sequence);
+CREATE INDEX IF NOT EXISTS idx_job_scores_job_resume ON job_scores (job_id, resume_version_id);
+CREATE INDEX IF NOT EXISTS idx_conversations_user_status ON conversations (user_id, status);
+CREATE INDEX IF NOT EXISTS idx_resume_vectors_status_created ON resume_vectors (status, created_at);
+CREATE INDEX IF NOT EXISTS idx_job_vectors_status_created ON job_vectors (status, created_at);

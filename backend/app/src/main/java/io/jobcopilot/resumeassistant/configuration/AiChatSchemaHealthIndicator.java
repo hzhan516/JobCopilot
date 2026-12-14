@@ -24,6 +24,14 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
             WITH required_columns(table_name, column_name) AS (
                 VALUES
                     ('dynamic_config', 'config_key'),
+                    ('dynamic_config', 'updated_by'),
+                    ('admin_audit_log', 'admin_user_id'),
+                    ('job_vectors', 'title'),
+                    ('job_vectors', 'description'),
+                    ('job_vectors', 'requirements'),
+                    ('job_vectors', 'raw_content'),
+                    ('job_vectors', 'source_file'),
+                    ('job_vectors', 'model_version'),
                     ('conversations', 'context_tokens'),
                     ('conversations', 'total_tokens_used'),
                     ('conversations', 'context_summary'),
@@ -48,7 +56,16 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
                     ('idx_conversations_ai_reply_pending'),
                     ('idx_outbox_due'),
                     ('idx_outbox_stale_processing'),
-                    ('idx_operational_error_occurred')
+                    ('idx_operational_error_occurred'),
+                    ('uk_operational_error_attempt'),
+                    ('idx_audit_log_admin'),
+                    ('idx_audit_log_created'),
+                    ('idx_job_vectors_fts')
+            ), history_references(table_name, column_name) AS (
+                -- A user's deletion must null these references instead of failing or removing history.
+                VALUES
+                    ('admin_audit_log', 'admin_user_id'),
+                    ('dynamic_config', 'updated_by')
             )
             SELECT 'column:' || required.table_name || '.' || required.column_name
             FROM required_columns required
@@ -64,6 +81,20 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
               ON actual.schemaname = 'public'
              AND actual.indexname = required.index_name
             WHERE actual.indexname IS NULL
+            UNION ALL
+            SELECT 'foreign-key:' || required.table_name || '.' || required.column_name
+            FROM history_references required
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM pg_constraint reference
+                JOIN pg_attribute referencing ON referencing.attrelid = reference.conrelid
+                 AND referencing.attnum = reference.conkey[1]
+                WHERE reference.conrelid = to_regclass('public.' || required.table_name)
+                  AND reference.confrelid = to_regclass('public.users')
+                  AND referencing.attname = required.column_name
+                  AND NOT referencing.attnotnull
+                  AND reference.confdeltype = 'n'
+            )
             ORDER BY 1
             """;
 

@@ -15,6 +15,15 @@ spring:
       data-source-properties:
         socketTimeout: 30
 
+  # Every profile upgrades through SchemaUpgrader, which recognizes existing databases before writing.
+  flyway:
+    enabled: ${SPRING_FLYWAY_ENABLED:true}
+    # A separate connection: the pool's read timeout must not cut off a long migration.
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    locations: classpath:db/migration
+
   # Lettuce queues commands for 60 s while disconnected; a Redis outage must fail fast instead.
   data:
     redis:

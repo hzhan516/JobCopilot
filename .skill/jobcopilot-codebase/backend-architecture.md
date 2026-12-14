@@ -173,7 +173,7 @@ Success messages are resolved via the injected `MessageProvider` (i18n). Error r
 ## Profile-Specific Behavior
 
 - **dev** (`application-dev.yml`):
-  - Flyway disabled by default (`spring.flyway.enabled: false`)
+  - Flyway enabled; `spring.flyway.enabled=false` only checks that the database is current
   - JWT access token expires in 24 hours, refresh token in 7 days
   - Debug logging for Hibernate SQL and application logs
   - Email verification disabled by default

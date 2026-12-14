@@ -220,30 +220,32 @@ Alternatively, if message loss is acceptable, use the same `reset-rabbitmq-queue
 
 ## Database Initialization vs. Migration
 
-The development environment disables Flyway (`spring.flyway.enabled=false` in `application-dev.yml`). Instead, PostgreSQL initialization relies on `docker-entrypoint-initdb.d`, which **only runs on the first database initialization** (when the data directory is empty).
+A new `postgres-data` volume is initialized from `backend/app/src/main/resources/db/init.sql`. Every later change is a Flyway migration in `db/migration/`, applied automatically in both profiles:
 
-### New Environment
+- **Compose**: the one-shot `db-migrate` service upgrades the database with the backend image before the backend starts. Rebuild the images when you update the code (`docker compose up -d --build`). A `db-migrate` that fails with `ClassNotFoundException` is running an image built before this step existed.
+- **Other installations** (Kubernetes, a locally started backend): the backend upgrades at startup. Replicas take turns through a database lock.
 
-When starting with a fresh `postgres-data` volume, all `.sql` files in `backend/app/src/main/resources/db/migration/` are executed alphabetically by `docker-entrypoint-initdb.d`. New tables (e.g., `outbox_message`) are created automatically.
+### Supported starting states
 
-### Existing Environment
+Back up the database (`pg_dump`) before an upgrade. The schema is recognized before anything is written:
 
-If the database has already been initialized, adding a new `.sql` file will **not** cause it to run automatically. You have two options:
+| Database | What happens |
+|----------|--------------|
+| Empty | All migrations run |
+| Migrated by Flyway (any version) | Pending migrations run |
+| Built from the current `init.sql`, or the one shipped before V33 | Adopted at the equivalent version |
+| Built from the `init.sql` that predates the admin tables, with or without the earlier `db-migrate` replay | Adopted at V24, then completed |
+| The same, but wrongly baselined at V32 by the earlier production default | Repaired forward by V33 |
 
-1. **Manual SQL execution** (recommended for dev environments with data):
-   ```bash
-   docker exec -i jobcopilot-postgres \
-     psql -U resume_user -d resume_assistant \
-     < backend/app/src/main/resources/db/migration/init_outbox_message.sql
-   ```
+Anything else (a foreign or hand-changed schema, an older `init.sql` snapshot, a failed or newer migration history) is refused: the database stays unchanged and the backend does not become ready. The log lists how it differs from the closest known state. Reconcile those objects, or restore a backup made by a supported release, then start again. An upgrade interrupted between two migrations continues on the next start.
 
-2. **Recreate the volume** (destroys all data):
-   ```bash
-   docker-compose down -v
-   docker-compose up -d
-   ```
+### Settings from earlier releases
 
-> **Production Note**: Production uses `spring.flyway.enabled=true` (see `application-prod.yml`). Flyway applies pending migrations on startup automatically.
+Remove these lines from your private variable file; the backend, `db-migrate` and `scripts/deploy.py` refuse them:
+
+- `FLYWAY_BASELINE_ON_MIGRATE=true` and `FLYWAY_BASELINE_VERSION` (also with the `SPRING_` prefix).
+- `SPRING_FLYWAY_ENABLED=false` with the `prod` profile. With `dev` it is allowed and makes the backend only check that the database is current; `db-migrate` still upgrades under Compose.
+- `SPRING_FLYWAY_TARGET`, `SPRING_FLYWAY_TABLE`, `SPRING_FLYWAY_SCHEMAS`, `SPRING_FLYWAY_DEFAULT_SCHEMA` and `SPRING_FLYWAY_LOCATIONS`.
 
 ## Troubleshooting
 

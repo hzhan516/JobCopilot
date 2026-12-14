@@ -68,6 +68,7 @@ python3 scripts/deploy.py up --mode yaml --env-file private.env \
 
 - Compose 資料卷的憑證沒有紀錄（缺少先前執行產生的 `<env-file>.d/<project>/compose.env`），或紀錄與變數檔不一致。將實際部署值寫入檔案，並帶一次 `--credentials-rotated`。
 - 必填鍵缺漏或為空、別名衝突，或密碼仍是舊版內建的預設值（`resume_pass`、`guest`、`minioadmin`）。先前版本內建這些預設值：先在執行中的資料儲存裡修改（PostgreSQL 用 `ALTER USER`，RabbitMQ 用 `rabbitmqctl change_password`；MinIO 和 Redis 重啟時採用新值），把新值寫入檔案，並帶一次 `--credentials-rotated`。
+- 會略過或偽造遷移的資料庫升級設定：`FLYWAY_BASELINE_ON_MIGRATE=true`、`FLYWAY_BASELINE_VERSION`，或 `prod` 下的 `SPRING_FLYWAY_ENABLED=false`。刪除這些行；見[資料庫初始化與遷移](DOCKER_DEPLOY.md#資料庫初始化與遷移)。
 - 非本工具建立的命名空間。僅當該命名空間確屬本次安裝時才使用 `--adopt-namespace`。
 - 現有 Secret 中的憑證與檔案不一致。請把已部署的值複製到檔案中；腳本不會替你輪換憑證。
 - 資料卷存在但找不到建立它們時使用的 Secret。從 chart 自管 Secret 遷移時傳入 `--previous-secret <舊名稱>`，腳本比對憑證後寫入新 Secret。

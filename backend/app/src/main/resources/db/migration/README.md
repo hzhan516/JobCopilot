@@ -1,7 +1,9 @@
 # Database migrations
 
-Flyway applies these scripts in version order under the `prod` profile. The `dev` profile skips them and
-bootstraps from `../init.sql` instead.
+Every profile applies these scripts in version order through `SchemaUpgrader`, which recognizes an existing
+database from its catalog before writing anything. A new volume is bootstrapped from `../init.sql` and then
+adopted. Supported starting states and recovery are described in
+[the deployment guide](../../../../../../../docs/deployment/DOCKER_DEPLOY.md#database-initialization-vs-migration).
 
 ## History worth knowing
 
@@ -11,14 +13,14 @@ bootstraps from `../init.sql` instead.
 - `V28` creates `outbox_message` and `V31` adds the `job_vectors` columns the entities use. Both used to exist
   only in `init.sql`, so a database built from migrations alone could not start.
 
-## Existing databases
+- `V33` repairs databases that the former production default baselined at `V32` without running `V25`+.
 
-- **Managed by Flyway (history up to `V24`)**: nothing to do; the new scripts apply in order.
-- **Built from `init.sql`, no schema history table**: set `FLYWAY_BASELINE_VERSION` to the version `init.sql`
-  represents (default: the newest script). Flyway then records that baseline and applies only later scripts.
-  `FLYWAY_BASELINE_ON_MIGRATE=false` turns this off.
-- **Empty database**: all scripts run.
+## Adding a migration
 
-`FlywayMigrationCompatibilityTest` exercises all three cases and compares the migrated columns with `init.sql`.
-When you add a script, add the same change to `init.sql` and raise the default of `FLYWAY_BASELINE_VERSION` in
-`application-prod.yml`; the test fails if you forget.
+1. Add the script and the same change to `../init.sql`. Never edit a published script.
+2. Regenerate the recognized schema states and commit the result:
+   `mvn -pl app -am test -Dtest=KnownSchemasTest -Dsurefire.failIfNoSpecifiedTests=false -Dschema.manifest.write=true`
+3. `KnownSchemasTest` records the new version for migrated databases (`f<N>`), which is what the current
+   `init.sql` must equal. A state that only an older `init.sql` can produce must be added to that test with its
+   snapshot; never mark a database as having a structure it does not have.
+4. Extend `AiChatSchemaHealthIndicator` when the application cannot run without the new objects.

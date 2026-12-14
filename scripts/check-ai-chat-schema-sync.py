@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 
@@ -78,14 +79,7 @@ def main() -> int:
 
         compose_markers = {
             "db-migrate:",
-            "/migrations/V25__admin_infrastructure.sql",
-            "/migrations/V26__dynamic_config.sql",
-            "/migrations/V27__chat_context_compaction.sql",
-            "/migrations/V28__outbox_message.sql",
-            "/migrations/V29__ai_chat_request_state_and_outbox_retry.sql",
-            "/migrations/V30__operational_error_events.sql",
-            "/migrations/V31__align_job_vectors.sql",
-            "/migrations/V32__user_deletion_keeps_history.sql",
+            "configuration.schema.SchemaUpgradeCommand",
             "condition: service_completed_successfully",
         }
         require_all(compose, compose_markers, "Compose dev upgrade gate", failures)
@@ -102,8 +96,17 @@ def main() -> int:
                 "operational_error_events",
                 "idx_operational_error_occurred",
                 "admin_audit_log",
+                "idx_audit_log_admin",
+                "idx_audit_log_created",
+                "idx_job_vectors_fts",
+                "uk_operational_error_attempt",
             }
         )
+        converge_sql = read(MIGRATION_DIR / "V33__converge_legacy_schemas.sql")
+        for statement in re.findall(r"CREATE INDEX IF NOT EXISTS (idx_\w+)", converge_sql):
+            if statement != "idx_job_vectors_embedding_hnsw" and statement not in init_sql:
+                failures.append(f"dev init.sql does not include V33 index {statement}")
+
         for table in ("admin_audit_log", "operational_error_events"):
             if f"CREATE TABLE IF NOT EXISTS {table}" not in init_sql:
                 failures.append(f"dev init.sql does not include {table}")

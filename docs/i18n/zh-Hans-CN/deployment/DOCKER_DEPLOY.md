@@ -328,30 +328,32 @@ docker-compose up -d --build backend
 
 ## 数据库初始化与迁移
 
-开发环境禁用了 Flyway（`application-dev.yml` 中 `spring.flyway.enabled=false`）。数据库初始化依赖于 `docker-entrypoint-initdb.d`，该机制**仅在数据库首次初始化**（数据目录为空）时执行一次。
+全新的 `postgres-data` 卷由 `backend/app/src/main/resources/db/init.sql` 初始化。之后的所有变更都是 `db/migration/` 中的 Flyway 迁移，两个配置文件下都会自动执行：
 
-### 全新环境
+- **Compose**：一次性服务 `db-migrate` 在后端启动前，用后端镜像升级数据库。更新代码后请重新构建镜像（`docker compose up -d --build`）。`db-migrate` 报 `ClassNotFoundException` 说明用的是此步骤出现之前构建的镜像。
+- **其他安装方式**（Kubernetes、本地启动后端）：后端在启动时升级。多个副本通过数据库锁依次执行。
 
-使用全新的 `postgres-data` 卷启动时，`docker-entrypoint-initdb.d` 会按字母顺序执行 `backend/app/src/main/resources/db/migration/` 目录下的所有 `.sql` 文件。新增的数据表（如 `outbox_message`）会自动创建。
+### 支持的起始状态
 
-### 已有环境
+升级前请先备份数据库（`pg_dump`）。写入任何内容之前会先识别结构：
 
-如果数据库已经初始化过，新增 `.sql` 文件**不会**自动执行。有两种处理方式：
+| 数据库 | 处理方式 |
+|--------|----------|
+| 空库 | 执行全部迁移 |
+| 由 Flyway 迁移（任意版本） | 执行待处理的迁移 |
+| 由当前 `init.sql` 或 V33 之前发布的 `init.sql` 建立 | 按等价版本纳入管理 |
+| 由早于管理表的 `init.sql` 建立（无论是否跑过旧版 `db-migrate` 重放） | 按 V24 纳入，再补齐 |
+| 同上，但被旧版生产默认值误标为 V32 基线 | 由 V33 向前修复 |
 
-1. **手动执行 SQL**（推荐用于有数据的开发环境）：
-   ```bash
-   docker exec -i jobcopilot-postgres \
-     psql -U resume_user -d resume_assistant \
-     < backend/app/src/main/resources/db/migration/init_outbox_message.sql
-   ```
+其他情况（外来或手工改过的结构、更早的 `init.sql` 快照、失败或更新版本的迁移历史）一律拒绝：数据库保持原样，后端不会就绪。日志会列出它与最接近的已知状态的差异。请对齐这些对象，或恢复受支持版本做的备份，然后重新启动。在两个迁移之间中断的升级会在下次启动时继续。
 
-2. **重建数据卷**（会清空所有数据）：
-   ```bash
-   docker-compose down -v
-   docker-compose up -d
-   ```
+### 旧版本遗留的设置
 
-> **生产环境说明**：生产环境使用 `spring.flyway.enabled=true`（见 `application-prod.yml`）。Flyway 会在启动时自动应用待执行的迁移脚本，因此新增表会自动处理。
+请从私有变量文件中删除以下行；后端、`db-migrate` 和 `scripts/deploy.py` 都会拒绝它们：
+
+- `FLYWAY_BASELINE_ON_MIGRATE=true` 和 `FLYWAY_BASELINE_VERSION`（带 `SPRING_` 前缀的同样适用）。
+- `prod` 配置下的 `SPRING_FLYWAY_ENABLED=false`。`dev` 下允许，此时后端只检查数据库是否为最新；Compose 中的 `db-migrate` 仍会升级。
+- `SPRING_FLYWAY_TARGET`、`SPRING_FLYWAY_TABLE`、`SPRING_FLYWAY_SCHEMAS`、`SPRING_FLYWAY_DEFAULT_SCHEMA` 和 `SPRING_FLYWAY_LOCATIONS`。
 
 ## 注意事项
 

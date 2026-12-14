@@ -15,6 +15,7 @@ Dependencies point inward: `trigger -> api -> app -> domain`, with `infrastructu
 
 ## Rules
 
+- Only `SchemaUpgrader` changes an existing database. It refuses unknown schemas before writing; never re-enable `baseline-on-migrate`, `repair` or a configurable baseline version.
 - Publish MQ messages through the transactional Outbox only, never directly inside a `@Transactional` business method.
 - A schema change touches all four places listed in the root invariants. Run `python3 scripts/check-ai-chat-schema-sync.py` from the repo root afterwards.
 - Never put secrets in `application*.yml`; reference environment variables.

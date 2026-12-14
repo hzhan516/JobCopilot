@@ -221,7 +221,7 @@ openssl rand -base64 48
 | **Purpose** | Activates a Spring Boot configuration profile. |
 | **Default** | `dev` |
 | **Valid values** | `dev`, `prod`, `test` |
-| **Security notes** | The `dev` profile disables Flyway, uses a 24-hour JWT expiry, and enables verbose error messages. **Never use `dev` in production.** The `prod` profile enables Flyway validation, sets 1-hour JWT expiry, and hides stack traces from API responses. |
+| **Security notes** | The `dev` profile uses a 24-hour JWT expiry and enables verbose error messages. **Never use `dev` in production.** The `prod` profile validates the entity mapping, sets 1-hour JWT expiry, and hides stack traces from API responses. |
 | **Common mistakes** | Deploying with `SPRING_PROFILES_ACTIVE=dev` in production. |
 
 ### `SPRING_APPLICATION_NAME`
@@ -238,11 +238,11 @@ openssl rand -base64 48
 
 | Field | Value |
 |-------|-------|
-| **Purpose** | Whether to run Flyway database migrations on startup. |
-| **Default** | `false` (dev) / `true` (prod) |
-| **Valid values** | `true`, `false` |
-| **Security notes** | Disabling Flyway in production prevents schema updates, which may cause runtime errors when the code expects newer tables or columns. Only disable if you manage schema changes manually. |
-| **Common mistakes** | <ul><li>Setting `false` in production and forgetting to apply migrations manually.</li><li>Changing this after the database has been initialized without understanding the impact on existing data.</li></ul> |
+| **Purpose** | Whether the backend upgrades the database on startup. See [Database Initialization vs. Migration](DOCKER_DEPLOY.md#database-initialization-vs-migration). |
+| **Default** | `true` (all profiles) |
+| **Valid values** | `true`; `false` only with `dev`, where it makes the backend check instead of upgrade |
+| **Security notes** | The `prod` profile refuses to start with `false`. |
+| **Common mistakes** | Keeping `SPRING_FLYWAY_ENABLED=false` copied from an earlier example file when switching to `prod`. |
 
 ---
 
