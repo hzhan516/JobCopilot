@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-11T04:05:18Z",
-  "updated_at": "2026-12-13T18:03:01Z",
+  "updated_at": "2026-12-14T20:26:47Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -51,29 +51,11 @@
       "size": 955,
       "normalized_sha256": "22b8fc3f8c6a5a8bbf800876087abd36520656e1aebdb179b3613d138bc5e26f"
     },
-    ".github/dependabot.yml": {
-      "role": "index",
-      "sha256": "b380c064dcbf3c3ba9d10e7e94404fa053c800e389a0cb517870eb4370a7a5ca",
-      "size": 5921,
-      "normalized_sha256": "b380c064dcbf3c3ba9d10e7e94404fa053c800e389a0cb517870eb4370a7a5ca"
-    },
-    ".github/workflows/block-major-upgrades.yml": {
-      "role": "index",
-      "sha256": "01691f4a2cba7c45a05a51b041f7c4d0e0bdb36ffa115b262e15d415bfd79c6a",
-      "size": 3607,
-      "normalized_sha256": "01691f4a2cba7c45a05a51b041f7c4d0e0bdb36ffa115b262e15d415bfd79c6a"
-    },
     ".github/workflows/ci.yml": {
       "role": "index",
       "sha256": "5a911bd8465c8b2dc3792964610c415fc7df0e532c42708e05a04548ccaeedf5",
       "size": 11256,
       "normalized_sha256": "5a911bd8465c8b2dc3792964610c415fc7df0e532c42708e05a04548ccaeedf5"
-    },
-    ".github/workflows/dependabot-auto-merge.yml": {
-      "role": "index",
-      "sha256": "4076305cdb1a1c53c1f9813f0841b1601a9918e604b0710bf6a08d8e62a3dd58",
-      "size": 2409,
-      "normalized_sha256": "4076305cdb1a1c53c1f9813f0841b1601a9918e604b0710bf6a08d8e62a3dd58"
     },
     ".github/workflows/dependency-check-nightly.yml": {
       "role": "index",
@@ -197,9 +179,9 @@
     },
     ".skill/jobcopilot-codebase/conventions.md": {
       "role": "index",
-      "sha256": "3e5f048f14164bd1a4471436dc72c18d11e347afbabc93a2852de1d9928a6f2a",
-      "size": 9951,
-      "normalized_sha256": "3e5f048f14164bd1a4471436dc72c18d11e347afbabc93a2852de1d9928a6f2a"
+      "sha256": "2f79eb851e9bdecd963a2f52c7db5585bfe77809af6a2e18f12dec13df234314",
+      "size": 9482,
+      "normalized_sha256": "2f79eb851e9bdecd963a2f52c7db5585bfe77809af6a2e18f12dec13df234314"
     },
     ".skill/jobcopilot-codebase/data-flows.md": {
       "role": "index",
@@ -773,9 +755,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "72a2c85be97589517ace19edbbb283b9353ff84a92a2a8480cdaa7be0fb1e6a7",
-      "size": 361093,
-      "normalized_sha256": "72a2c85be97589517ace19edbbb283b9353ff84a92a2a8480cdaa7be0fb1e6a7"
+      "sha256": "b296ff6abbdc32a4cf16f6903c4a7bfbffeae28b8b7f4b7c4ab40eab82a5edb5",
+      "size": 359936,
+      "normalized_sha256": "b296ff6abbdc32a4cf16f6903c4a7bfbffeae28b8b7f4b7c4ab40eab82a5edb5"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -4703,9 +4685,9 @@
     },
     "docs/deployment/dependency-management.md": {
       "role": "index",
-      "sha256": "6d69219d10f33c70cde9bf6991a5ea048cecd8e9fa90e85fc32d8c7b5c45191d",
-      "size": 5881,
-      "normalized_sha256": "6d69219d10f33c70cde9bf6991a5ea048cecd8e9fa90e85fc32d8c7b5c45191d"
+      "sha256": "0fe1f4fff5575778d2496bc9edfbad05b0d276082ef1dee324ad30bea149c578",
+      "size": 2394,
+      "normalized_sha256": "0fe1f4fff5575778d2496bc9edfbad05b0d276082ef1dee324ad30bea149c578"
     },
     "docs/deployment/env-setup.html": {
       "role": "index",
@@ -5297,9 +5279,9 @@
     },
     "docs/i18n/zh-Hans-CN/deployment/dependency-management.md": {
       "role": "index",
-      "sha256": "159372e24900f53c370d2df4f098e452a23e4372b9491fae738fb148c38b556a",
-      "size": 3254,
-      "normalized_sha256": "159372e24900f53c370d2df4f098e452a23e4372b9491fae738fb148c38b556a"
+      "sha256": "b382ed4936f726feab81efdbf403d134d95ad3aeb5aa05897b2b3a34f9c831fe",
+      "size": 1492,
+      "normalized_sha256": "b382ed4936f726feab81efdbf403d134d95ad3aeb5aa05897b2b3a34f9c831fe"
     },
     "docs/i18n/zh-Hans-CN/deployment/environment-variables.md": {
       "role": "index",
@@ -5519,9 +5501,9 @@
     },
     "docs/i18n/zh-Hant-TW/deployment/dependency-management.md": {
       "role": "index",
-      "sha256": "5d5ee411d8592e4fe90ca07058ae919a0842a7cb2527e473f055998e91b5fb14",
-      "size": 3299,
-      "normalized_sha256": "5d5ee411d8592e4fe90ca07058ae919a0842a7cb2527e473f055998e91b5fb14"
+      "sha256": "cddab19c6b9381ccf5a06ad26ad5508e2bed80787606b4b9ce0028ebf3053bb6",
+      "size": 1519,
+      "normalized_sha256": "cddab19c6b9381ccf5a06ad26ad5508e2bed80787606b4b9ce0028ebf3053bb6"
     },
     "docs/i18n/zh-Hant-TW/deployment/environment-variables.md": {
       "role": "index",
