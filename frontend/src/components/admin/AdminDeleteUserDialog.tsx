@@ -11,27 +11,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { adminErrorMessage } from '@/utils/adminError';
 
 interface AdminDeleteUserDialogProps {
   open: boolean;
   email: string;
-  /** True when the account is already deleted, so confirming removes it and all of its data for good. */
-  permanent: boolean;
+  /** Both are recoverable changes; permanent deletion is not offered while it is paused. */
+  mode: 'delete' | 'restore';
   onOpenChange: (open: boolean) => void;
   onConfirm: (password: string) => Promise<void>;
 }
 
-/** High-risk confirmation: the administrator re-enters their own password before any delete. */
-export function AdminDeleteUserDialog({ open, email, permanent, onOpenChange, onConfirm }: AdminDeleteUserDialogProps) {
+/** High-risk confirmation: the administrator re-enters their own password before a delete or restore. */
+export function AdminDeleteUserDialog({ open, email, mode, onOpenChange, onConfirm }: AdminDeleteUserDialogProps) {
   const { t } = useTranslation();
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState('');
 
   const close = (next: boolean) => {
     if (!next) {
       setPassword('');
-      setFailed(false);
+      setFailure('');
     }
     onOpenChange(next);
   };
@@ -40,12 +41,12 @@ export function AdminDeleteUserDialog({ open, email, permanent, onOpenChange, on
     event.preventDefault();
     if (!password || busy) return;
     setBusy(true);
-    setFailed(false);
+    setFailure('');
     try {
       await onConfirm(password);
       close(false);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailure(adminErrorMessage(error, t, t('admin.users.deleteDialog.failed')));
     } finally {
       setBusy(false);
     }
@@ -58,10 +59,10 @@ export function AdminDeleteUserDialog({ open, email, permanent, onOpenChange, on
           <DialogHeader>
             <DialogTitle className="flex items-center text-red-600">
               <AlertTriangle className="w-5 h-5 mr-2" />
-              {t(permanent ? 'admin.users.deleteDialog.permanentTitle' : 'admin.users.deleteDialog.title')}
+              {t(`admin.users.${mode}Dialog.title`)}
             </DialogTitle>
             <DialogDescription className="text-red-600 font-medium">
-              {t(permanent ? 'admin.users.deleteDialog.permanentWarning' : 'admin.users.deleteDialog.warning', { email })}
+              {t(`admin.users.${mode}Dialog.warning`, { email })}
             </DialogDescription>
           </DialogHeader>
           <p className="text-sm">{t('admin.users.deleteDialog.passwordPrompt')}</p>
@@ -72,11 +73,11 @@ export function AdminDeleteUserDialog({ open, email, permanent, onOpenChange, on
             autoComplete="current-password"
             aria-label={t('admin.users.deleteDialog.passwordLabel')}
           />
-          {failed && <p role="alert" className="text-sm text-red-600">{t('admin.users.deleteDialog.failed')}</p>}
+          {failure && <p role="alert" className="text-sm text-red-600">{failure}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => close(false)}>{t('common.cancel')}</Button>
             <Button type="submit" variant="destructive" disabled={!password || busy}>
-              {t(permanent ? 'admin.users.deleteDialog.confirmPermanent' : 'admin.users.deleteDialog.confirm')}
+              {t(`admin.users.${mode}Dialog.confirm`)}
             </Button>
           </DialogFooter>
         </form>

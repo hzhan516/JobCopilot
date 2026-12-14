@@ -7,7 +7,6 @@ import io.jobcopilot.resumeassistant.domain.conversation.repository.Conversation
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
-import io.jobcopilot.resumeassistant.application.user.AccountPurgeService;
 import io.jobcopilot.resumeassistant.domain.user.entity.User;
 import io.jobcopilot.resumeassistant.domain.user.entity.UserCredential;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserCredentialRepository;
@@ -50,7 +49,6 @@ class AdminUserFacadeImplTest {
     @Mock private UserRepository userRepository;
     @Mock private UserCredentialRepository userCredentialRepository;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private AccountPurgeService accountPurgeService;
     @Mock private AuditLogRepository auditLogRepository;
     @Mock private ResumeGroupRepository resumeGroupRepository;
     @Mock private JobRepository jobRepository;
@@ -62,6 +60,9 @@ class AdminUserFacadeImplTest {
     @BeforeEach
     void setUp() {
         testUser = User.create("user@test.com", OAuthProvider.EMAIL);
+        User actor = User.create("actor@test.com", OAuthProvider.EMAIL);
+        actor.updateRole(UserRole.ADMIN);
+        when(userRepository.findById(ADMIN_ID)).thenReturn(Optional.of(actor));
         when(auditLogRepository.save(any())).thenReturn(null);
         when(resumeGroupRepository.countByUserId(any())).thenReturn(0L);
         when(jobRepository.countByUserId(any())).thenReturn(0L);
@@ -129,7 +130,7 @@ class AdminUserFacadeImplTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
         when(userRepository.save(any())).thenReturn(testUser);
 
-        var result = facade.updateUserRole(USER_ID, "ADMIN", ADMIN_ID);
+        var result = facade.updateUserRole(USER_ID, "ADMIN", ADMIN_ID, 0L);
 
         assertThat(result.role()).isEqualTo("ADMIN");
     }
@@ -140,7 +141,7 @@ class AdminUserFacadeImplTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
         when(userRepository.save(any())).thenReturn(testUser);
 
-        var result = facade.updateUserStatus(USER_ID, "SUSPENDED", ADMIN_ID);
+        var result = facade.updateUserStatus(USER_ID, "SUSPENDED", ADMIN_ID, 0L);
 
         assertThat(result.status()).isEqualTo("SUSPENDED");
     }
@@ -161,24 +162,58 @@ class AdminUserFacadeImplTest {
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
         when(userRepository.save(any())).thenReturn(testUser);
 
-        facade.deleteUser(USER_ID, ADMIN_ID, PASSWORD);
+        facade.deleteUser(USER_ID, ADMIN_ID, PASSWORD, null);
 
         assertThat(testUser.getStatus()).isEqualTo(UserStatus.DELETED);
-        verify(accountPurgeService, never()).purge(any());
         verify(auditLogRepository).save(any());
     }
 
     @Test
-    @DisplayName("Deleting an already deleted account removes it and its data permanently")
-    void secondDeleteIsPermanent() {
+    @DisplayName("Deleting an already deleted account changes nothing and writes no audit entry")
+    void repeatedDeleteChangesNothing() {
         adminKnowsPassword();
         testUser.updateStatus(UserStatus.DELETED);
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
 
-        facade.deleteUser(USER_ID, ADMIN_ID, PASSWORD);
+        facade.deleteUser(USER_ID, ADMIN_ID, PASSWORD, null);
 
-        verify(accountPurgeService).purge(USER_ID);
-        verify(auditLogRepository).save(any());
+        verify(userRepository, never()).save(any());
+        verify(auditLogRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("A version the caller no longer holds is reported as a conflict")
+    void staleVersionIsRefused() {
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
+
+        assertThatThrownBy(() -> facade.updateUserStatus(USER_ID, "SUSPENDED", ADMIN_ID, 7L))
+                .extracting("reason").isEqualTo(AdminOperationException.Reason.CONFLICT);
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Restore needs the version the administrator saw and returns the account suspended")
+    void restoreNeedsVersionAndSuspends() {
+        adminKnowsPassword();
+        testUser.updateStatus(UserStatus.DELETED);
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any())).thenReturn(testUser);
+
+        assertThatThrownBy(() -> facade.restoreUser(USER_ID, ADMIN_ID, PASSWORD, null))
+                .isInstanceOf(AdminOperationException.class);
+        var restored = facade.restoreUser(USER_ID, ADMIN_ID, PASSWORD, 0L);
+
+        assertThat(restored.status()).isEqualTo("SUSPENDED");
+    }
+
+    @Test
+    @DisplayName("An actor who is no longer an active administrator changes nothing")
+    void demotedActorIsForbidden() {
+        when(userRepository.findById(ADMIN_ID)).thenReturn(Optional.of(testUser));
+
+        assertThatThrownBy(() -> facade.updateUserStatus(USER_ID, "SUSPENDED", ADMIN_ID, null))
+                .extracting("reason").isEqualTo(AdminOperationException.Reason.FORBIDDEN);
+        verify(userRepository, never()).save(any());
     }
 
     @Test
@@ -187,24 +222,21 @@ class AdminUserFacadeImplTest {
         adminKnowsPassword();
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(testUser));
 
-        assertThatThrownBy(() -> facade.deleteUser(USER_ID, ADMIN_ID, "wrong"))
+        assertThatThrownBy(() -> facade.deleteUser(USER_ID, ADMIN_ID, "wrong", null))
                 .isInstanceOf(AdminOperationException.class);
-        assertThatThrownBy(() -> facade.deleteUser(USER_ID, ADMIN_ID, null))
+        assertThatThrownBy(() -> facade.deleteUser(USER_ID, ADMIN_ID, null, null))
                 .isInstanceOf(AdminOperationException.class);
         verify(userRepository, never()).save(any());
-        verify(accountPurgeService, never()).purge(any());
     }
 
     @Test
     @DisplayName("An admin cannot suspend, demote or delete their own account")
     void rejectsChangesToOwnAccount() {
-        when(userRepository.findById(ADMIN_ID)).thenReturn(Optional.of(testUser));
-
-        assertThatThrownBy(() -> facade.updateUserStatus(ADMIN_ID, "SUSPENDED", ADMIN_ID))
+        assertThatThrownBy(() -> facade.updateUserStatus(ADMIN_ID, "SUSPENDED", ADMIN_ID, null))
                 .isInstanceOf(LocalizedException.class);
-        assertThatThrownBy(() -> facade.updateUserRole(ADMIN_ID, "JOB_SEEKER", ADMIN_ID))
+        assertThatThrownBy(() -> facade.updateUserRole(ADMIN_ID, "JOB_SEEKER", ADMIN_ID, null))
                 .isInstanceOf(LocalizedException.class);
-        assertThatThrownBy(() -> facade.deleteUser(ADMIN_ID, ADMIN_ID, PASSWORD))
+        assertThatThrownBy(() -> facade.deleteUser(ADMIN_ID, ADMIN_ID, PASSWORD, null))
                 .isInstanceOf(LocalizedException.class);
         verify(userRepository, never()).save(any());
     }
@@ -222,7 +254,7 @@ class AdminUserFacadeImplTest {
         User googleUser = User.create("g@test.com", OAuthProvider.GOOGLE);
         when(userRepository.findById(googleUser.getId())).thenReturn(Optional.of(googleUser));
 
-        assertThatThrownBy(() -> facade.updateUserRole(googleUser.getId(), "ADMIN", ADMIN_ID))
+        assertThatThrownBy(() -> facade.updateUserRole(googleUser.getId(), "ADMIN", ADMIN_ID, null))
                 .isInstanceOf(AdminOperationException.class);
         verify(userRepository, never()).save(any());
     }
@@ -232,26 +264,25 @@ class AdminUserFacadeImplTest {
     void shouldKeepAtLeastOneActiveAdmin() {
         adminKnowsPassword();
         UUID lastAdmin = activeAdmin().getId();
-        when(userRepository.lockActiveAdminIds()).thenReturn(List.of(lastAdmin));
+        when(userRepository.findActiveAdminIds()).thenReturn(List.of(lastAdmin));
 
-        assertThatThrownBy(() -> facade.updateUserRole(lastAdmin, "JOB_SEEKER", ADMIN_ID))
+        assertThatThrownBy(() -> facade.updateUserRole(lastAdmin, "JOB_SEEKER", ADMIN_ID, null))
                 .isInstanceOf(AdminOperationException.class);
-        assertThatThrownBy(() -> facade.updateUserStatus(lastAdmin, "SUSPENDED", ADMIN_ID))
+        assertThatThrownBy(() -> facade.updateUserStatus(lastAdmin, "SUSPENDED", ADMIN_ID, null))
                 .isInstanceOf(AdminOperationException.class);
-        assertThatThrownBy(() -> facade.deleteUser(lastAdmin, ADMIN_ID, PASSWORD))
+        assertThatThrownBy(() -> facade.deleteUser(lastAdmin, ADMIN_ID, PASSWORD, null))
                 .isInstanceOf(AdminOperationException.class);
         verify(userRepository, never()).save(any());
-        verify(accountPurgeService, never()).purge(any());
     }
 
     @Test
     @DisplayName("Should allow removing an administrator while another active one remains")
     void shouldAllowWhenAnotherAdminRemains() {
         UUID target = activeAdmin().getId();
-        when(userRepository.lockActiveAdminIds()).thenReturn(List.of(target, UUID.randomUUID()));
+        when(userRepository.findActiveAdminIds()).thenReturn(List.of(target, UUID.randomUUID()));
         when(userRepository.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        facade.updateUserStatus(target, "SUSPENDED", ADMIN_ID);
+        facade.updateUserStatus(target, "SUSPENDED", ADMIN_ID, null);
 
         verify(userRepository).save(any());
     }

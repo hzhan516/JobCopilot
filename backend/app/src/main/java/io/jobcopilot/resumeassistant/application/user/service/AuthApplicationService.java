@@ -161,6 +161,13 @@ public class AuthApplicationService {
         return savedUser;
     }
 
+    /** A promotion takes effect only through an administrator sign-in, never by refreshing an earlier session. */
+    private void requireNoElevation(User user, String sessionRole) {
+        if (user.getRole() == UserRole.ADMIN && !UserRole.ADMIN.name().equals(sessionRole)) {
+            throw new AuthException(AuthException.ErrorType.TOKEN_INVALID);
+        }
+    }
+
     /** Reuses the credential error so callers cannot probe which accounts are suspended. */
     private void requireActive(User user) {
         if (user.getStatus() != UserStatus.ACTIVE) {
@@ -212,6 +219,7 @@ public class AuthApplicationService {
                 .orElseThrow(() -> new AuthException(AuthException.ErrorType.INVALID_CREDENTIALS));
 
         requireActive(user);
+        requireNoElevation(user, tokenService.getRoleFromToken(refreshToken));
 
         TokenPair tokens = tokenService.generateTokenPair(userId, user.getRole().name());
         return new AuthTokenResult(user, tokens);

@@ -170,11 +170,11 @@ describe('Profile page', () => {
     expect(screen.getByText('profile.subtitle')).toBeInTheDocument()
   })
 
-  it('opens the delete-account dialog from the danger zone', () => {
+  it('disables account deletion and says why while it is paused', () => {
     render(<Profile />)
+    expect(screen.getByRole('button', { name: 'profile.deleteAccount.open' })).toBeDisabled()
+    expect(screen.getByText('profile.deleteAccount.unavailable')).toBeInTheDocument()
     expect(screen.queryByTestId('delete-dialog')).toBeNull()
-    fireEvent.click(screen.getByText('profile.deleteAccount.open'))
-    expect(screen.getByTestId('delete-dialog')).toBeTruthy()
   })
 
   it('fetches profile on mount', () => {

@@ -578,7 +578,8 @@
       "inputLabel": "輸入你的信箱",
       "confirm": "永久刪除",
       "failed": "刪除失敗，請檢查輸入的信箱後重試。",
-      "done": "你的帳號已刪除。"
+      "done": "你的帳號已刪除。",
+      "unavailable": "永久刪除的清理流程正在驗證中，帳號刪除功能暫時無法使用。你的帳號和資料未有任何變更。"
     }
   },
   "language": {
@@ -642,16 +643,21 @@
       "delete": "刪除",
       "deleteDialog": {
         "title": "刪除使用者",
-        "warning": "高風險操作：{{email}} 將被刪除並失去存取權限。資料會保留，直到你再次刪除該帳號。",
-        "permanentTitle": "永久刪除使用者",
-        "permanentWarning": "高風險操作：{{email}} 及其全部資料將被永久清除，無法復原。",
+        "warning": "高風險操作：{{email}} 將被刪除並失去存取權限。資料會保留，帳號可以還原。",
         "passwordPrompt": "請輸入你自己的管理員密碼以確認。",
         "passwordLabel": "管理員密碼",
         "confirm": "刪除",
-        "confirmPermanent": "永久刪除",
-        "failed": "刪除失敗，請檢查密碼後重試。"
+        "failed": "要求遭到拒絕。請檢查密碼後再試。"
       },
-      "deletePermanently": "永久刪除"
+      "deletePermanently": "永久刪除",
+      "restore": "還原",
+      "changeFailed": "變更未生效。請查看重新整理後的清單再試一次。",
+      "purgeUnavailable": "永久刪除的清理流程正在驗證中，暫時無法使用。已刪除帳號及其資料均會保留。",
+      "restoreDialog": {
+        "title": "還原使用者",
+        "warning": "{{email}} 將還原為停用狀態。如需恢復存取，請隨後啟用該帳號。",
+        "confirm": "還原"
+      }
     },
     "common": {
       "title": "管理後台",

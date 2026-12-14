@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 const KNOWN_CODES = new Set([
   'UNKNOWN_QUEUE', 'NOT_FOUND', 'REJECTED', 'CONFLICT',
   'SERVICE_AUTH_FAILED', 'UPSTREAM_ERROR', 'UNAVAILABLE', 'TIMEOUT',
+  'REFUSED', 'FORBIDDEN', 'PURGE_UNAVAILABLE',
 ]);
 
 interface ErrorBody {

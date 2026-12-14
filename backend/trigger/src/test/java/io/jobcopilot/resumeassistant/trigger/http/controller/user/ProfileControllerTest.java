@@ -1,5 +1,11 @@
 package io.jobcopilot.resumeassistant.trigger.http.controller.user;
 
+import io.jobcopilot.resumeassistant.api.shared.service.ExceptionMessageResolver;
+import io.jobcopilot.resumeassistant.domain.shared.service.MessageProvider;
+import io.jobcopilot.resumeassistant.domain.user.exception.PurgeUnavailableException;
+import io.jobcopilot.resumeassistant.trigger.http.advice.GlobalExceptionHandler;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import io.jobcopilot.resumeassistant.api.user.dto.request.UpdateAvatarRequest;
 import io.jobcopilot.resumeassistant.api.user.dto.request.UpdateProfileRequest;
 import io.jobcopilot.resumeassistant.api.user.dto.response.ProfileResponse;
@@ -134,6 +140,24 @@ class ProfileControllerTest {
                 .andExpect(status().isOk());
 
         verify(accountFacade).deleteOwnAccount(USER_ID, "me@example.com");
+    }
+
+    @Test
+    @DisplayName("Should answer 409 with a stable code while permanent deletion is paused")
+    void shouldReportPausedDeletion() throws Exception {
+        MessageProvider messages = mock(MessageProvider.class);
+        when(messages.getMessage("account.purge.unavailable")).thenReturn("paused");
+        doThrow(new PurgeUnavailableException()).when(accountFacade).deleteOwnAccount(USER_ID, "me@example.com");
+
+        MockMvcBuilders.standaloneSetup(profileController)
+                .setCustomArgumentResolvers(new TestCurrentUserArgumentResolver(USER_ID))
+                .setControllerAdvice(new GlobalExceptionHandler(messages, mock(ExceptionMessageResolver.class)))
+                .build()
+                .perform(delete("/v1/profile/account")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"me@example.com\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.data.errorCode").value("PURGE_UNAVAILABLE"));
     }
 
     @Test

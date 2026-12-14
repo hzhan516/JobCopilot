@@ -6,9 +6,10 @@ import io.jobcopilot.resumeassistant.types.enums.UserStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Optional;
 import java.util.UUID;
 
-/** Reads the committed status on every call so a suspension takes effect on the next request. */
+/** Reads the committed account on every call so a suspension or role change takes effect on the next request. */
 @Component
 @RequiredArgsConstructor
 public class AccountStatusServiceImpl implements AccountStatusService {
@@ -16,13 +17,13 @@ public class AccountStatusServiceImpl implements AccountStatusService {
     private final UserRepository userRepository;
 
     @Override
-    public boolean isActive(String userId) {
+    public Optional<String> activeRole(String userId) {
         try {
             return userRepository.findById(UUID.fromString(userId))
-                    .map(user -> user.getStatus() == UserStatus.ACTIVE)
-                    .orElse(false);
+                    .filter(user -> user.getStatus() == UserStatus.ACTIVE)
+                    .map(user -> user.getRole().name());
         } catch (IllegalArgumentException malformedId) {
-            return false;
+            return Optional.empty();
         }
     }
 }

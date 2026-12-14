@@ -3,6 +3,7 @@ package io.jobcopilot.resumeassistant.application.user;
 import io.jobcopilot.resumeassistant.api.user.facade.AccountFacade;
 import io.jobcopilot.resumeassistant.domain.user.entity.User;
 import io.jobcopilot.resumeassistant.domain.user.exception.AccountDeletionException;
+import io.jobcopilot.resumeassistant.domain.user.exception.PurgeUnavailableException;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import io.jobcopilot.resumeassistant.types.enums.UserRole;
 import lombok.RequiredArgsConstructor;
@@ -17,10 +18,9 @@ import java.util.UUID;
 public class AccountDeletionService implements AccountFacade {
 
     private final UserRepository userRepository;
-    private final AccountPurgeService purgeService;
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public void deleteOwnAccount(UUID userId, String emailConfirmation) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new AccountDeletionException("account.delete.not.found"));
@@ -31,7 +31,8 @@ public class AccountDeletionService implements AccountFacade {
         if (!matches(user.getEmail(), emailConfirmation)) {
             throw new AccountDeletionException("account.delete.email.mismatch");
         }
-        purgeService.purge(userId);
+        // Paused until the cleanup checks of permanent deletion pass; then call AccountPurgeService here again.
+        throw new PurgeUnavailableException();
     }
 
     private static boolean matches(String email, String typed) {

@@ -435,7 +435,12 @@ export default function Profile() {
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-gray-600">{t('profile.deleteAccount.warning')}</p>
-            <Button variant="destructive" onClick={() => setDeleteOpen(true)}>
+            <p className="text-sm text-muted-foreground">{t('profile.deleteAccount.unavailable')}</p>
+            <Button
+              disabled
+              variant="destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
               {t('profile.deleteAccount.open')}
             </Button>
           </CardContent>

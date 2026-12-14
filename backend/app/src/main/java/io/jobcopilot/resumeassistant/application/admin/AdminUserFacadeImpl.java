@@ -3,7 +3,6 @@ package io.jobcopilot.resumeassistant.application.admin;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserListRequest;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserResponse;
 import io.jobcopilot.resumeassistant.api.admin.facade.AdminUserFacade;
-import io.jobcopilot.resumeassistant.application.user.AccountPurgeService;
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminUserNotFoundException;
 import io.jobcopilot.resumeassistant.domain.admin.entity.AuditLog;
@@ -12,6 +11,7 @@ import io.jobcopilot.resumeassistant.domain.conversation.repository.Conversation
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
 import io.jobcopilot.resumeassistant.domain.user.entity.User;
+import io.jobcopilot.resumeassistant.domain.user.exception.PurgeUnavailableException;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserCredentialRepository;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import io.jobcopilot.resumeassistant.domain.user.service.PasswordEncoder;
@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -34,8 +35,9 @@ import java.util.UUID;
 @Transactional
 public class AdminUserFacadeImpl implements AdminUserFacade {
 
+    private static final String PURGE_INTENT = "PERMANENT_PURGE";
+
     private final UserRepository userRepository;
-    private final AccountPurgeService accountPurgeService;
     private final UserCredentialRepository userCredentialRepository;
     private final PasswordEncoder passwordEncoder;
     private final AuditLogRepository auditLogRepository;
@@ -61,10 +63,10 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
     }
 
     @Override
-    public AdminUserResponse updateUserRole(UUID id, String role, UUID adminUserId) {
-        rejectOwnAccount(id, adminUserId);
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new AdminUserNotFoundException());
+    public AdminUserResponse updateUserRole(UUID id, String role, UUID adminUserId, Long expectedVersion) {
+        User user = lockAndLoadTarget(id, adminUserId);
+        rejectDeleted(user);
+        requireVersion(user, expectedVersion);
         UserRole newRole = UserRole.valueOf(role);
         // The admin portal signs in with email and password only, so an account without a password cannot be one.
         if (newRole == UserRole.ADMIN && user.getAuthProvider() != OAuthProvider.EMAIL) {
@@ -80,11 +82,14 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
     }
 
     @Override
-    public AdminUserResponse updateUserStatus(UUID id, String status, UUID adminUserId) {
-        rejectOwnAccount(id, adminUserId);
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new AdminUserNotFoundException());
+    public AdminUserResponse updateUserStatus(UUID id, String status, UUID adminUserId, Long expectedVersion) {
+        User user = lockAndLoadTarget(id, adminUserId);
+        rejectDeleted(user);
         UserStatus newStatus = UserStatus.valueOf(status);
+        if (newStatus == UserStatus.DELETED) {
+            throw new AdminOperationException("admin.user.deleted");
+        }
+        requireVersion(user, expectedVersion);
         if (newStatus != UserStatus.ACTIVE) {
             requireAnotherActiveAdmin(user);
         }
@@ -95,20 +100,94 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
     }
 
     @Override
-    public void deleteUser(UUID id, UUID adminUserId, String adminPassword) {
-        rejectOwnAccount(id, adminUserId);
+    public void deleteUser(UUID id, UUID adminUserId, String adminPassword, Long expectedVersion) {
+        User user = lockAndLoadTarget(id, adminUserId);
         requireAdminPassword(adminUserId, adminPassword);
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new AdminUserNotFoundException());
         if (user.getStatus() == UserStatus.DELETED) {
-            accountPurgeService.purge(id);
-            audit(adminUserId, "PURGE_USER", "user", id.toString(), null);
+            requireReplayOfCurrentDeletion(user, expectedVersion);
             return;
         }
+        requireVersion(user, expectedVersion);
         requireAnotherActiveAdmin(user);
         user.updateStatus(UserStatus.DELETED);
         userRepository.save(user);
         audit(adminUserId, "DELETE_USER", "user", id.toString(), null);
+    }
+
+    @Override
+    public AdminUserResponse restoreUser(UUID id, UUID adminUserId, String adminPassword, Long expectedVersion) {
+        User user = lockAndLoadTarget(id, adminUserId);
+        requireAdminPassword(adminUserId, adminPassword);
+        requireConfirmedDeletedTarget(user, expectedVersion);
+        user.updateStatus(UserStatus.SUSPENDED);
+        var saved = userRepository.save(user);
+        audit(adminUserId, "RESTORE_USER", "user", id.toString(), null);
+        return toListResponse(saved);
+    }
+
+    @Override
+    public void purgeUser(UUID id, UUID adminUserId, String adminPassword, Long expectedVersion, String intent) {
+        User user = lockAndLoadTarget(id, adminUserId);
+        requireAdminPassword(adminUserId, adminPassword);
+        if (!PURGE_INTENT.equals(intent)) {
+            throw new AdminOperationException("admin.user.confirmation.incomplete");
+        }
+        requireConfirmedDeletedTarget(user, expectedVersion);
+        // Paused until the cleanup checks of permanent deletion pass; then purge and audit here.
+        throw new PurgeUnavailableException();
+    }
+
+    /** Locks before the first read, so nothing checked here can change until the transaction ends. */
+    private User lockAndLoadTarget(UUID id, UUID adminUserId) {
+        rejectOwnAccount(id, adminUserId);
+        userRepository.lockForAdminChange(List.of(id, adminUserId));
+        requireActingAdmin(adminUserId);
+        return userRepository.findById(id)
+                .orElseThrow(() -> new AdminUserNotFoundException());
+    }
+
+    private void requireActingAdmin(UUID adminUserId) {
+        boolean stillAdmin = userRepository.findById(adminUserId)
+                .map(actor -> actor.getRole() == UserRole.ADMIN && actor.getStatus() == UserStatus.ACTIVE)
+                .orElse(false);
+        if (!stillAdmin) {
+            throw new AdminOperationException(AdminOperationException.Reason.FORBIDDEN, "admin.user.actor.forbidden");
+        }
+    }
+
+    private void rejectDeleted(User user) {
+        if (user.getStatus() == UserStatus.DELETED) {
+            throw new AdminOperationException("admin.user.deleted");
+        }
+    }
+
+    /** A null version comes from an older client, which can only reach recoverable changes. */
+    private void requireVersion(User user, Long expectedVersion) {
+        if (expectedVersion != null && expectedVersion != user.getVersion()) {
+            throw versionConflict();
+        }
+    }
+
+    /** Accepts the version the deletion itself was based on, or the one it produced; anything older is stale. */
+    private void requireReplayOfCurrentDeletion(User user, Long expectedVersion) {
+        if (expectedVersion != null && expectedVersion != user.getVersion()
+                && expectedVersion != user.getVersion() - 1) {
+            throw versionConflict();
+        }
+    }
+
+    private void requireConfirmedDeletedTarget(User user, Long expectedVersion) {
+        if (expectedVersion == null) {
+            throw new AdminOperationException("admin.user.confirmation.incomplete");
+        }
+        requireVersion(user, expectedVersion);
+        if (user.getStatus() != UserStatus.DELETED) {
+            throw new AdminOperationException(AdminOperationException.Reason.CONFLICT, "admin.user.not.deleted");
+        }
+    }
+
+    private static AdminOperationException versionConflict() {
+        return new AdminOperationException(AdminOperationException.Reason.CONFLICT, "admin.user.version.conflict");
     }
 
     /** A high-risk action must be re-authenticated; an administrator without a password cannot confirm it. */
@@ -130,15 +209,15 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
     }
 
     /**
-     * Runs inside the caller's transaction and locks the active administrators first, so concurrent changes
-     * are serialized and the installation can never be left without one.
+     * The verified actor already is another active administrator, so this only guards the invariant if that
+     * check changes. It must not lock: locks outside the ordered statement of lockForAdminChange can deadlock.
      */
     private void requireAnotherActiveAdmin(User target) {
         boolean targetIsActiveAdmin = target.getRole() == UserRole.ADMIN && target.getStatus() == UserStatus.ACTIVE;
         if (!targetIsActiveAdmin) {
             return;
         }
-        boolean otherRemains = userRepository.lockActiveAdminIds().stream()
+        boolean otherRemains = userRepository.findActiveAdminIds().stream()
                 .anyMatch(adminId -> !adminId.equals(target.getId()));
         if (!otherRemains) {
             throw new AdminOperationException("admin.user.last.admin");
@@ -152,6 +231,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
                 .authProvider(u.getAuthProvider().name())
                 .emailVerified(u.isEmailVerified())
                 .resumeCount(0).jobCount(0).conversationCount(0)
+                .version(u.getVersion())
                 .createdAt(u.getCreatedAt() != null ? u.getCreatedAt().toString() : null)
                 .updatedAt(u.getUpdatedAt() != null ? u.getUpdatedAt().toString() : null)
                 .build();
@@ -167,6 +247,7 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
                 .resumeCount(resumeGroupRepository.countByUserId(userId))
                 .jobCount(jobRepository.countByUserId(userId))
                 .conversationCount(conversationRepository.countByUserId(userId))
+                .version(u.getVersion())
                 .createdAt(u.getCreatedAt() != null ? u.getCreatedAt().toString() : null)
                 .updatedAt(u.getUpdatedAt() != null ? u.getUpdatedAt().toString() : null)
                 .build();

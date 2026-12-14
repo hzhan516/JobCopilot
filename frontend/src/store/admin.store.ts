@@ -41,9 +41,10 @@ interface AdminState {
   fetchStats: () => Promise<void>;
   fetchHealth: () => Promise<void>;
   setUserFilters: (f: Partial<AdminState['userFilters']>) => void;
-  updateUserRole: (id: string, role: string) => Promise<void>;
-  updateUserStatus: (id: string, status: string) => Promise<void>;
-  deleteUser: (id: string, password: string) => Promise<void>;
+  updateUserRole: (id: string, role: string, version: number) => Promise<void>;
+  updateUserStatus: (id: string, status: string, version: number) => Promise<void>;
+  deleteUser: (id: string, password: string, version: number) => Promise<void>;
+  restoreUser: (id: string, password: string, version: number) => Promise<void>;
 
   fetchConfigs: () => Promise<void>;
   updateConfig: (key: string, value: string | number | boolean) => Promise<void>;
@@ -114,19 +115,40 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     set((s) => ({ userFilters: { ...s.userFilters, ...f } }));
   },
 
-  updateUserRole: async (id, role) => {
-    await adminService.updateUserRole(id, role);
-    get().fetchUsers();
+  updateUserRole: async (id, role, version) => {
+    try {
+      await adminService.updateUserRole(id, role, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
   },
 
-  updateUserStatus: async (id, status) => {
-    await adminService.updateUserStatus(id, status);
-    get().fetchUsers();
+  updateUserStatus: async (id, status, version) => {
+    try {
+      await adminService.updateUserStatus(id, status, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
   },
 
-  deleteUser: async (id, password) => {
-    await adminService.deleteUser(id, password);
-    get().fetchUsers();
+  deleteUser: async (id, password, version) => {
+    try {
+      await adminService.deleteUser(id, password, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
+  },
+
+  restoreUser: async (id, password, version) => {
+    try {
+      await adminService.restoreUser(id, password, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
   },
 
   fetchConfigs: async () => {

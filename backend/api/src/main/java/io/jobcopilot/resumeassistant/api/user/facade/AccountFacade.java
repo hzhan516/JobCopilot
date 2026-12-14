@@ -6,8 +6,9 @@ import java.util.UUID;
 public interface AccountFacade {
 
     /**
-     * Permanently deletes the caller's account and all of its data. The caller must type their own email
-     * address to confirm; administrators cannot delete themselves.
+     * Permanent self-service deletion. The caller must type their own email address to confirm, and
+     * administrators cannot delete themselves. While permanent deletion is paused, a confirmed request is
+     * refused and nothing is removed.
      */
     void deleteOwnAccount(UUID userId, String emailConfirmation);
 }

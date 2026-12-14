@@ -17,6 +17,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Stateless JWT filter that extracts bearer tokens and establishes the Spring Security context
@@ -51,10 +52,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 String userId = tokenService.getUserIdFromToken(token);
                 String role = tokenService.getRoleFromToken(token);
 
-                // A suspended or deleted account must lose access at once, not when its token expires.
-                boolean active;
+                // Suspension, deletion and role changes apply at once, not when the token expires.
+                Optional<String> currentRole;
                 try {
-                    active = accountStatus.isActive(userId);
+                    currentRole = accountStatus.activeRole(userId);
                 } catch (RuntimeException e) {
                     // Still refused, but left to escape this surfaces as 403 "forbidden".
                     log.error("Cannot read account status for request: {}", request.getRequestURI(), e);
@@ -62,9 +63,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             "Service unavailable / 服务暂时不可用");
                     return;
                 }
-                if (!active) {
+                if (currentRole.isEmpty()) {
                     log.warn("Rejected token of inactive account for request: {}", request.getRequestURI());
                     writeUnauthorizedResponse(response, "Account inactive / 账号不可用");
+                    return;
+                }
+                // The outdated token authorizes nothing; a refresh can lower the role but a promotion needs a new sign-in.
+                if (!currentRole.get().equals(role)) {
+                    log.warn("Rejected token with outdated role for request: {}", request.getRequestURI());
+                    writeUnauthorizedResponse(response, "Session outdated / 会话已过期");
                     return;
                 }
 
@@ -73,9 +80,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 // bridge JWT to Spring Security context with role-based authority for RBAC
                 // 将 JWT 桥接到 Spring Security 上下文，附带角色权限以支持 RBAC
-                var authorities = role != null
-                        ? List.of(new SimpleGrantedAuthority("ROLE_" + role))
-                        : List.<SimpleGrantedAuthority>of();
+                var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + role));
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(userId, null, authorities);
                 SecurityContextHolder.getContext().setAuthentication(authentication);

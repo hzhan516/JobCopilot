@@ -578,7 +578,8 @@
       "inputLabel": "输入你的邮箱",
       "confirm": "永久删除",
       "failed": "删除失败，请检查输入的邮箱后重试。",
-      "done": "你的账号已删除。"
+      "done": "你的账号已删除。",
+      "unavailable": "永久删除的清理流程正在验证中，账号删除功能暂不可用。你的账号和数据未发生任何变化。"
     }
   },
   "language": {
@@ -642,16 +643,21 @@
       "delete": "删除",
       "deleteDialog": {
         "title": "删除用户",
-        "warning": "高危操作：{{email}} 将被删除并失去访问权限。数据会保留，直到你再次删除该账号。",
-        "permanentTitle": "永久删除用户",
-        "permanentWarning": "高危操作：{{email}} 及其全部数据将被永久清除，无法恢复。",
+        "warning": "高风险操作：{{email}} 将被删除并失去访问权限。数据会保留，账号可以恢复。",
         "passwordPrompt": "请输入你自己的管理员密码以确认。",
         "passwordLabel": "管理员密码",
         "confirm": "删除",
-        "confirmPermanent": "永久删除",
-        "failed": "删除失败，请检查密码后重试。"
+        "failed": "请求被拒绝。请检查密码后重试。"
       },
-      "deletePermanently": "永久删除"
+      "deletePermanently": "永久删除",
+      "restore": "恢复",
+      "changeFailed": "更改未生效。请查看刷新后的列表再重试。",
+      "purgeUnavailable": "永久删除的清理流程正在验证中，暂不可用。已删除账号及其数据均会保留。",
+      "restoreDialog": {
+        "title": "恢复用户",
+        "warning": "{{email}} 将恢复为停用状态。如需恢复访问，请随后启用该账号。",
+        "confirm": "恢复"
+      }
     },
     "common": {
       "title": "管理后台",

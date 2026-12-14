@@ -19,6 +19,7 @@ import org.mockito.quality.Strictness;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+import java.util.Optional;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -71,7 +72,8 @@ class JwtAuthenticationFilterTest {
     @BeforeEach
     void setUp() {
         SecurityContextHolder.clearContext();
-        when(accountStatus.isActive(TEST_USER_ID)).thenReturn(true);
+        when(accountStatus.activeRole(TEST_USER_ID)).thenReturn(Optional.of("JOB_SEEKER"));
+        when(tokenService.getRoleFromToken(any())).thenReturn("JOB_SEEKER");
     }
 
     @Test
@@ -190,7 +192,7 @@ class JwtAuthenticationFilterTest {
         when(request.getHeader("Authorization")).thenReturn("Bearer " + VALID_TOKEN);
         when(tokenService.validateTokenDetailed(VALID_TOKEN)).thenReturn(TokenValidationResult.VALID);
         when(tokenService.getUserIdFromToken(VALID_TOKEN)).thenReturn(TEST_USER_ID);
-        when(accountStatus.isActive(TEST_USER_ID)).thenReturn(false);
+        when(accountStatus.activeRole(TEST_USER_ID)).thenReturn(Optional.empty());
         StringWriter stringWriter = new StringWriter();
         when(response.getWriter()).thenReturn(new PrintWriter(stringWriter));
 
@@ -208,7 +210,7 @@ class JwtAuthenticationFilterTest {
         when(request.getHeader("Authorization")).thenReturn("Bearer " + VALID_TOKEN);
         when(tokenService.validateTokenDetailed(VALID_TOKEN)).thenReturn(TokenValidationResult.VALID);
         when(tokenService.getUserIdFromToken(VALID_TOKEN)).thenReturn(TEST_USER_ID);
-        when(accountStatus.isActive(TEST_USER_ID)).thenThrow(new IllegalStateException("database down"));
+        when(accountStatus.activeRole(TEST_USER_ID)).thenThrow(new IllegalStateException("database down"));
         when(response.getWriter()).thenReturn(new PrintWriter(new StringWriter()));
 
         jwtFilter.doFilterInternal(request, response, filterChain);
@@ -338,6 +340,7 @@ class JwtAuthenticationFilterTest {
         when(tokenService.validateTokenDetailed(VALID_TOKEN)).thenReturn(TokenValidationResult.VALID);
         when(tokenService.getUserIdFromToken(VALID_TOKEN)).thenReturn(TEST_USER_ID);
         when(tokenService.getRoleFromToken(VALID_TOKEN)).thenReturn("ADMIN");
+        when(accountStatus.activeRole(TEST_USER_ID)).thenReturn(Optional.of("ADMIN"));
 
         // 当
         // When
@@ -353,26 +356,22 @@ class JwtAuthenticationFilterTest {
     }
 
     @Test
-    @DisplayName("Should set empty authorities when no role claim in JWT")
-    void shouldSetEmptyAuthoritiesWhenNoRoleClaim() throws ServletException, IOException {
-        // 给定
-        // Given
-        when(request.getRequestURI()).thenReturn("/v1/resumes");
+    @DisplayName("Should reject a token whose role claim no longer matches the account")
+    void shouldRejectOutdatedRoleClaim() throws ServletException, IOException {
+        when(request.getRequestURI()).thenReturn("/api/admin/v1/users");
         when(request.getHeader("Authorization")).thenReturn("Bearer " + VALID_TOKEN);
         when(tokenService.validateTokenDetailed(VALID_TOKEN)).thenReturn(TokenValidationResult.VALID);
         when(tokenService.getUserIdFromToken(VALID_TOKEN)).thenReturn(TEST_USER_ID);
-        when(tokenService.getRoleFromToken(VALID_TOKEN)).thenReturn(null);
+        when(response.getWriter()).thenReturn(new PrintWriter(new StringWriter()));
 
-        // 当
-        // When
-        jwtFilter.doFilterInternal(request, response, filterChain);
+        for (String claim : new String[]{"ADMIN", null}) {
+            when(tokenService.getRoleFromToken(VALID_TOKEN)).thenReturn(claim);
+            jwtFilter.doFilterInternal(request, response, filterChain);
+        }
 
-        // 那么
-        // Then
-        verify(filterChain).doFilter(request, response);
-        var auth = SecurityContextHolder.getContext().getAuthentication();
-        assertThat(auth).isNotNull();
-        assertThat(auth.getAuthorities()).isEmpty();
+        verify(filterChain, never()).doFilter(request, response);
+        verify(response, times(2)).setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
 
     @Test

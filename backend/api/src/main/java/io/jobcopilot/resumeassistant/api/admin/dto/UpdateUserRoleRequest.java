@@ -2,4 +2,5 @@ package io.jobcopilot.resumeassistant.api.admin.dto;
 
 import jakarta.validation.constraints.NotNull;
 
-public record UpdateUserRoleRequest(@NotNull String role) {}
+/** @param expectedVersion the account version the administrator saw; optional for older clients */
+public record UpdateUserRoleRequest(@NotNull String role, Long expectedVersion) {}

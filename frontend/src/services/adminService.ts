@@ -6,6 +6,7 @@ export interface AdminUser {
   authProvider: string; emailVerified: boolean;
   resumeCount: number; jobCount: number; conversationCount: number;
   createdAt: string; updatedAt: string;
+  version: number;
 }
 
 export interface SystemStats {
@@ -124,16 +125,19 @@ export const adminService = {
     const res = await apiClient.get<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}`);
     return res.data.data;
   },
-  updateUserRole: async (id: string, role: string) => {
-    const res = await apiClient.put<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}/role`, { role });
+  updateUserRole: async (id: string, role: string, expectedVersion: number) => {
+    const res = await apiClient.put<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}/role`, { role, expectedVersion });
     return res.data.data;
   },
-  updateUserStatus: async (id: string, status: string) => {
-    const res = await apiClient.put<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}/status`, { status });
+  updateUserStatus: async (id: string, status: string, expectedVersion: number) => {
+    const res = await apiClient.put<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}/status`, { status, expectedVersion });
     return res.data.data;
   },
-  deleteUser: async (id: string, password: string) => {
-    await apiClient.delete(`/api/admin/v1/users/${id}`, { data: { password } });
+  deleteUser: async (id: string, password: string, expectedVersion: number) => {
+    await apiClient.delete(`/api/admin/v1/users/${id}`, { data: { password, expectedVersion } });
+  },
+  restoreUser: async (id: string, password: string, expectedVersion: number) => {
+    await apiClient.post(`/api/admin/v1/users/${id}/restore`, { password, expectedVersion });
   },
 
   // ─── System ───

@@ -1,5 +1,7 @@
 package io.jobcopilot.resumeassistant.trigger.http.advice;
 
+import io.jobcopilot.resumeassistant.domain.admin.exception.AdminOperationException;
+import io.jobcopilot.resumeassistant.domain.user.exception.PurgeUnavailableException;
 import io.jobcopilot.resumeassistant.api.common.dto.ApiResponse;
 import io.jobcopilot.resumeassistant.api.shared.service.ExceptionMessageResolver;
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminUserNotFoundException;
@@ -143,6 +145,25 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleAdminUserNotFound(AdminUserNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.error(HttpStatus.NOT_FOUND.value(), messageProvider.getMessage(ex.getMessageKey())));
+    }
+
+    @ExceptionHandler(AdminOperationException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handleAdminOperation(AdminOperationException ex) {
+        HttpStatus status = switch (ex.getReason()) {
+            case REFUSED -> HttpStatus.BAD_REQUEST;
+            case CONFLICT -> HttpStatus.CONFLICT;
+            case FORBIDDEN -> HttpStatus.FORBIDDEN;
+        };
+        return ResponseEntity.status(status)
+                .body(ApiResponse.error(status.value(), messageProvider.getMessage(ex.getMessageKey(), ex.getArgs()),
+                        Map.of("errorCode", ex.getReason().name())));
+    }
+
+    @ExceptionHandler(PurgeUnavailableException.class)
+    public ResponseEntity<ApiResponse<Map<String, String>>> handlePurgeUnavailable(PurgeUnavailableException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(HttpStatus.CONFLICT.value(), messageProvider.getMessage(ex.getMessageKey()),
+                        Map.of("errorCode", "PURGE_UNAVAILABLE")));
     }
 
     @ExceptionHandler(AiAdminException.class)

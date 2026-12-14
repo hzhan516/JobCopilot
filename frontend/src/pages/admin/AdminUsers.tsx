@@ -1,29 +1,67 @@
 import { useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
 import { useAdminStore } from '@/store/admin.store';
 import { useAuth } from '@/hooks/useAuth';
 import { AdminDeleteUserDialog } from '@/components/admin/AdminDeleteUserDialog';
+import { adminErrorMessage } from '@/utils/adminError';
+import type { AdminUser } from '@/services/adminService';
 
 export default function AdminUsers() {
-  const { users, userPage, userFilters, loading, fetchUsers, setUserFilters, updateUserRole, updateUserStatus, deleteUser } = useAdminStore();
+  const { users, userPage, userFilters, loading, fetchUsers, setUserFilters, updateUserRole, updateUserStatus, deleteUser, restoreUser } = useAdminStore();
   const { t } = useTranslation();
   const { user: currentUser } = useAuth();
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; email: string; permanent: boolean } | null>(null);
+  // The version is captured when the dialog opens, so a confirmation never applies to a newer state.
+  const [confirmation, setConfirmation] = useState<{ user: AdminUser; mode: 'delete' | 'restore' } | null>(null);
+  const [pending, setPending] = useState(false);
+  const [failure, setFailure] = useState('');
 
   useEffect(() => { fetchUsers(); }, [userFilters.page, userFilters.size]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleRoleToggle = async (id: string, currentRole: string) => {
-    const newRole = currentRole === 'ADMIN' ? 'JOB_SEEKER' : 'ADMIN';
-    await updateUserRole(id, newRole);
+  const describe = (error: unknown) => adminErrorMessage(error, t, t('admin.users.changeFailed'));
+
+  const run = async (change: () => Promise<void>) => {
+    setPending(true);
+    setFailure('');
+    try {
+      await change();
+    } catch (error) {
+      setFailure(describe(error));
+    } finally {
+      setPending(false);
+    }
   };
 
-  const handleStatusToggle = async (id: string, currentStatus: string) => {
-    await updateUserStatus(id, currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE');
+  const handleRoleToggle = (u: AdminUser) =>
+    run(() => updateUserRole(u.id, u.role === 'ADMIN' ? 'JOB_SEEKER' : 'ADMIN', u.version));
+
+  const handleStatusToggle = (u: AdminUser) =>
+    run(() => updateUserStatus(u.id, u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE', u.version));
+
+  const openConfirmation = (user: AdminUser, mode: 'delete' | 'restore') => {
+    setFailure('');
+    setConfirmation({ user, mode });
+  };
+
+  const handleConfirm = async (password: string) => {
+    if (!confirmation) return;
+    const { user, mode } = confirmation;
+    try {
+      await (mode === 'delete' ? deleteUser : restoreUser)(user.id, password, user.version);
+    } catch (error) {
+      // Retrying a conflict with the same version can never succeed, so the dialog closes.
+      if (!isAxiosError(error) || error.response?.status !== 409) throw error;
+      setFailure(describe(error));
+    }
   };
 
   return (
     <div>
       <h1 className="text-2xl font-bold mb-4">👥 Users</h1>
+      {failure && <p role="alert" className="mb-3 text-sm text-red-600">{failure}</p>}
+      {users.some(u => u.status === 'DELETED') && (
+        <p className="mb-3 text-sm text-gray-600">{t('admin.users.purgeUnavailable')}</p>
+      )}
 
       {loading ? (
         <div className="text-gray-500">Loading...</div>
@@ -60,28 +98,48 @@ export default function AdminUsers() {
                     <td className="p-3 text-right space-x-2">
                       {u.id !== currentUser?.userId && (
                         <>
-                          {u.status !== 'DELETED' && (
+                          {u.status !== 'DELETED' ? (
                             <>
                               <button
-                                onClick={() => handleRoleToggle(u.id, u.role)}
-                                className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
+                                onClick={() => handleRoleToggle(u)}
+                                disabled={pending}
+                                className="text-xs px-2 py-1 rounded border hover:bg-gray-100 disabled:opacity-30"
                               >
                                 Toggle Role
                               </button>
                               <button
-                                onClick={() => handleStatusToggle(u.id, u.status)}
-                                className="text-xs px-2 py-1 rounded border hover:bg-gray-100"
+                                onClick={() => handleStatusToggle(u)}
+                                disabled={pending}
+                                className="text-xs px-2 py-1 rounded border hover:bg-gray-100 disabled:opacity-30"
                               >
                                 {t(u.status === 'ACTIVE' ? 'admin.users.suspend' : 'admin.users.activate')}
                               </button>
+                              <button
+                                onClick={() => openConfirmation(u, 'delete')}
+                                disabled={pending}
+                                className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-30"
+                              >
+                                {t('admin.users.delete')}
+                              </button>
+                            </>
+                          ) : (
+                            <>
+                              <button
+                                onClick={() => openConfirmation(u, 'restore')}
+                                disabled={pending}
+                                className="text-xs px-2 py-1 rounded border hover:bg-gray-100 disabled:opacity-30"
+                              >
+                                {t('admin.users.restore')}
+                              </button>
+                              <button
+                                disabled
+                                title={t('admin.users.purgeUnavailable')}
+                                className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 disabled:opacity-30"
+                              >
+                                {t('admin.users.deletePermanently')}
+                              </button>
                             </>
                           )}
-                          <button
-                            onClick={() => setDeleteTarget({ id: u.id, email: u.email, permanent: u.status === 'DELETED' })}
-                            className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50"
-                          >
-                            {t(u.status === 'DELETED' ? 'admin.users.deletePermanently' : 'admin.users.delete')}
-                          </button>
                         </>
                       )}
                     </td>
@@ -118,11 +176,11 @@ export default function AdminUsers() {
         </>
       )}
       <AdminDeleteUserDialog
-        open={deleteTarget !== null}
-        email={deleteTarget?.email ?? ''}
-        permanent={deleteTarget?.permanent ?? false}
-        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
-        onConfirm={async (password) => { if (deleteTarget) await deleteUser(deleteTarget.id, password); }}
+        open={confirmation !== null}
+        email={confirmation?.user.email ?? ''}
+        mode={confirmation?.mode ?? 'delete'}
+        onOpenChange={(open) => { if (!open) setConfirmation(null); }}
+        onConfirm={handleConfirm}
       />
     </div>
   );

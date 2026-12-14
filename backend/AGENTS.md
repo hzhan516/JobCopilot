@@ -20,6 +20,9 @@ Dependencies point inward: `trigger -> api -> app -> domain`, with `infrastructu
 - Never put secrets in `application*.yml`; reference environment variables.
 - Dynamic configuration is validated by `ConfigValueRules` (server-side type plus per-key range) before it is saved, audited or published. Add a rule when adding a key.
 - Admin calls to the AI service go through `AiAdminProxy`; failures carry a stable `errorCode` and never forward upstream bodies or addresses.
+- Permanent deletion is paused. `AccountDeletionService` and `AdminUserFacadeImpl.purgeUser` validate the request and then throw `PurgeUnavailableException` (409, `PURGE_UNAVAILABLE`). Do not call `AccountPurgeService` from a request path, or add a configuration switch for it, until its cleanup checks pass. `DELETE /api/admin/v1/users/{id}` is a recoverable soft delete only.
+- Admin account changes call `UserRepository.lockForAdminChange` before the first read and re-check the acting administrator inside the same transaction. Keep that order for any new change.
+- The JWT filter reads the current status and role on every request and refuses a token whose role claim differs. A refresh issues the current role but never elevates to ADMIN: a promoted user signs in again. `expectedVersion` is optional on delete, role and status changes for older clients, which therefore have no stale-confirmation protection; restore and purge require it. Tokens carry no session version: after a demotion and a re-promotion, an unexpired earlier ADMIN token works again.
 - Restart probes use `/api/actuator/health/liveness` (the process only). Readiness adds the database and schema checks; Redis or MQ outages must not restart the backend.
 - Several replicas may start at once; startup initializers must tolerate losing that race.
 

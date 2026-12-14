@@ -578,7 +578,8 @@
       "inputLabel": "Type your email address",
       "confirm": "Delete permanently",
       "failed": "Could not delete the account. Check the email you typed and try again.",
-      "done": "Your account has been deleted."
+      "done": "Your account has been deleted.",
+      "unavailable": "Deleting your account is temporarily unavailable while its cleanup is being verified. Your account and data are unchanged."
     }
   },
   "language": {
@@ -642,16 +643,21 @@
       "delete": "Delete",
       "deleteDialog": {
         "title": "Delete user",
-        "warning": "High-risk action: {{email}} will be deleted and lose access. The data is kept until you delete the account a second time.",
-        "permanentTitle": "Permanently delete user",
-        "permanentWarning": "High-risk action: {{email}} and ALL of the user's data will be erased permanently. This cannot be undone.",
+        "warning": "High-risk action: {{email}} will be deleted and lose access. The data is kept and the account can be restored.",
         "passwordPrompt": "Enter your own administrator password to confirm.",
         "passwordLabel": "Administrator password",
         "confirm": "Delete",
-        "confirmPermanent": "Delete permanently",
-        "failed": "Could not delete. Check your password and try again."
+        "failed": "The request was refused. Check your password and try again."
       },
-      "deletePermanently": "Delete permanently"
+      "deletePermanently": "Delete permanently",
+      "restore": "Restore",
+      "changeFailed": "The change was not applied. Check the refreshed list before trying again.",
+      "purgeUnavailable": "Permanent deletion is temporarily unavailable while its cleanup is being verified. Deleted accounts and their data are kept.",
+      "restoreDialog": {
+        "title": "Restore user",
+        "warning": "{{email}} will be restored as suspended. Activate the account afterwards to give access back.",
+        "confirm": "Restore"
+      }
     },
     "common": {
       "title": "Admin",
