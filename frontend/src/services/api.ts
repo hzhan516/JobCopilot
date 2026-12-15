@@ -233,6 +233,18 @@ export const authService = {
     throw new Error(response.data.message);
   },
 
+  /** Admin portal login: email and password only. */
+  loginAdmin: async (data: LoginRequest, rememberMe = false): Promise<AuthResponse> => {
+    const response = await apiClient.post<ApiResponse<AuthResponse>>('/v1/auth/login/admin', data);
+    if (response.data.code === 200) {
+      const { accessToken, expiresIn, ...user } = response.data.data;
+      tokenStorage.setTokens(accessToken, expiresIn, rememberMe);
+      tokenStorage.setUser({ userId: user.userId, email: user.email, role: parseJwtRole(accessToken) }, rememberMe);
+      return response.data.data;
+    }
+    throw new Error(response.data.message);
+  },
+
   loginByGoogle: async (data: LoginByGoogleRequest, rememberMe = false): Promise<AuthResponse> => {
     const response = await apiClient.post<ApiResponse<AuthResponse>>('/v1/auth/login/google', data);
     if (response.data.code === 200) {

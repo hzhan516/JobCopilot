@@ -146,6 +146,8 @@ cd JobCopilot
 **替代方案（命令列）：**
 ```bash
 cp .env.example .env
+# 或產生內部憑證並用單一變數檔部署：
+# docs/deployment/one-file-deploy.md
 # 編輯 .env 並填寫所需值
 ```
 
@@ -171,7 +173,8 @@ cp .env.example .env
 | `CAPTCHA_TRACK_WIDTH`        | 否        | CAPTCHA 軌道寬度（畫素）。預設：`300`                            |
 | `REDIS_HOST`                 | 否        | Redis 主機名。預設：`redis`（Docker）或 `localhost`               |
 | `REDIS_PORT`                 | 否        | Redis 埠。預設：`6379`                                         |
-| `REDIS_PASSWORD`             | 是        | Compose 使用的 Redis 認證密碼；部署前請更改本地預設值              |
+| `REDIS_PASSWORD`         | 是      | Redis 認證密碼；沒有預設值 |
+| `POSTGRES_PASSWORD` …    | 是      | PostgreSQL、RabbitMQ 與初始管理員的帳號密碼，皆無預設值（`POSTGRES_PASSWORD`、`RABBITMQ_USERNAME`、`RABBITMQ_PASSWORD`、`ADMIN_EMAIL`、`ADMIN_PASSWORD`） |
 | `MINIO_ENDPOINT`             | 否        | AI 模型註冊表使用的內部 MinIO 端點                                 |
 | `MINIO_ACCESS_KEY`           | 是        | AI 模型註冊表使用的 MinIO 存取金鑰                                 |
 | `MINIO_SECRET_KEY`           | 是        | AI 模型註冊表使用的 MinIO 金鑰                                     |

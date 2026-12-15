@@ -16,8 +16,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -56,21 +54,7 @@ public class ConversationContextService {
     }
 
     void deferVectorGeneration(UUID versionId, String markdown) {
-        if (TransactionSynchronizationManager.isActualTransactionActive()) {
-            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                @Override
-                public void afterCommit() {
-                    try {
-                        vectorGenerationPort.generateAndSaveVector(versionId.toString(), "RESUME", markdown);
-                        log.info("Vector generation triggered after commit for version: {}", versionId);
-                    } catch (Exception e) {
-                        log.error("Vector generation failed after commit for version: {}", versionId, e);
-                    }
-                }
-            });
-        } else {
-            vectorGenerationPort.generateAndSaveVector(versionId.toString(), "RESUME", markdown);
-        }
+        vectorGenerationPort.generateAndSaveVector(versionId.toString(), "RESUME", markdown);
     }
 
     private void sendConversationRequestWithContext(Conversation conversation, String currentMessage, boolean init,

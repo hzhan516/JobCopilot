@@ -35,8 +35,8 @@ storage:
   type: minio
   minio:
     endpoint: http://localhost:9000
-    access-key: minioadmin
-    secret-key: minioadmin
+    access-key: ${MINIO_ACCESS_KEY}
+    secret-key: ${MINIO_SECRET_KEY}
     bucket-name: resumes
 ```
 
@@ -85,8 +85,8 @@ export ALIYUN_OSS_CDN_DOMAIN=https://cdn.yourdomain.com
 | 变量名                     | 说明         | 默认值                     |
 |-------------------------|------------|-------------------------|
 | `MINIO_ENDPOINT`        | MinIO 服务端点 | `http://localhost:9000` |
-| `MINIO_ACCESS_KEY`      | 访问密钥       | `minioadmin`            |
-| `MINIO_SECRET_KEY`      | 秘密密钥       | `minioadmin`            |
+| `MINIO_ACCESS_KEY`      | 访问密钥       | -                      |
+| `MINIO_SECRET_KEY`      | 秘密密钥       | -                      |
 | `MINIO_BUCKET_NAME`     | 存储桶名称      | `resumes`               |
 | `MINIO_CONNECT_TIMEOUT` | 连接超时（毫秒）   | `5000`                  |
 | `MINIO_WRITE_TIMEOUT`   | 写入超时（毫秒）   | `60000`                 |

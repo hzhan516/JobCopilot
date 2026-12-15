@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.trigger.listener.ai;
 
+import io.jobcopilot.resumeassistant.domain.user.exception.AccountRestrictedException;
 import io.jobcopilot.resumeassistant.api.conversation.facade.ConversationFacade;
 import io.jobcopilot.resumeassistant.api.embedding.facade.VectorFacade;
 import io.jobcopilot.resumeassistant.api.job.dto.response.MatchFactors;
@@ -59,9 +60,13 @@ public class AiResultMessageListener {
         log.info("Received AiResultEvent for JOB_PARSE, referenceId: {}, status: {}", event.referenceId(), event.status());
         try {
             jobFacade.handleJobProcessResult(event);
-            idempotencyService.markProcessed(key);
+            markProcessedBestEffort(key);
         } catch (Exception e) {
+            if (discardedForPurge(e, event)) {
+                return;
+            }
             log.error("Error processing AiResultEvent for JOB_PARSE referenceId: {}", event.referenceId(), e);
+            throw e;
         }
     }
 
@@ -75,9 +80,13 @@ public class AiResultMessageListener {
         log.info("Received AiResultEvent for RESUME_PARSE, referenceId: {}, status: {}", event.referenceId(), event.status());
         try {
             resumeFacade.handleParseResult(event);
-            idempotencyService.markProcessed(key);
+            markProcessedBestEffort(key);
         } catch (Exception e) {
+            if (discardedForPurge(e, event)) {
+                return;
+            }
             log.error("Error processing AiResultEvent for RESUME_PARSE referenceId: {}", event.referenceId(), e);
+            throw e;
         }
     }
 
@@ -125,6 +134,9 @@ public class AiResultMessageListener {
             }
             markProcessedBestEffort(key);
         } catch (Exception e) {
+            if (discardedForPurge(e, event)) {
+                return;
+            }
             log.error("Error processing conversation result: conversation={}, requestId={}",
                     event.referenceId(), requestId, e);
             if (e instanceof RuntimeException runtimeException) {
@@ -132,6 +144,15 @@ public class AiResultMessageListener {
             }
             throw new IllegalStateException("Failed to persist conversation result", e);
         }
+    }
+
+    // The result of a command accepted before a purge must neither be written back nor kept in a dead letter.
+    private static boolean discardedForPurge(Exception failure, AiResultEvent event) {
+        if (!AccountRestrictedException.caused(failure)) {
+            return false;
+        }
+        log.info("Discarding an AI result of an account that is being purged: referenceId={}", event.referenceId());
+        return true;
     }
 
     private void markProcessedBestEffort(String key) {
@@ -162,13 +183,13 @@ public class AiResultMessageListener {
             if (!"COMPLETED".equals(event.status())) {
                 log.warn("Job rank failed for matchId: {}, error: {}",
                         event.referenceId(), event.errorMessage());
-                idempotencyService.markProcessed(key);
+                markProcessedBestEffort(key);
                 return;
             }
             Map<String, Object> data = event.data();
             if (data == null) {
                 log.warn("Job rank result has no data for matchId: {}", event.referenceId());
-                idempotencyService.markProcessed(key);
+                markProcessedBestEffort(key);
                 return;
             }
 
@@ -196,10 +217,14 @@ public class AiResultMessageListener {
 
             matchingFacade.saveJobRankResult(event.referenceId(), matchItems, rankTimeMs);
             log.info("Job rank result saved for matchId: {}", event.referenceId());
-            idempotencyService.markProcessed(key);
+            markProcessedBestEffort(key);
         } catch (Exception e) {
+            if (discardedForPurge(e, event)) {
+                return;
+            }
             log.error("Error processing AiResultEvent for JOB_RANK referenceId: {}",
                     event.referenceId(), e);
+            throw e;
         }
     }
 
@@ -249,6 +274,9 @@ public class AiResultMessageListener {
                     event.referenceId(), requestId, persisted);
             markProcessedBestEffort(key);
         } catch (Exception e) {
+            if (discardedForPurge(e, event)) {
+                return;
+            }
             log.error("Error processing compaction result: conversation={}, requestId={}",
                     event.referenceId(), requestId, e);
             if (e instanceof RuntimeException runtimeException) {

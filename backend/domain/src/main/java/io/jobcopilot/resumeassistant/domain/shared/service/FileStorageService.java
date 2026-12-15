@@ -29,6 +29,9 @@ public interface FileStorageService {
      */
     boolean exists(String objectKey);
 
+    /** Keys of the stored objects below a server-assigned prefix that ends with a slash. */
+    java.util.List<String> list(String prefix);
+
     /**
      * 生成预签名URL
      * Generate presigned URL

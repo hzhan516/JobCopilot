@@ -46,10 +46,44 @@ spec:
     - Egress
   ingress:
     - from:
-        - namespaceSelector: {}
-          podSelector:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
             matchLabels:
-              app.kubernetes.io/name: ingress-nginx
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [traefik]
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [traefik]
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [ingress-nginx]
+      ports:
+        - protocol: TCP
+          port: 8080
   egress:
     - to:
         - namespaceSelector: {}
@@ -81,6 +115,46 @@ spec:
     - Ingress
     - Egress
   ingress:
+    # The Ingress routes /api directly to the backend.
+    - from:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [traefik]
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [traefik]
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        # Both conditions in one peer: the label alone is trusted in no other namespace.
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [ingress-nginx]
+      ports:
+        - protocol: TCP
+          port: 8080
     - from:
         - podSelector:
             matchLabels:
@@ -138,6 +212,13 @@ spec:
       ports:
         - protocol: TCP
           port: 8000
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: minio
+      ports:
+        - protocol: TCP
+          port: 9000
 
 ---
 # AI service accepts backend REST calls and reaches MQ, cache, backend, and MinIO.
@@ -197,6 +278,11 @@ spec:
       ports:
         - protocol: TCP
           port: 9000
+    # External LLM providers. Default-deny egress would otherwise block every provider call.
+    # Default: TCP 443 to any destination. Narrow with an ipBlock under "to", change the port, or delete this rule.
+    - ports:
+        - protocol: TCP
+          port: 443
 
 ---
 # AI worker has no public ingress; it consumes queues and writes model artifacts.
@@ -247,6 +333,11 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    # External LLM providers. Default-deny egress would otherwise block every provider call.
+    # Default: TCP 443 to any destination. Narrow with an ipBlock under "to", change the port, or delete this rule.
+    - ports:
+        - protocol: TCP
+          port: 443
 
 ---
 apiVersion: networking.k8s.io/v1
@@ -350,6 +441,13 @@ spec:
     - Ingress
     - Egress
   ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: backend
+      ports:
+        - protocol: TCP
+          port: 9000
     - from:
         - podSelector:
             matchLabels:

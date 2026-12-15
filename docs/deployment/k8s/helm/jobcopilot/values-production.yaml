@@ -47,6 +47,17 @@ ingress:
 # ------------------------------------------------------------------------------
 networkPolicy:
   enabled: true
+  # Replace these documentation addresses with the addresses of your managed services.
+  # 请替换为实际托管服务地址。
+  managed:
+    postgres:
+      peers: [{ipBlock: {cidr: 192.0.2.10/32}}]
+    rabbitmq:
+      peers: [{ipBlock: {cidr: 192.0.2.20/32}}]
+    redis:
+      peers: [{ipBlock: {cidr: 192.0.2.30/32}}]
+    minio:
+      peers: [{ipBlock: {cidr: 192.0.2.40/32}}]
 
 # ------------------------------------------------------------------------------
 # Pod Disruption Budget / Pod 中断预算
@@ -144,8 +155,9 @@ backend:
     enabled: true
     minAvailable: 2
   springProfilesActive: prod
-  # Storage: use S3-compatible object storage / 存储：使用兼容 S3 的对象存储
-  storageType: s3
+  # Uploads go to the compatible endpoint named in aiService.minioEndpoint.
+  # 上传文件写入 aiService.minioEndpoint 指定的 MinIO 兼容端点。
+  storageType: minio
   # Managed middleware endpoints / 托管中间件端点
   managed:
     postgresUrl: "jdbc:postgresql://your-rds-endpoint:5432/resume_assistant"

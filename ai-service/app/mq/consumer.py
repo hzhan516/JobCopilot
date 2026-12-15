@@ -8,6 +8,7 @@ import uuid
 
 import pika
 
+from app.mq import work_guard
 from app.config import (
     AI_DIRECT_EXCHANGE,
     AI_DLX_EXCHANGE,
@@ -452,8 +453,34 @@ def _async_handler(wrapped_handler, log_message_metadata: bool = False):
             )
 
         def worker_task():
+            work_id = None
+
+            def close_work() -> None:
+                # After the ack or nack, so no copy can appear once the work is closed.
+                if work_id is not None:
+                    _executor.submit(work_guard.finish, work_id)
+
+            def acknowledge_only() -> None:
+                ch.basic_ack(delivery_tag=delivery_tag)
+                close_work()
+
+            def reject() -> None:
+                ch.basic_nack(delivery_tag=delivery_tag, requeue=False)
+                close_work()
+
             try:
-                result = wrapped_handler(body)
+                refs = work_guard.owner_refs(body)
+                if refs:
+                    work_id = work_guard.begin(refs)
+                    if work_id is None:
+                        logger.info("Dropping refused command: tag=%s", delivery_tag)
+                        ch.connection.add_callback_threadsafe(acknowledge_only)
+                        return
+                with work_guard.running(work_id):
+                    result = wrapped_handler(body)
+                if work_id is not None and not work_guard.is_active(work_id):
+                    ch.connection.add_callback_threadsafe(acknowledge_only)
+                    return
 
                 def safe_publish_and_ack():
                     request_id = result.request_id
@@ -484,13 +511,12 @@ def _async_handler(wrapped_handler, log_message_metadata: bool = False):
                             delivery_tag=delivery_tag,
                             requeue=attempts < MQ_RESULT_PUBLISH_MAX_ATTEMPTS,
                         )
+                    close_work()
 
                 ch.connection.add_callback_threadsafe(safe_publish_and_ack)
             except Exception:
                 logger.exception("Handler failed, tag=%s", delivery_tag)
-                ch.connection.add_callback_threadsafe(
-                    lambda: ch.basic_nack(delivery_tag=delivery_tag, requeue=False)
-                )
+                ch.connection.add_callback_threadsafe(reject)
 
         _executor.submit(worker_task)
 

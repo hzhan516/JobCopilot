@@ -39,6 +39,7 @@ import AdminAIService from './AdminAIService';
 describe('AdminAIService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockStore.fetchModelHistory.mockResolvedValue(undefined);
     mockStore.aiStatus = null;
     mockStore.modelInfo = null;
     mockStore.modelHistory = [];
@@ -114,5 +115,15 @@ describe('AdminAIService', () => {
     await waitFor(() => {
       expect(mockStore.triggerRetrain).toHaveBeenCalled();
     });
+  });
+
+  it('keeps unknown state visible and explains why loading failed', async () => {
+    mockStore.fetchModelHistory.mockRejectedValueOnce(new Error('boom'));
+
+    render(<AdminAIService />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('admin.ai.loadError');
+    expect(screen.queryByText('common.no')).not.toBeInTheDocument();
+    expect(screen.queryByText('admin.ai.noHistory')).not.toBeInTheDocument();
   });
 });

@@ -20,7 +20,7 @@ import io.jobcopilot.resumeassistant.domain.conversation.entity.Message;
 import io.jobcopilot.resumeassistant.domain.conversation.query.ConversationSummary;
 import io.jobcopilot.resumeassistant.domain.conversation.query.ConversationDetail;
 import io.jobcopilot.resumeassistant.domain.conversation.valueobject.MessageRole;
-import io.jobcopilot.resumeassistant.infrastructure.cache.config.DynamicConfigCache;
+import io.jobcopilot.resumeassistant.domain.config.service.DynamicConfigReader;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
@@ -40,6 +40,7 @@ public class ConversationFacadeImpl implements ConversationFacade {
 
     private final ConversationApplicationService applicationService;
     private final ConversationQueryService queryService;
+    private final DynamicConfigReader configReader;
     private final ConversationCompactionService compactionService;
     private final ConversationFailureMessageResolver failureMessageResolver;
 
@@ -273,8 +274,8 @@ public class ConversationFacadeImpl implements ConversationFacade {
         return mapToResponse(conversation, null, null);
     }
 
-    private static int readContextWindow() {
-        String cached = DynamicConfigCache.get("chat.contextWindow");
+    private int readContextWindow() {
+        String cached = configReader.get("chat.contextWindow").orElse(null);
         if (cached != null) {
             try {
                 return Integer.parseInt(cached);
@@ -303,8 +304,8 @@ public class ConversationFacadeImpl implements ConversationFacade {
         return ratio * 100 >= threshold;
     }
 
-    private static int readCompactThreshold() {
-        String cached = DynamicConfigCache.get("chat.compactThreshold");
+    private int readCompactThreshold() {
+        String cached = configReader.get("chat.compactThreshold").orElse(null);
         if (cached != null) {
             try {
                 return Integer.parseInt(cached);

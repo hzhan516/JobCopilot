@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 
@@ -55,9 +56,9 @@ def main() -> int:
     failures: list[str] = []
     try:
         init_sql = read(INIT_SQL)
-        v12_sql = read(MIGRATION_DIR / "V12__dynamic_config.sql")
-        v25_sql = read(MIGRATION_DIR / "V25__chat_context_compaction.sql")
-        v26_sql = read(MIGRATION_DIR / "V26__ai_chat_request_state_and_outbox_retry.sql")
+        v12_sql = read(MIGRATION_DIR / "V26__dynamic_config.sql")
+        v25_sql = read(MIGRATION_DIR / "V27__chat_context_compaction.sql")
+        v26_sql = read(MIGRATION_DIR / "V29__ai_chat_request_state_and_outbox_retry.sql")
         compose = read(COMPOSE_FILE)
         health = read(HEALTH_INDICATOR)
 
@@ -78,9 +79,7 @@ def main() -> int:
 
         compose_markers = {
             "db-migrate:",
-            "/migrations/V12__dynamic_config.sql",
-            "/migrations/V25__chat_context_compaction.sql",
-            "/migrations/V26__ai_chat_request_state_and_outbox_retry.sql",
+            "configuration.schema.SchemaUpgradeCommand",
             "condition: service_completed_successfully",
         }
         require_all(compose, compose_markers, "Compose dev upgrade gate", failures)
@@ -94,8 +93,24 @@ def main() -> int:
                 "idx_conversations_ai_reply_pending",
                 "idx_outbox_due",
                 "idx_outbox_stale_processing",
+                "operational_error_events",
+                "idx_operational_error_occurred",
+                "admin_audit_log",
+                "idx_audit_log_admin",
+                "idx_audit_log_created",
+                "idx_job_vectors_fts",
+                "uk_operational_error_attempt",
             }
         )
+        converge_sql = read(MIGRATION_DIR / "V33__converge_legacy_schemas.sql")
+        for statement in re.findall(r"CREATE INDEX IF NOT EXISTS (idx_\w+)", converge_sql):
+            if statement != "idx_job_vectors_embedding_hnsw" and statement not in init_sql:
+                failures.append(f"dev init.sql does not include V33 index {statement}")
+
+        for table in ("admin_audit_log", "operational_error_events"):
+            if f"CREATE TABLE IF NOT EXISTS {table}" not in init_sql:
+                failures.append(f"dev init.sql does not include {table}")
+
         require_all(health, required_health_objects, "AI Chat schema health indicator", failures)
     except (OSError, ValueError) as exception:
         failures.append(str(exception))

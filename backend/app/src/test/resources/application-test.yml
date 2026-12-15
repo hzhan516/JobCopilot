@@ -15,6 +15,9 @@ spring:
 
 # 应用级配置 / Application-level configuration
 app:
+  admin:
+    email: it-admin@example.com
+    password: Test-only-1
   redis:
     listener:
       enabled: false

@@ -146,6 +146,8 @@ Open `docs/deployment/env-setup.html` directly in your browser (no server needed
 **Alternative (CLI):**
 ```bash
 cp .env.example .env
+# Or generate the internal credentials and deploy from one file:
+# docs/deployment/one-file-deploy.md
 # Edit .env and fill in the required values
 ```
 
@@ -171,7 +173,8 @@ Key environment variables:
 | `CAPTCHA_TRACK_WIDTH`    | No       | CAPTCHA track width in pixels. Default: `300` |
 | `REDIS_HOST`             | No       | Redis hostname. Default: `redis` (Docker) or `localhost` |
 | `REDIS_PORT`             | No       | Redis port. Default: `6379` |
-| `REDIS_PASSWORD`         | Yes      | Redis AUTH password used by Compose; change the local default before deployment |
+| `REDIS_PASSWORD`         | Yes      | Redis AUTH password; there is no default |
+| `POSTGRES_PASSWORD` …    | Yes      | Password for PostgreSQL, RabbitMQ, the bootstrap administrator: there are no defaults (`POSTGRES_PASSWORD`, `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`) |
 | `MINIO_ENDPOINT`         | No       | Internal MinIO endpoint for the AI model registry |
 | `MINIO_ACCESS_KEY`       | Yes      | MinIO access key for the AI model registry |
 | `MINIO_SECRET_KEY`       | Yes      | MinIO secret key for the AI model registry |

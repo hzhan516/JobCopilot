@@ -6,12 +6,12 @@ JobCopilot AI service entry point, responsible for task scheduling, HTTP APIs, a
 import asyncio
 import logging
 import os
-import threading
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
+from app.logging_setup import configure_logging
 from app.config import (
     LOG_LEVEL,
     LLM_EMBEDDING_MODEL,
@@ -22,6 +22,7 @@ from app.config import (
     AI_PROVIDER_PROBE_INTERVAL_SECONDS,
 )
 from app.mq.consumer import create_connection, setup_all_queues, start_all_consumers
+from app.mq.supervisor import ConsumerSupervisor
 
 from app.schemas import (
     EmbeddingRequest,
@@ -50,23 +51,16 @@ def resolve_app_version() -> str:
 
 APP_VERSION = resolve_app_version()
 
-logging.basicConfig(
-    level=getattr(logging, LOG_LEVEL.upper(), logging.INFO),
-    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
-)
+configure_logging(LOG_LEVEL)
 
 logger = logging.getLogger(__name__)
-
-# MQ connection reference for graceful shutdown
-_mq_connection = None
-_mq_channel = None
 
 from app.api.model_manager import model_manager  # noqa: E402
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    _start_mq_consumer_once()
+    consumer.start()
     await model_manager.load_latest()
     reload_task = asyncio.create_task(model_manager.watch_for_reloads())
     provider_probe_task = asyncio.create_task(_provider_probe_loop())
@@ -77,17 +71,7 @@ async def lifespan(app: FastAPI):
     provider_probe_task.cancel()
     with suppress(asyncio.CancelledError):
         await provider_probe_task
-    global _mq_connection, _mq_channel
-    if _mq_channel and _mq_channel.is_open:
-        try:
-            _mq_channel.stop_consuming()
-        except Exception:
-            pass
-    if _mq_connection and _mq_connection.is_open:
-        try:
-            _mq_connection.close()
-        except Exception:
-            pass
+    await asyncio.to_thread(consumer.stop)
     logger.info("MQ consumers shut down.")
 
 
@@ -115,6 +99,7 @@ _SKIP_AUTH_PATHS = {
     "/health",
     "/health/live",
     "/health/ready",
+    "/health/consumer",
     "/",
     "/docs",
     "/openapi.json",
@@ -144,9 +129,20 @@ async def internal_api_key_middleware(request: Request, call_next):
     return await call_next(request)
 
 
-_mq_started = False
-_mq_is_connected = False
-_mq_lock = threading.Lock()
+def _open_consumer_channel() -> tuple:
+    connection = create_connection()
+    channel = connection.channel()
+    setup_all_queues(channel)
+    return connection, channel
+
+
+def _consume(channel) -> None:
+    # A consumer the broker cancels (deleted queue) must re-declare and re-register.
+    channel.add_on_cancel_callback(lambda _: channel.stop_consuming())
+    start_all_consumers(channel)
+
+
+consumer = ConsumerSupervisor(_open_consumer_channel, _consume)
 
 
 @app.get("/")
@@ -162,13 +158,13 @@ async def root():
 async def health_check():
     """Backward-compatible readiness endpoint."""
     snapshot = provider_readiness.snapshot()
-    ready = _mq_is_connected and snapshot.ready
+    ready = consumer.connected and snapshot.ready
     if not ready:
         return JSONResponse(
             status_code=503,
             content={
                 "status": "degraded",
-                "mq_connected": _mq_is_connected,
+                "mq_connected": consumer.connected,
                 "provider": provider_readiness.public_status(),
             },
         )
@@ -181,7 +177,22 @@ async def health_check():
 
 @app.get("/health/live")
 async def liveness():
+    # A broker outage is retried in-process; only a dead consumer thread needs a restart.
+    if consumer.started and not consumer.alive():
+        return JSONResponse(status_code=503, content={"status": "consumer_dead"})
     return {"status": "alive", "service": "jobcopilot-ai-service"}
+
+
+@app.get("/health/consumer")
+async def consumer_health():
+    """Whether this instance is registered on its queues, apart from HTTP readiness."""
+    body = {
+        "consuming": consumer.connected,
+        "thread_alive": consumer.alive(),
+        "error": consumer.last_error,
+    }
+    healthy = consumer.connected and consumer.alive()
+    return JSONResponse(status_code=200 if healthy else 503, content=body)
 
 
 @app.get("/health/ready")
@@ -200,8 +211,8 @@ async def status():
             "job_matching",
             "chat_processing",
         ],
-        "ready": _mq_is_connected and snapshot.ready,
-        "mqConnected": _mq_is_connected,
+        "ready": consumer.connected and snapshot.ready,
+        "mqConnected": consumer.connected,
         "chat": provider_readiness.public_status(),
     }
 
@@ -210,68 +221,6 @@ async def _provider_probe_loop() -> None:
     while True:
         await asyncio.to_thread(provider_readiness.probe)
         await asyncio.sleep(AI_PROVIDER_PROBE_INTERVAL_SECONDS)
-
-
-def initialize_mq() -> None:
-    global _mq_is_connected, _mq_connection, _mq_channel
-    import time
-
-    retry_delay = 5
-    MAX_MQ_RETRIES = 20
-
-    logger = logging.getLogger(__name__)
-    attempt = 0
-    while attempt < MAX_MQ_RETRIES:
-        attempt += 1
-        try:
-            logger.info(
-                "Starting RabbitMQ consumers (Attempt %d/%d)...",
-                attempt,
-                MAX_MQ_RETRIES,
-            )
-            connection = create_connection()
-            channel = connection.channel()
-            setup_all_queues(channel)
-            logger.info("RabbitMQ consumers are ready.")
-            _mq_is_connected = True
-            _mq_connection = connection
-            _mq_channel = channel
-            start_all_consumers(channel)
-            break
-        except Exception as e:
-            _mq_is_connected = False
-            logger.warning(
-                "RabbitMQ consumer startup failed (Attempt %d/%d): %s. Retrying in %d seconds...",
-                attempt,
-                MAX_MQ_RETRIES,
-                e,
-                retry_delay,
-            )
-            time.sleep(retry_delay)
-    else:
-        logger.error(
-            "Max MQ retries (%d) exceeded. RabbitMQ unavailable. Shutting down.",
-            MAX_MQ_RETRIES,
-        )
-        os._exit(1)
-
-
-def _start_mq_consumer_once() -> None:
-    global _mq_started
-
-    with _mq_lock:
-        if _mq_started:
-            return
-
-        consumer_thread = threading.Thread(
-            target=initialize_mq,
-            name="rabbitmq-consumer-thread",
-            daemon=True,
-        )
-        consumer_thread.start()
-        _mq_started = True
-        logger = logging.getLogger(__name__)
-        logger.info("RabbitMQ consumer thread started.")
 
 
 @app.post("/api/v1/suitability", response_model=SuitabilityResponse)
@@ -340,7 +289,7 @@ def batch_embeddings(request: EmbeddingRequest) -> EmbeddingResponse:
 
 
 if __name__ == "__main__":
-    _start_mq_consumer_once()
+    consumer.start()
 
     import uvicorn
 

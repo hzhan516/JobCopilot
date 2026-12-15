@@ -1,3 +1,4 @@
+import type { PurgeTask } from '@/types';
 import apiClient from './api';
 import type { ApiResponse } from '@/types';
 
@@ -6,6 +7,7 @@ export interface AdminUser {
   authProvider: string; emailVerified: boolean;
   resumeCount: number; jobCount: number; conversationCount: number;
   createdAt: string; updatedAt: string;
+  version: number;
 }
 
 export interface SystemStats {
@@ -16,6 +18,7 @@ export interface SystemStats {
 export interface ComponentHealth {
   postgres: boolean; redis: boolean; rabbitmq: boolean;
   aiService: boolean; minio: boolean;
+  minioStatus: 'ready' | 'unavailable' | 'unknown';
 }
 
 export interface AuditLog {
@@ -40,10 +43,16 @@ export interface DynamicConfig {
   readOnly: boolean;
   updatedBy: string | null;
   updatedAt: string | null;
+  /** False when the stored value breaks today's rules. */
+  valid?: boolean;
+  min?: number | null;
+  max?: number | null;
+  options?: string[] | null;
 }
 
 export interface QueueStats {
-  queues: Record<string, { depth: number | string; consumers: number; error?: string }>;
+  /** Result queues are not purgeable: purging would drop answers that are still wanted. */
+  queues: Record<string, { depth: number | string; consumers: number; error?: string; purgeable?: boolean }>;
 }
 
 export interface AIStatus {
@@ -89,6 +98,10 @@ export interface RetryResult {
   status: string;
   queue: string;
   messages_retried: number;
+  /** Dead letters that belong to another queue or carry no origin. */
+  skipped: number;
+  failed: number;
+  remaining: number;
 }
 
 interface VersionInfo {
@@ -100,6 +113,9 @@ function toConfigValue(value: string | number | boolean): string {
   return String(value);
 }
 
+// Longer than the backend's own AI timeout (5s connect + 30s read), so its reason reaches the page.
+const AI_PROXY_REQUEST = { timeout: 40_000 };
+
 export const adminService = {
   // ─── Users ───
   listUsers: async (params: { role?: string; status?: string; email?: string; page?: number; size?: number }) => {
@@ -110,16 +126,30 @@ export const adminService = {
     const res = await apiClient.get<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}`);
     return res.data.data;
   },
-  updateUserRole: async (id: string, role: string) => {
-    const res = await apiClient.put<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}/role`, { role });
+  updateUserRole: async (id: string, role: string, expectedVersion: number) => {
+    const res = await apiClient.put<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}/role`, { role, expectedVersion });
     return res.data.data;
   },
-  updateUserStatus: async (id: string, status: string) => {
-    const res = await apiClient.put<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}/status`, { status });
+  updateUserStatus: async (id: string, status: string, expectedVersion: number) => {
+    const res = await apiClient.put<ApiResponse<AdminUser>>(`/api/admin/v1/users/${id}/status`, { status, expectedVersion });
     return res.data.data;
   },
-  deleteUser: async (id: string) => {
-    await apiClient.delete(`/api/admin/v1/users/${id}`);
+  deleteUser: async (id: string, password: string, expectedVersion: number) => {
+    await apiClient.delete(`/api/admin/v1/users/${id}`, { data: { password, expectedVersion } });
+  },
+  restoreUser: async (id: string, password: string, expectedVersion: number) => {
+    await apiClient.post(`/api/admin/v1/users/${id}/restore`, { password, expectedVersion });
+  },
+  /** Accepted, not finished: the data is removed in the background. */
+  purgeUser: async (id: string, password: string, expectedVersion: number) => {
+    await apiClient.post(`/api/admin/v1/users/${id}/purge`, { password, expectedVersion, intent: 'PERMANENT_PURGE' });
+  },
+  listPurges: async () => {
+    const res = await apiClient.get<ApiResponse<PurgeTask[]>>('/api/admin/v1/purges');
+    return res.data.data;
+  },
+  verifyPurge: async (userId: string, password: string, evidence: string) => {
+    await apiClient.post(`/api/admin/v1/purges/${userId}/verify`, { password, evidence });
   },
 
   // ─── System ───
@@ -161,42 +191,46 @@ export const adminService = {
   },
 
   // ─── Monitoring (proxied to AI service) ───
+  getRecentErrors: async () => {
+    const res = await apiClient.get<ApiResponse<string[]>>('/api/admin/v1/monitoring/errors');
+    return res.data.data;
+  },
   getQueueStats: async () => {
-    const res = await apiClient.get<QueueStats>('/api/admin/v1/monitoring/queues');
+    const res = await apiClient.get<QueueStats>('/api/admin/v1/monitoring/queues', AI_PROXY_REQUEST);
     return res.data;
   },
   purgeQueue: async (queueName: string) => {
-    const res = await apiClient.post<PurgeResult>(`/api/admin/v1/monitoring/queues/${queueName}/purge`);
+    const res = await apiClient.post<PurgeResult>(`/api/admin/v1/monitoring/queues/${queueName}/purge`, undefined, AI_PROXY_REQUEST);
     return res.data;
   },
   retryDlq: async (queueName: string) => {
-    const res = await apiClient.post<RetryResult>(`/api/admin/v1/monitoring/queues/${queueName}/retry-dlq`);
+    const res = await apiClient.post<RetryResult>(`/api/admin/v1/monitoring/queues/${queueName}/retry-dlq`, undefined, AI_PROXY_REQUEST);
     return res.data;
   },
 
   // ─── AI Service (proxied to AI service) ───
   getAIStatus: async () => {
-    const res = await apiClient.get<AIStatus>('/api/admin/v1/ai/status');
+    const res = await apiClient.get<AIStatus>('/api/admin/v1/ai/status', AI_PROXY_REQUEST);
     return res.data;
   },
   getModelInfo: async () => {
-    const res = await apiClient.get<ModelInfo>('/api/admin/v1/ai/model/info');
+    const res = await apiClient.get<ModelInfo>('/api/admin/v1/ai/model/info', AI_PROXY_REQUEST);
     return res.data;
   },
   getModelHistory: async () => {
-    const res = await apiClient.get<{ versions: ModelVersion[] }>('/api/admin/v1/ai/model/history');
+    const res = await apiClient.get<{ versions: ModelVersion[]; error?: string }>('/api/admin/v1/ai/model/history', AI_PROXY_REQUEST);
     return res.data;
   },
   triggerRetrain: async () => {
-    const res = await apiClient.post<RetrainResult>('/api/admin/v1/ai/model/retrain');
+    const res = await apiClient.post<RetrainResult>('/api/admin/v1/ai/model/retrain', undefined, AI_PROXY_REQUEST);
     return res.data;
   },
   rollbackModel: async (version: string) => {
-    const res = await apiClient.post<{ status: string; version: string; message?: string }>('/api/admin/v1/ai/model/rollback', { version });
+    const res = await apiClient.post<{ status: string; version: string; message?: string }>('/api/admin/v1/ai/model/rollback', { version }, AI_PROXY_REQUEST);
     return res.data;
   },
   flushAICache: async () => {
-    const res = await apiClient.post<{ status: string; keys_deleted: number }>('/api/admin/v1/ai/cache/flush');
+    const res = await apiClient.post<{ status: string; keys_deleted: number }>('/api/admin/v1/ai/cache/flush', undefined, AI_PROXY_REQUEST);
     return res.data;
   },
 };

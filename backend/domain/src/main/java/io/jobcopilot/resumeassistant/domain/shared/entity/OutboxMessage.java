@@ -20,7 +20,7 @@ public class OutboxMessage {
     private final String id;
     private final String exchange;
     private final String routingKey;
-    private final String payload;
+    private String payload;
     private final LocalDateTime createdAt;
     private OutboxStatus status;
     private LocalDateTime sentAt;
@@ -29,6 +29,8 @@ public class OutboxMessage {
     private String lastErrorCode;
     private LocalDateTime lockedAt;
     private String workerId;
+    /** Identifies the current claim; set only while {@link OutboxStatus#PROCESSING}. */
+    private String claimId;
 
     @Builder
     public OutboxMessage(String id,
@@ -42,7 +44,8 @@ public class OutboxMessage {
                          LocalDateTime nextAttemptAt,
                          String lastErrorCode,
                          LocalDateTime lockedAt,
-                         String workerId) {
+                         String workerId,
+                         String claimId) {
         this.id = id;
         this.exchange = exchange;
         this.routingKey = routingKey;
@@ -55,6 +58,7 @@ public class OutboxMessage {
         this.lastErrorCode = lastErrorCode;
         this.lockedAt = lockedAt;
         this.workerId = workerId;
+        this.claimId = claimId;
     }
 
     /**
@@ -83,6 +87,7 @@ public class OutboxMessage {
         this.sentAt = LocalDateTime.now();
         this.lockedAt = null;
         this.workerId = null;
+        this.claimId = null;
         this.lastErrorCode = null;
     }
 
@@ -90,12 +95,13 @@ public class OutboxMessage {
      * 标记为发送失败
      * Mark as failed
      */
-    public void markProcessing(String workerId, LocalDateTime now) {
+    public void markProcessing(String workerId, String claimId, LocalDateTime now) {
         if (status != OutboxStatus.PENDING && status != OutboxStatus.FAILED) {
             throw new IllegalStateException("Only due outbox messages can be claimed");
         }
         this.status = OutboxStatus.PROCESSING;
         this.workerId = workerId;
+        this.claimId = claimId;
         this.lockedAt = now;
         this.attemptCount += 1;
     }
@@ -104,6 +110,7 @@ public class OutboxMessage {
         this.lastErrorCode = errorCode;
         this.lockedAt = null;
         this.workerId = null;
+        this.claimId = null;
         if (attemptCount >= maxAttempts) {
             this.status = OutboxStatus.DEAD;
             this.nextAttemptAt = null;
@@ -113,6 +120,17 @@ public class OutboxMessage {
         }
     }
 
+    /** A command nobody can be named for is never sent and keeps no payload. */
+    public void abandonUnattributed() {
+        this.status = OutboxStatus.DEAD;
+        this.nextAttemptAt = null;
+        this.lastErrorCode = "UNATTRIBUTED";
+        this.lockedAt = null;
+        this.workerId = null;
+        this.claimId = null;
+        this.payload = "{}";
+    }
+
     public void recoverStaleClaim(LocalDateTime now) {
         if (status == OutboxStatus.PROCESSING) {
             this.status = OutboxStatus.FAILED;
@@ -120,6 +138,8 @@ public class OutboxMessage {
             this.nextAttemptAt = now;
             this.lockedAt = null;
             this.workerId = null;
+            this.claimId = null;
+        this.claimId = null;
         }
     }
 }

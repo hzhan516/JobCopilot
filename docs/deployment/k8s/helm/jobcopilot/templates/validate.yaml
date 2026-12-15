@@ -1,0 +1,43 @@
+{{- /* Refuses combinations that would lose uploads or leave a client on the wrong address. */ -}}
+{{- if ne .Values.backend.storageType "minio" }}
+{{- fail "backend.storageType must be minio: there is no s3 or oss storage adapter, and no shared persistent volume for local storage" }}
+{{- end }}
+{{- $production := has "prod" (splitList "," (.Values.backend.springProfilesActive | replace " " "")) }}
+{{- $persistence := .Values.minio.persistence }}
+{{- if and $production (eq .Values.global.infraMode "embedded") .Values.minio.enabled (or (not $persistence.enabled) (eq $persistence.type "emptyDir")) }}
+{{- fail "production needs persistent object storage: set minio.persistence.enabled=true and minio.persistence.type=pvc" }}
+{{- end }}
+{{- $internalMinio := printf "http://%s-minio:9000" (include "jobcopilot.fullname" .) }}
+{{- if and (eq .Values.global.infraMode "embedded") .Values.aiService.minioEndpoint (ne .Values.aiService.minioEndpoint $internalMinio) }}
+{{- fail "an external aiService.minioEndpoint needs global.infraMode=managed: the backend may not reach it otherwise" }}
+{{- end }}
+{{- if eq .Values.global.infraMode "managed" }}
+{{- $managed := .Values.backend.managed }}
+{{- if or (not $managed.rabbitmqHost) (regexMatch "[\\s:/@]" (toString $managed.rabbitmqHost)) }}
+{{- fail "backend.managed.rabbitmqHost must be a bare host name: only plain AMQP on the default virtual host is supported" }}
+{{- end }}
+{{- $port := toString $managed.rabbitmqPort }}
+{{- if or (not (regexMatch "^[0-9]{1,5}$" $port)) (lt (atoi $port) 1) (gt (atoi $port) 65535) (eq $port "5671") }}
+{{- fail "backend.managed.rabbitmqPort must be a plain AMQP port: amqps (5671) is not supported" }}
+{{- end }}
+{{- if not .Values.aiService.minioEndpoint }}
+{{- fail "aiService.minioEndpoint is required in managed mode: no MinIO is deployed" }}
+{{- end }}
+{{- if .Values.networkPolicy.enabled }}
+{{- range $name := list "postgres" "rabbitmq" "redis" "minio" }}
+{{- $peers := (index $.Values.networkPolicy.managed $name).peers }}
+{{- if not $peers }}
+{{- fail (printf "networkPolicy.managed.%s.peers is required: name the target CIDR, or its namespace and pod labels" $name) }}
+{{- end }}
+{{- range $peers }}
+{{- if .ipBlock }}
+{{- if regexMatch "/0$" .ipBlock.cidr }}
+{{- fail (printf "networkPolicy.managed.%s.peers must not open every address" $name) }}
+{{- end }}
+{{- else if not (and .namespaceSelector .namespaceSelector.matchLabels .podSelector .podSelector.matchLabels) }}
+{{- fail (printf "networkPolicy.managed.%s.peers needs an ipBlock, or both namespace and pod labels" $name) }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

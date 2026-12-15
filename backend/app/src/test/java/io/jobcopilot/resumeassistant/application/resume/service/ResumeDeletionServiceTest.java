@@ -5,7 +5,7 @@ import io.jobcopilot.resumeassistant.domain.resume.entity.ResumeVersion;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeVersionRepository;
 import io.jobcopilot.resumeassistant.domain.resume.valueobject.ParseStatus;
-import io.jobcopilot.resumeassistant.domain.shared.service.FileStorageService;
+import io.jobcopilot.resumeassistant.domain.shared.repository.StoredFileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,8 +17,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -31,8 +31,8 @@ import static org.mockito.Mockito.*;
  * - Delete group and all versions
  * - 删除单个版本
  * - Delete single version
- * - 文件删除失败降级
- * - File deletion failure fallback
+ * - 文件删除延后到事务提交之后
+ * - File removal scheduled with the owner, performed after commit
  * - 空存储路径跳过
  * - Null storage path skip
  */
@@ -47,7 +47,7 @@ class ResumeDeletionServiceTest {
     private ResumeVersionRepository versionRepository;
 
     @Mock
-    private FileStorageService fileStorageService;
+    private StoredFileRepository files;
 
     @InjectMocks
     private ResumeDeletionService service;
@@ -78,34 +78,16 @@ class ResumeDeletionServiceTest {
     // ==================== 删除组 ====================
 
     @Test
-    @DisplayName("Should delete group and all versions")
-    void shouldDeleteGroupAndAllVersions() {
-        // 给定 / Given
+    @DisplayName("Should delete the group and schedule its files under the owner")
+    void shouldDeleteGroupAndScheduleFiles() {
+        UUID owner = givenGroupOwner();
         when(versionRepository.findAllByGroupId(groupId))
                 .thenReturn(List.of(originalVersion, convertedVersion));
 
-        // 当 / When
         service.deleteGroup(groupId);
 
-        // 那么 / Then
-        verify(fileStorageService).delete("storage/resume.pdf");
-        verify(fileStorageService, never()).delete(eq(null));
-        verify(versionRepository).deleteAllByGroupId(groupId);
-        verify(groupRepository).delete(groupId);
-    }
-
-    @Test
-    @DisplayName("Should handle file delete failure gracefully when deleting group")
-    void shouldHandleFileDeleteFailureGracefullyWhenDeletingGroup() {
-        // 给定 / Given
-        when(versionRepository.findAllByGroupId(groupId))
-                .thenReturn(List.of(originalVersion));
-        doThrow(new RuntimeException("S3 error")).when(fileStorageService).delete("storage/resume.pdf");
-
-        // 当 / When — should not throw
-        service.deleteGroup(groupId);
-
-        // 那么 / Then
+        verify(files).markForDeletion("storage/resume.pdf", owner);
+        verifyNoMoreInteractions(files);
         verify(versionRepository).deleteAllByGroupId(groupId);
         verify(groupRepository).delete(groupId);
     }
@@ -113,38 +95,25 @@ class ResumeDeletionServiceTest {
     // ==================== 删除版本 ====================
 
     @Test
-    @DisplayName("Should delete version and its file")
-    void shouldDeleteVersionAndItsFile() {
-        // 当 / When
+    @DisplayName("Should delete the version and schedule its file")
+    void shouldDeleteVersionAndScheduleItsFile() {
+        UUID owner = givenGroupOwner();
+
         service.deleteVersion(originalVersion);
 
-        // 那么 / Then
-        verify(fileStorageService).delete("storage/resume.pdf");
+        verify(files).markForDeletion("storage/resume.pdf", owner);
         verify(versionRepository).delete(originalVersion.getId());
     }
 
     @Test
     @DisplayName("Should delete converted version without storage")
     void shouldDeleteConvertedVersionWithoutStorage() {
-        // 当 / When
+        givenGroupOwner();
+
         service.deleteVersion(convertedVersion);
 
-        // 那么 / Then
-        verify(fileStorageService, never()).delete(anyString());
+        verify(files, never()).markForDeletion(anyString(), any());
         verify(versionRepository).delete(convertedVersion.getId());
-    }
-
-    @Test
-    @DisplayName("Should handle file delete failure gracefully when deleting version")
-    void shouldHandleFileDeleteFailureGracefullyWhenDeletingVersion() {
-        // 给定 / Given
-        doThrow(new RuntimeException("S3 error")).when(fileStorageService).delete("storage/resume.pdf");
-
-        // 当 / When — should not throw
-        service.deleteVersion(originalVersion);
-
-        // 那么 / Then
-        verify(versionRepository).delete(originalVersion.getId());
     }
 
     // ==================== 边界条件 ====================
@@ -152,15 +121,19 @@ class ResumeDeletionServiceTest {
     @Test
     @DisplayName("Should delete group with no versions")
     void shouldDeleteGroupWithNoVersions() {
-        // 给定 / Given
         when(versionRepository.findAllByGroupId(groupId)).thenReturn(List.of());
 
-        // 当 / When
         service.deleteGroup(groupId);
 
-        // 那么 / Then
-        verify(fileStorageService, never()).delete(anyString());
+        verifyNoInteractions(files);
         verify(versionRepository).deleteAllByGroupId(groupId);
         verify(groupRepository).delete(groupId);
+    }
+
+    private UUID givenGroupOwner() {
+        UUID owner = UUID.randomUUID();
+        ResumeGroup group = ResumeGroup.create(owner, "cv");
+        when(groupRepository.findById(groupId)).thenReturn(java.util.Optional.of(group));
+        return owner;
     }
 }

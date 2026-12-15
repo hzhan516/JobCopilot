@@ -1,8 +1,15 @@
 package io.jobcopilot.resumeassistant.trigger.http.controller.user;
 
+import io.jobcopilot.resumeassistant.api.shared.service.ExceptionMessageResolver;
+import io.jobcopilot.resumeassistant.domain.shared.service.MessageProvider;
+import io.jobcopilot.resumeassistant.domain.user.exception.PurgeUnavailableException;
+import io.jobcopilot.resumeassistant.trigger.http.advice.GlobalExceptionHandler;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import io.jobcopilot.resumeassistant.api.user.dto.request.UpdateAvatarRequest;
 import io.jobcopilot.resumeassistant.api.user.dto.request.UpdateProfileRequest;
 import io.jobcopilot.resumeassistant.api.user.dto.response.ProfileResponse;
+import io.jobcopilot.resumeassistant.api.user.facade.AccountFacade;
 import io.jobcopilot.resumeassistant.api.user.facade.ProfileFacade;
 import io.jobcopilot.resumeassistant.trigger.http.security.CurrentUserArgumentResolver;
 import org.jetbrains.annotations.NotNull;
@@ -22,11 +29,16 @@ import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -43,6 +55,9 @@ class ProfileControllerTest {
 
     @Mock
     private ProfileFacade profileFacade;
+
+    @Mock
+    private AccountFacade accountFacade;
 
     @InjectMocks
     private ProfileController profileController;
@@ -117,6 +132,39 @@ class ProfileControllerTest {
                 .andExpect(jsonPath("$.data.fullName").value("Alice Zhang Updated"))
                 .andExpect(jsonPath("$.data.targetPosition").value("Senior Software Engineer"))
                 .andExpect(jsonPath("$.data.preferredLocation").value("Remote"));
+    }
+
+    @Test
+    @DisplayName("Should delete the caller's own account with the typed email")
+    void shouldDeleteOwnAccount() throws Exception {
+        mockMvc.perform(delete("/v1/profile/account")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"me@example.com\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(cookie().httpOnly("purgeProgress", true))
+                .andExpect(cookie().secure("purgeProgress", true));
+
+        verify(accountFacade).deleteOwnAccount(eq(USER_ID), eq("me@example.com"), anyString());
+    }
+
+    @Test
+    @DisplayName("Should answer 409 with a stable code while permanent deletion is paused")
+    void shouldReportPausedDeletion() throws Exception {
+        MessageProvider messages = mock(MessageProvider.class);
+        when(messages.getMessage("account.purge.unavailable")).thenReturn("paused");
+        doThrow(new PurgeUnavailableException()).when(accountFacade)
+                .deleteOwnAccount(eq(USER_ID), eq("me@example.com"), anyString());
+
+        MockMvcBuilders.standaloneSetup(profileController)
+                .setCustomArgumentResolvers(new TestCurrentUserArgumentResolver(USER_ID))
+                .setControllerAdvice(new GlobalExceptionHandler(messages, mock(ExceptionMessageResolver.class)))
+                .build()
+                .perform(delete("/v1/profile/account")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"me@example.com\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.data.errorCode").value("PURGE_UNAVAILABLE"));
     }
 
     @Test

@@ -61,4 +61,7 @@ public class OutboxMessageJpaEntity {
 
     @Column(name = "worker_id", length = 128)
     private String workerId;
+
+    @Column(name = "claim_id", length = 36)
+    private String claimId;
 }

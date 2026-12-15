@@ -39,6 +39,8 @@ source:
   targetRevision: "main"  # 或发布分支/标签
 ```
 
+> **套用前必讀：** `repoURL` 是佔位符（`https://github.com/<owner>/<repo>.git`），必須替換為你的倉庫，否則 Argo CD 無法同步。`ingress.host`、`ingress.className`（預設 `traefik`）等 Helm 參數在 `source.helm.parameters` 中設定。
+
 ### 2. 部署根應用
 
 ```bash
@@ -65,6 +67,7 @@ kubectl port-forward svc/argocd-server -n argocd 8080:443
 ### 開發環境 (Dev)
 
 - 使用 `values-minimal.yaml`
+- 資料存放在 `emptyDir`（來自 `values-minimal.yaml`），Pod 重建後會遺失；這是開發環境的有意設計
 - 自動同步和清理
 - 單節點資源
 - 自建中介軟體
@@ -120,6 +123,8 @@ kubectl port-forward svc/argocd-server -n argocd 8080:443
    - Controller 自動解密為普通 Secret
 
 ## 同步策略
+
+> 若現有安裝的後端把上傳檔案存放在 Pod 磁碟上（本版本之前的發行版），**升級前**請關閉自動同步並[遷移上傳檔案](../../upload-migration.md)。同步無法檢查 Pod 內的檔案，會直接銷毀它們。
 
 ### 自動同步
 

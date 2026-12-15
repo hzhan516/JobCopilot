@@ -6,6 +6,7 @@ import ProtectedRoute from './ProtectedRoute'
 // Mock useAuth
 const mockUseAuth = vi.hoisted(() => ({
   isAuthenticated: false,
+  user: null as { role: string } | null,
 }))
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -95,5 +96,22 @@ describe('ProtectedRoute', () => {
     if (locationData) {
       expect(locationData).toHaveTextContent('/dashboard')
     }
+  })
+
+  it('keeps administrators in the admin portal', () => {
+    mockUseAuth.isAuthenticated = true
+    mockUseAuth.user = { role: 'ADMIN' }
+
+    render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Routes>
+          <Route path="/admin" element={<div>Admin Portal</div>} />
+          <Route path="/dashboard" element={<ProtectedRoute><div>Dashboard</div></ProtectedRoute>} />
+        </Routes>
+      </MemoryRouter>
+    )
+
+    expect(screen.getByText('Admin Portal')).toBeInTheDocument()
+    mockUseAuth.user = null
   })
 })

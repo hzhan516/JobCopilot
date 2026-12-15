@@ -9,6 +9,33 @@ spring:
   profiles:
     active: dev
 
+  # Without a read timeout, a query in flight when the database freezes waits until it thaws.
+  datasource:
+    hikari:
+      data-source-properties:
+        socketTimeout: 30
+
+  # Every profile upgrades through SchemaUpgrader, which recognizes existing databases before writing.
+  flyway:
+    enabled: ${SPRING_FLYWAY_ENABLED:true}
+    # A separate connection: the pool's read timeout must not cut off a long migration.
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    locations: classpath:db/migration
+
+  # Lettuce queues commands for 60 s while disconnected; a Redis outage must fail fast instead.
+  data:
+    redis:
+      connect-timeout: 2s
+      timeout: 3s
+
+  # A sender or cleanup waiting on a dead connection must not stall the other scheduled jobs.
+  task:
+    scheduling:
+      pool:
+        size: 4
+
   # Jackson 序列化配置 / Jackson serialization config
   jackson:
     serialization:
@@ -25,6 +52,22 @@ server:
 app:
   version: ${APP_VERSION:0.1.0}
   internal-api-key: ${INTERNAL_API_KEY:}
+  account-purge:
+    # Enable only after every backend and AI service replica runs this release.
+    enabled: ${ACCOUNT_PURGE_ENABLED:false}
+  admin:
+    # Mandatory: the backend refuses to start without an administrator account.
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+    errors:
+      # How long failures stay visible in the console and before the nightly cleanup deletes them.
+      retention-days: ${ADMIN_ERROR_RETENTION_DAYS:30}
+      # How many of the newest failures the console lists.
+      max-results: ${ADMIN_ERROR_MAX_RESULTS:100}
+      cleanup-cron: ${ADMIN_ERROR_CLEANUP_CRON:0 30 3 * * ?}
+  config:
+    # Upper bound on how long a replica can serve a stale value after missing a change notification.
+    cache-ttl-seconds: ${APP_CONFIG_CACHE_TTL_SECONDS:30}
 
 info:
   app:
@@ -33,6 +76,15 @@ info:
     description: AI-powered resume assistant
 
 management:
+  endpoint:
+    health:
+      # Orchestrators probe these two groups; optional dependencies stay out of them so an
+      # outage is reported by /actuator/health instead of restarting or unrouting replicas.
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db,aiChatSchema
   info:
     env:
       enabled: true

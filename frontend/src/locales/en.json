@@ -141,6 +141,10 @@
       "required": "Please complete the security verification",
       "modalTitle": "Security Verification",
       "modalDesc": "Please complete the verification to continue"
+    },
+    "adminLogin": {
+      "title": "Admin Portal",
+      "submit": "Sign in"
     }
   },
   "dashboard": {
@@ -565,7 +569,18 @@
     "goToResumes": "Go to Resumes",
     "preferences": "Preferences",
     "timeZone": "Time Zone",
-    "timeZoneAuto": "Auto-detect ({timeZone})"
+    "timeZoneAuto": "Auto-detect ({timeZone})",
+    "deleteAccount": {
+      "title": "Delete account",
+      "warning": "Deleting your account is permanent and cannot be undone. All your data (resumes, jobs, conversations and tracking records) will be erased.",
+      "open": "Delete my account",
+      "instruction": "To confirm, type your email address ({{email}}). Pasting is disabled.",
+      "inputLabel": "Type your email address",
+      "confirm": "Delete permanently",
+      "failed": "Could not delete the account. Check the email you typed and try again.",
+      "done": "Your deletion request was accepted.",
+      "unavailable": "Deleting your account is temporarily unavailable while its cleanup is being verified. Your account and data are unchanged."
+    }
   },
   "language": {
     "en": "English",
@@ -614,8 +629,47 @@
     "backHome": "Back to Home"
   },
   "admin": {
+    "stats": {
+      "users": "Users",
+      "resumes": "Resumes",
+      "jobs": "Jobs",
+      "conversations": "Conversations",
+      "applications": "Applications",
+      "aiCalls": "AI Calls"
+    },
+    "users": {
+      "suspend": "Suspend",
+      "activate": "Activate",
+      "delete": "Delete",
+      "deleteDialog": {
+        "title": "Delete user",
+        "warning": "High-risk action: {{email}} will be deleted and lose access. The data is kept and the account can be restored.",
+        "passwordPrompt": "Enter your own administrator password to confirm.",
+        "passwordLabel": "Administrator password",
+        "confirm": "Delete",
+        "failed": "The request was refused. Check your password and try again."
+      },
+      "deletePermanently": "Delete permanently",
+      "restore": "Restore",
+      "changeFailed": "The change was not applied. Check the refreshed list before trying again.",
+      "purgeUnavailable": "Permanent deletion is temporarily unavailable while its cleanup is being verified. Deleted accounts and their data are kept.",
+      "restoreDialog": {
+        "title": "Restore user",
+        "warning": "{{email}} will be restored as suspended. Activate the account afterwards to give access back.",
+        "confirm": "Restore"
+      },
+      "purgeDialog": {
+        "title": "Delete permanently",
+        "warning": "Irreversible: {{email}} and all of its data will be removed. This cannot be restored.",
+        "confirm": "Delete permanently"
+      },
+      "purging": "Being removed"
+    },
     "common": {
-      "title": "Admin"
+      "title": "Admin",
+      "forbidden": "Your account is not allowed to do this.",
+      "timeout": "The server did not answer in time. Refresh before repeating the operation.",
+      "network": "Cannot reach the server. Check your connection and try again."
     },
     "monitoring": {
       "title": "System Monitoring",
@@ -634,10 +688,22 @@
       "retryDlqConfirm": "Are you sure you want to retry all dead-letter messages for {{queue}}?",
       "purgeSuccess": "Queue purged successfully",
       "purgeError": "Failed to purge queue",
-      "retryDlqSuccess": "DLQ messages retried successfully",
       "retryDlqError": "Failed to retry DLQ messages",
       "loadError": "Failed to load monitoring data",
-      "noQueues": "No queue data available"
+      "noQueues": "No queue data available",
+      "recentErrors": "Recent Errors",
+      "noErrors": "No errors in the last 30 days",
+      "errorsLoadError": "Failed to load recent errors. Refresh to try again.",
+      "minioStatus": {
+        "ready": "Ready",
+        "unavailable": "Unavailable",
+        "unknown": "Unknown"
+      },
+      "queueLoadError": "Failed to load queue status. Refresh to try again.",
+      "queuePartial": "Some queues could not be read. Check RabbitMQ and refresh.",
+      "queueUnavailable": "Unavailable",
+      "staleData": "Showing the last loaded data.",
+      "retryDlqResult": "Requeued {{requeued}}. Left in the dead-letter queue: {{skipped}} from other sources, {{failed}} failed, {{remaining}} not scanned."
     },
     "config": {
       "title": "Dynamic Configuration",
@@ -664,7 +730,9 @@
       "resetSuccess": "Config reset successfully",
       "resetError": "Failed to reset config",
       "noConfigs": "No configuration items found",
-      "loadError": "Failed to load configuration"
+      "loadError": "Failed to load configuration",
+      "invalidValue": "Invalid stored value",
+      "allowedRange": "Allowed: whole number from {{min}} to {{max}}"
     },
     "ai": {
       "title": "AI Service Management",
@@ -700,6 +768,38 @@
       "size": "Size",
       "created": "Created",
       "action": "Action"
+    },
+    "purges": {
+      "title": "Permanent deletions",
+      "refresh": "Refresh",
+      "work": "Open work: {{open}} (unresolved: {{unresolved}})",
+      "verify": "Record evidence",
+      "verifyWarning": "Confirm only after you have established that the senders, consumers or uploads in question can no longer act. Time passing is not evidence.",
+      "evidenceLabel": "Evidence",
+      "confirm": "Confirm and continue"
     }
+  },
+  "purgeState": {
+    "ACCEPTED": "Accepted",
+    "CLEANING": "Removing data",
+    "RETRY_WAIT": "Waiting to retry",
+    "NEEDS_VERIFICATION": "Needs verification",
+    "PURGED": "Removed"
+  },
+  "purgeReason": {
+    "UNRESOLVED_WORK": "Work whose outcome is unknown",
+    "WORK_IN_FLIGHT": "Waiting for running work to end",
+    "CLEANUP_FAILED": "A cleanup step failed",
+    "RETRIES_EXHAUSTED": "Retries exhausted",
+    "FILE_SHARED_WITH_ANOTHER_ACCOUNT": "A file is also referenced by another account"
+  },
+  "accountDeletion": {
+    "title": "Account deletion",
+    "loading": "Checking progress…",
+    "notFound": "This browser has no account deletion to follow.",
+    "pending": "Your account is closed. Its data is being removed; this can take a while or wait for an operator to verify it.",
+    "done": "Your account and its data have been removed.",
+    "failed": "Could not check the progress. Trying again shortly.",
+    "backToLogin": "Back to sign in"
   }
 }

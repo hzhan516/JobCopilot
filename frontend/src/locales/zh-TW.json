@@ -141,6 +141,10 @@
       "required": "請完成安全驗證",
       "modalTitle": "安全驗證",
       "modalDesc": "請完成驗證以繼續操作"
+    },
+    "adminLogin": {
+      "title": "管理入口",
+      "submit": "登入"
     }
   },
   "dashboard": {
@@ -565,7 +569,18 @@
     "goToResumes": "前往履歷",
     "preferences": "偏好設定",
     "timeZone": "時區",
-    "timeZoneAuto": "自動檢測 ({timeZone})"
+    "timeZoneAuto": "自動檢測 ({timeZone})",
+    "deleteAccount": {
+      "title": "刪除帳號",
+      "warning": "刪除帳號不可逆，且會清空你的全部資料（履歷、職缺、對話與追蹤記錄），無法復原。",
+      "open": "刪除我的帳號",
+      "instruction": "請手動輸入你的信箱（{{email}}）以確認。輸入框不支援貼上。",
+      "inputLabel": "輸入你的信箱",
+      "confirm": "永久刪除",
+      "failed": "刪除失敗，請檢查輸入的信箱後重試。",
+      "done": "刪除請求已受理。",
+      "unavailable": "永久刪除的清理流程正在驗證中，帳號刪除功能暫時無法使用。你的帳號和資料未有任何變更。"
+    }
   },
   "language": {
     "en": "English",
@@ -614,8 +629,47 @@
     "backHome": "返回首頁"
   },
   "admin": {
+    "stats": {
+      "users": "使用者",
+      "resumes": "履歷",
+      "jobs": "職缺",
+      "conversations": "對話",
+      "applications": "投遞紀錄",
+      "aiCalls": "AI 呼叫"
+    },
+    "users": {
+      "suspend": "停用",
+      "activate": "啟用",
+      "delete": "刪除",
+      "deleteDialog": {
+        "title": "刪除使用者",
+        "warning": "高風險操作：{{email}} 將被刪除並失去存取權限。資料會保留，帳號可以還原。",
+        "passwordPrompt": "請輸入你自己的管理員密碼以確認。",
+        "passwordLabel": "管理員密碼",
+        "confirm": "刪除",
+        "failed": "要求遭到拒絕。請檢查密碼後再試。"
+      },
+      "deletePermanently": "永久刪除",
+      "restore": "還原",
+      "changeFailed": "變更未生效。請查看重新整理後的清單再試一次。",
+      "purgeUnavailable": "永久刪除的清理流程正在驗證中，暫時無法使用。已刪除帳號及其資料均會保留。",
+      "restoreDialog": {
+        "title": "還原使用者",
+        "warning": "{{email}} 將還原為停用狀態。如需恢復存取，請隨後啟用該帳號。",
+        "confirm": "還原"
+      },
+      "purgeDialog": {
+        "title": "永久刪除",
+        "warning": "無法復原：{{email}} 及其全部資料將被清除。",
+        "confirm": "永久刪除"
+      },
+      "purging": "正在清除"
+    },
     "common": {
-      "title": "管理後台"
+      "title": "管理後台",
+      "forbidden": "目前帳號無權執行此操作。",
+      "timeout": "伺服器回應逾時。請先重新整理確認，再決定是否重複操作。",
+      "network": "無法連線至伺服器。請檢查網路後重試。"
     },
     "monitoring": {
       "title": "系統監控",
@@ -634,10 +688,22 @@
       "retryDlqConfirm": "確定要重試 {{queue}} 的死信佇列中的所有訊息嗎？",
       "purgeSuccess": "佇列清空成功",
       "purgeError": "清空佇列失敗",
-      "retryDlqSuccess": "死信訊息重試成功",
       "retryDlqError": "死信訊息重試失敗",
       "loadError": "載入監控資料失敗",
-      "noQueues": "暫無佇列資料"
+      "noQueues": "暫無佇列資料",
+      "recentErrors": "最近錯誤",
+      "noErrors": "最近 30 天內沒有錯誤",
+      "errorsLoadError": "載入最近錯誤失敗，請重新整理再試。",
+      "minioStatus": {
+        "ready": "就緒",
+        "unavailable": "無法使用",
+        "unknown": "未知"
+      },
+      "queueLoadError": "佇列狀態載入失敗。請重新整理再試。",
+      "queuePartial": "部分佇列無法讀取。請檢查 RabbitMQ 後重新整理。",
+      "queueUnavailable": "無法使用",
+      "staleData": "目前顯示上次載入的資料。",
+      "retryDlqResult": "已重新入佇列 {{requeued}} 筆。仍留在死信佇列：其他來源 {{skipped}} 筆，失敗 {{failed}} 筆，未掃描 {{remaining}} 筆。"
     },
     "config": {
       "title": "動態設定",
@@ -664,7 +730,9 @@
       "resetSuccess": "設定恢復預設成功",
       "resetError": "設定恢復預設失敗",
       "noConfigs": "未找到設定項",
-      "loadError": "載入設定失敗"
+      "loadError": "載入設定失敗",
+      "invalidValue": "已存值無效",
+      "allowedRange": "允許範圍：{{min}} 到 {{max}} 的整數"
     },
     "ai": {
       "title": "AI 服務管理",
@@ -700,6 +768,38 @@
       "size": "大小",
       "created": "建立時間",
       "action": "操作"
+    },
+    "purges": {
+      "title": "永久刪除工作",
+      "refresh": "重新整理",
+      "work": "未結束工作：{{open}}（結果不明：{{unresolved}}）",
+      "verify": "填寫查核依據",
+      "verifyWarning": "僅當確認相關傳送者、消費者或上傳已無法繼續動作時才可確認。時間經過不是依據。",
+      "evidenceLabel": "查核依據",
+      "confirm": "確認並繼續"
     }
+  },
+  "purgeState": {
+    "ACCEPTED": "已受理",
+    "CLEANING": "清理中",
+    "RETRY_WAIT": "等待重試",
+    "NEEDS_VERIFICATION": "待查核",
+    "PURGED": "已清除"
+  },
+  "purgeReason": {
+    "UNRESOLVED_WORK": "存在結果不明的工作",
+    "WORK_IN_FLIGHT": "等待進行中的工作結束",
+    "CLEANUP_FAILED": "某個清理步驟失敗",
+    "RETRIES_EXHAUSTED": "重試次數已用完",
+    "FILE_SHARED_WITH_ANOTHER_ACCOUNT": "某個檔案同時被其他帳號引用"
+  },
+  "accountDeletion": {
+    "title": "帳號刪除",
+    "loading": "正在查詢進度…",
+    "notFound": "此瀏覽器沒有可查詢的帳號刪除工作。",
+    "pending": "帳號已關閉，資料正在清除；可能需要一段時間，或等待管理員查核。",
+    "done": "帳號及其資料已清除。",
+    "failed": "無法查詢進度，稍後自動重試。",
+    "backToLogin": "返回登入"
   }
 }

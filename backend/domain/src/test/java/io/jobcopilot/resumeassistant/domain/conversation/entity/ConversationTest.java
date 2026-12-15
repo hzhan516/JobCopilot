@@ -223,4 +223,15 @@ class ConversationTest {
         assertThat(conversation.getContextSummary()).isEqualTo("summary");
         assertThat(conversation.getCompactionRequestId()).isEqualTo(retryId);
     }
+
+    @Test
+    void keepsTheLastMeasuredContextWhenTheProviderReportsNoUsage() {
+        Conversation conversation = Conversation.create(TEST_USER_ID, null, null, null);
+        conversation.recordTokenUsage(600, 40);
+
+        conversation.recordTokenUsage(0, 0);
+
+        assertThat(conversation.getContextTokens()).isEqualTo(600);
+        assertThat(conversation.getTotalTokensUsed()).isEqualTo(640);
+    }
 }

@@ -1,5 +1,10 @@
 package io.jobcopilot.resumeassistant.application.embedding.service;
 
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CountDownLatch;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import java.util.Optional;
+import io.jobcopilot.resumeassistant.api.user.facade.WorkPermitFacade;
 import io.jobcopilot.resumeassistant.api.embedding.config.EmbeddingConfig;
 import io.jobcopilot.resumeassistant.domain.embedding.entity.JobVector;
 import io.jobcopilot.resumeassistant.domain.embedding.entity.ResumeVector;
@@ -55,6 +60,9 @@ class VectorApplicationServiceTest {
     @Mock
     private FailedVectorPersistenceService failedVectorPersistenceService;
 
+    @Mock
+    private WorkPermitFacade permits;
+
     private VectorApplicationService service;
 
     private static final int EMBEDDING_DIMENSION = 1536;
@@ -66,7 +74,19 @@ class VectorApplicationServiceTest {
                 jobVectorRepository,
                 embeddingConfig,
                 vectorEmbeddingPort,
-                failedVectorPersistenceService);
+                failedVectorPersistenceService,
+                permits);
+        lenient().when(permits.begin(any(), any(), any(), any())).thenReturn(Optional.of("work"));
+    }
+
+    @Test
+    @DisplayName("Nothing is sent for an entity whose account is gone or being purged")
+    void refusedPermitSendsNothing() {
+        when(permits.begin(any(), any(), any(), any())).thenReturn(Optional.empty());
+
+        service.generateAndSaveVector("id", "JOB", "text");
+
+        verifyNoInteractions(vectorEmbeddingPort, jobVectorRepository, failedVectorPersistenceService);
     }
 
     // ==================== 正常路径 ====================
@@ -174,5 +194,69 @@ class VectorApplicationServiceTest {
         // 那么 / Then
         verify(failedVectorPersistenceService).saveFailedVector(
                 eq("id"), eq("RESUME"), isNull());
+    }
+
+    @Test
+    @DisplayName("Inside a transaction, generation waits for the commit and leaves the caller's thread")
+    void generationInsideATransactionWaitsForTheCommit() {
+        when(permits.begin(any(), any(), any(), any())).thenReturn(Optional.empty());
+        TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            service.generateAndSaveVector("8c1d3c0e-2f0e-4f7e-9a52-3a9e2a1f6b10", "RESUME", "# Resume");
+            verifyNoInteractions(permits);
+
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(synchronization -> synchronization.afterCommit());
+
+            verify(permits, timeout(5_000)).begin(any(), any(), any(), any());
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    @DisplayName("Two texts of one entity are embedded in turn, so the older never overwrites the newer")
+    void embeddingsOfOneEntityDoNotOverlap() throws Exception {
+        CountDownLatch release = new CountDownLatch(1);
+        when(vectorEmbeddingPort.generate("older")).thenAnswer(call -> {
+            release.await(5, TimeUnit.SECONDS);
+            return new float[EMBEDDING_DIMENSION];
+        });
+        when(vectorEmbeddingPort.generate("newer")).thenReturn(new float[EMBEDDING_DIMENSION]);
+        Thread older = Thread.ofVirtual().start(() -> service.generateAndSaveVector("id", "RESUME", "older"));
+        verify(vectorEmbeddingPort, timeout(5_000)).generate("older");
+        Thread newer = Thread.ofVirtual().start(() -> service.generateAndSaveVector("id", "RESUME", "newer"));
+
+        verify(vectorEmbeddingPort, after(300).never()).generate("newer");
+
+        release.countDown();
+        older.join();
+        newer.join();
+        verify(vectorEmbeddingPort).generate("newer");
+    }
+
+    @Test
+    @DisplayName("Shutting down waits for an embedding still on its way, so its permit is not left open")
+    void shutdownWaitsForBackgroundEmbeddings() {
+        when(vectorEmbeddingPort.generate("text")).thenAnswer(call -> {
+            Thread.sleep(300);
+            return new float[EMBEDDING_DIMENSION];
+        });
+        TransactionSynchronizationManager.initSynchronization();
+        TransactionSynchronizationManager.setActualTransactionActive(true);
+        try {
+            service.generateAndSaveVector("id", "RESUME", "text");
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(synchronization -> synchronization.afterCommit());
+        } finally {
+            TransactionSynchronizationManager.setActualTransactionActive(false);
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        service.close();
+
+        verify(permits).finish("work");
     }
 }

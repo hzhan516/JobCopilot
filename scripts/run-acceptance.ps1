@@ -18,7 +18,8 @@ if ($missing.Count -gt 0) {
 
 $root = Split-Path -Parent $PSScriptRoot
 $frontend = Join-Path $root 'frontend'
-$envFile = Join-Path $root '.env.example'
+# A throwaway variable file with random internal credentials; shell variables above override it.
+$envFile = Join-Path ([IO.Path]::GetTempPath()) "jobcopilot-acceptance-$([Guid]::NewGuid().ToString('N')).env"
 $stateFile = Join-Path $frontend 'test-results\acceptance-state.json'
 $project = "jobcopilot-acceptance-$([Guid]::NewGuid().ToString('N').Substring(0, 8))"
 $compose = @('compose', '--env-file', $envFile, '-p', $project)
@@ -30,6 +31,9 @@ $env:VITE_GOOGLE_CLIENT_ID = $env:GOOGLE_CLIENT_ID
 $env:SMOKE_BASE_URL = 'http://host.docker.internal'
 
 try {
+    & python (Join-Path $PSScriptRoot 'deploy.py') init --env-file $envFile --admin-email $env:ADMIN_EMAIL
+    if ($LASTEXITCODE -ne 0) { throw 'Could not create the acceptance variable file' }
+
     & docker @compose up -d --build
     if ($LASTEXITCODE -ne 0) { throw 'Compose build/start failed' }
 
@@ -87,4 +91,5 @@ try {
 }
 finally {
     & docker @compose down -v --remove-orphans
+    Remove-Item -LiteralPath $envFile -Force -ErrorAction SilentlyContinue
 }

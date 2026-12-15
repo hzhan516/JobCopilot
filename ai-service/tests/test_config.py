@@ -64,3 +64,20 @@ def test_config_accepts_dev_without_minio():
         # Should not raise
         app_config = importlib.import_module("app.config")
         assert app_config.ENV == "dev"
+
+
+def test_config_has_no_default_broker_credentials():
+    """A missing broker password must fail fast instead of falling back to a public one."""
+    env = {
+        "ENV": "prod",
+        "MINIO_ENDPOINT": "http://minio:9000",
+        "MINIO_ACCESS_KEY": "key",
+        "MINIO_SECRET_KEY": "secret-value",
+        "INTERNAL_API_KEY": "internal",
+        "RABBITMQ_USERNAME": "user",
+    }
+    with patch.dict(os.environ, env, clear=True):
+        _reload_config()
+        with pytest.raises(RuntimeError, match="RABBITMQ_PASSWORD"):
+            importlib.import_module("app.config")
+    _reload_config()

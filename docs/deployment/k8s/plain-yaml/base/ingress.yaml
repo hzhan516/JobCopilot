@@ -21,7 +21,8 @@ metadata:
     # 取消注释以启用 cert-manager TLS 自动颁发
     # cert-manager.io/cluster-issuer: "letsencrypt-prod"
 spec:
-  ingressClassName: nginx
+  # Traefik by default; change to the IngressClass of your controller (the nginx.* annotations above only apply to ingress-nginx).
+  ingressClassName: traefik
   # Uncomment for TLS
   # 取消注释以启用 TLS
   # tls:

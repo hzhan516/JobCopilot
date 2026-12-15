@@ -1,17 +1,16 @@
 package io.jobcopilot.resumeassistant.application.conversation.service;
 
+import io.jobcopilot.resumeassistant.application.user.TrackedFileStore;
 import io.jobcopilot.resumeassistant.domain.conversation.entity.Conversation;
 import io.jobcopilot.resumeassistant.domain.conversation.exception.ConversationException;
 import io.jobcopilot.resumeassistant.domain.conversation.repository.ConversationRepository;
 import io.jobcopilot.resumeassistant.domain.shared.service.FileStorageService;
-import io.jobcopilot.resumeassistant.infrastructure.storage.config.StorageProperties;
+import io.jobcopilot.resumeassistant.domain.shared.service.StorageReferencePolicy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
-import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -42,9 +41,9 @@ public class ConversationAttachmentService {
     private final ConversationRepository conversationRepository;
     private final ConversationLifecycleService lifecycleService;
     private final FileStorageService fileStorageService;
-    private final StorageProperties storageProperties;
+    private final TrackedFileStore fileStore;
+    private final StorageReferencePolicy storageReferencePolicy;
 
-    @Transactional(timeout = 30)
     public String uploadAttachment(UUID conversationId, UUID userId, InputStream inputStream,
                                     long size, String contentType, String fileName) {
         log.info("Uploading attachment for conversation: {}", conversationId);
@@ -66,9 +65,9 @@ public class ConversationAttachmentService {
                 .replaceAll("\\.\\.+", "_")
                 .replaceAll("[\\x00-\\x1f\\x7f]", "_");
         String objectKey = "conversations/" + conversationId + "/" + UUID.randomUUID() + "_" + safeFileName;
-        fileStorageService.upload(objectKey, inputStream, size, contentType);
+        fileStore.upload(objectKey, userId, inputStream, size, contentType);
 
-        int expiryHours = storageProperties.getPresignedUrlExpirationHours();
+        int expiryHours = storageReferencePolicy.presignedUrlExpirationHours();
         String fileUrl = fileStorageService.generatePresignedUrl(objectKey, Duration.ofHours(expiryHours));
         log.info("Attachment uploaded for conversation: {}, size={}, contentType={}",
                 conversationId, size, contentType);
@@ -91,37 +90,10 @@ public class ConversationAttachmentService {
             } catch (IllegalArgumentException ex) {
                 throw new ConversationException("attachment.reference.invalid");
             }
-            if (url.length() > 2048 || !decoded.contains(marker) || !isManagedStorageReference(url)) {
+            if (url.length() > 2048 || !decoded.contains(marker) || !storageReferencePolicy.isManagedReference(url)) {
                 throw new ConversationException("attachment.reference.invalid");
             }
         }).toList();
-    }
-
-    private boolean isManagedStorageReference(String reference) {
-        if (reference.startsWith("/api/storage/download?")) {
-            return "local".equalsIgnoreCase(storageProperties.getType());
-        }
-        try {
-            URI uri = URI.create(reference);
-            if (!("http".equalsIgnoreCase(uri.getScheme()) || "https".equalsIgnoreCase(uri.getScheme()))) {
-                return false;
-            }
-            String expected = switch (storageProperties.getType().toLowerCase(Locale.ROOT)) {
-                case "minio" -> storageProperties.getMinio().getEndpoint();
-                case "s3" -> storageProperties.getS3().getEndpoint();
-                case "oss" -> storageProperties.getOss().getCdnDomain().isBlank()
-                        ? storageProperties.getOss().getEndpoint() : storageProperties.getOss().getCdnDomain();
-                case "local" -> storageProperties.getLocal().getUrlPrefix();
-                default -> "";
-            };
-            if (expected == null || expected.isBlank()) {
-                return false;
-            }
-            URI expectedUri = URI.create(expected.contains("://") ? expected : "https://" + expected);
-            return uri.getHost() != null && uri.getHost().equalsIgnoreCase(expectedUri.getHost());
-        } catch (IllegalArgumentException ex) {
-            return false;
-        }
     }
 
     private static String extensionOf(String fileName) {

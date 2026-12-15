@@ -40,24 +40,22 @@ Switch between modes via Helm values: `global.infraMode` (`embedded` or `managed
 
 ### 1. Prepare Secrets
 
-```bash
-# From .env file
-./scripts/generate-secrets.sh .env jobcopilot | kubectl apply -f -
+The automated path is [`scripts/deploy.py`](../one-file-deploy.md). To create the Secret by hand from the same variable file:
 
-# Or create manually
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=$(openssl rand -base64 48) \
-  --from-literal=POSTGRES_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=RABBITMQ_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=REDIS_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=MINIO_ACCESS_KEY=$(openssl rand -hex 16) \
-  --from-literal=MINIO_SECRET_KEY=$(openssl rand -base64 32) \
-  --from-literal=INTERNAL_API_KEY=$(openssl rand -base64 32) \
-  --from-literal=GEMINI_API_KEY=your-gemini-key
+```bash
+kubectl create namespace jobcopilot
+```
+
+```bash
+# From the repository root. <variable-file> holds unquoted KEY=VALUE lines.
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|OPENAI_API_BASE|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
 ```
 
 ### 2. Deploy with Helm (Recommended)
+
+No credential has a default. Create the Secret first (Option 2 below), or use [`scripts/deploy.py`](../one-file-deploy.md), which does both steps. The install commands then need `--set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets`.
 
 ```bash
 # Embedded mode (dev)
@@ -135,20 +133,17 @@ Three-tier NetworkPolicy isolation:
 - **Tier 2**: backend <-> ai-service <-> ai-worker <-> rabbitmq <-> redis <-> minio
 - **Tier 3**: backend -> postgres only
 
+External LLM calls: the AI service and AI worker are allowed egress on **TCP 443 to any destination by default**, because the default-deny egress policy would otherwise block every provider call. You can customize it: Helm `networkPolicy.llmEgress.ports` / `networkPolicy.llmEgress.cidrs` (empty `ports` disables it), or edit the 443 rule in `plain-yaml/base/network-policies.yaml` (narrow it with an `ipBlock`, change the port, or delete it).
+
 ---
 
 ## Storage Recommendations
 
 ### File Storage (backend <-> ai-service shared files)
 
-Docker Compose uses a shared volume. In K8s, **do not use ReadWriteMany PVC** for production.
+Docker Compose uses a named volume. Kubernetes stores uploads through the MinIO adapter (`STORAGE_TYPE=minio`): the in-chart MinIO on a PersistentVolumeClaim, or a MinIO-compatible endpoint. The templates provide no shared volume for `local` storage, and the backend has no `s3` or `oss` adapter.
 
-| Option | Setup | Recommendation |
-|--------|-------|----------------|
-| **S3 / Compatible** | `STORAGE_TYPE=s3` | **Production recommended** |
-| **MinIO** | `STORAGE_TYPE=minio` | On-premise / private cloud |
-| **Aliyun OSS** | `STORAGE_TYPE=oss` | Alibaba Cloud environments |
-| **ReadWriteMany PVC** | `STORAGE_TYPE=local` | Last resort; requires NFS/CephFS CSI |
+An installation that still keeps uploads on backend pod disks must be [migrated](../upload-migration.md) before any upgrade.
 
 ---
 
@@ -175,7 +170,7 @@ k8s/
 │   ├── base/                          # Base Kustomize resources
 │   │   ├── namespace.yaml
 │   │   ├── configmap.yaml
-│   │   ├── secrets-placeholder.yaml
+│   │   ├── kustomization.yaml
 │   │   ├── network-policies.yaml
 │   │   ├── ingress.yaml
 │   │   ├── postgres/

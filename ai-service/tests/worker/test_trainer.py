@@ -36,12 +36,14 @@ async def test_trainer_skips_insufficient_samples(
     """When fewer than MIN_SAMPLES_FOR_RETRAIN samples, they should be put back.
     样本不足时应将数据放回队列。"""
     mock_redis_buffer.acquire_lock = AsyncMock(return_value=True)
-    mock_redis_buffer.drain = AsyncMock(return_value=[{"label": 1}] * 5)
+    mock_redis_buffer.size = AsyncMock(return_value=5)
 
     trainer = IncrementalTrainer()
     await trainer.try_retrain()
 
-    assert mock_redis_buffer.append.call_count == 5
+    # Taken out and put back, samples of an account purged in between would return.
+    mock_redis_buffer.drain.assert_not_called()
+    mock_redis_buffer.append.assert_not_called()
     mock_internal_api.get_baseline_features_async.assert_not_called()
 
 

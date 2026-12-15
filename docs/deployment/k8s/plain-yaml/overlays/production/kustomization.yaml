@@ -4,10 +4,10 @@
 # Usage:
 #   kubectl apply -k docs/deployment/k8s/plain-yaml/overlays/production/
 #
-# NOTE: This overlay assumes managed middleware (no postgres/rabbitmq/redis
-# in-cluster). Remove the StatefulSet patches if you run middleware in-cluster.
-# 注意：此 overlay 假设使用托管中间件（集群内无 postgres/rabbitmq/redis）。
-# 如果你在集群内运行中间件，请删除 StatefulSet 补丁。
+# Environments are separated by namespace only: names must stay as the ConfigMap,
+# Nginx and the Ingress refer to them. Middleware runs in-cluster, as in the base.
+# 仅以命名空间区分环境：资源名称必须与 ConfigMap、Nginx 和 Ingress 中的引用一致。
+# 中间件与 base 相同，运行在集群内。
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
@@ -16,12 +16,18 @@ namespace: jobcopilot-prod
 resources:
   - ../../base
 
-namePrefix: prod-
-
 commonLabels:
   environment: production
 
 patches:
+  # The one mode switch: the backend profile and the AI service ENV both read this key.
+  - target:
+      kind: ConfigMap
+      name: jobcopilot-config
+    patch: |
+      - op: replace
+        path: /data/SPRING_PROFILES_ACTIVE
+        value: prod
   - target:
       kind: Ingress
       name: jobcopilot

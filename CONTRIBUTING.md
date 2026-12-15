@@ -41,7 +41,7 @@ This project adheres to a standard of respectful, constructive collaboration. By
 
 | Component | Minimum Version | Recommended |
 |-----------|----------------|-------------|
-| Java      | 21             | 21 (LTS)    |
+| Java      | 25             | 25          |
 | Maven     | 3.9.6          | 3.9.9       |
 | Node.js   | 20.11.0        | 20.x LTS    |
 | Python    | 3.11           | 3.11+       |
@@ -148,31 +148,28 @@ See `docs/deployment/` for detailed configuration reference.
 
 ## Branching Strategy
 
-We follow a lightweight trunk-based workflow suitable for open-source contributions:
+Use short-lived topic branches. Both `main` and `develop` require a PR and **at least one approval from someone other than the PR author**. Direct pushes to either branch are prohibited. See the [branching and review policy](docs/BRANCHING_AND_COMMITS.md).
 
-| Branch | Purpose | Protection |
-|--------|---------|------------|
-| `main` | Stable development branch and release source | Protected; requires PR + review |
-| `feature/*` | New features | Short-lived; PR into `main` |
-| `fix/*` | Bug fixes | Short-lived; PR into `main` |
-| `docs/*` | Documentation-only changes | Short-lived; PR into `main` |
-| `chore/*` | Maintenance, dependencies, tooling | Short-lived; PR into `main` |
+| Branch | Purpose | How to contribute |
+|--------|---------|-------------------|
+| `main` | Stable code and releases | Open a PR targeting `main` |
+| `develop` | Integration and testing | Open a PR targeting `develop` |
+| `feat/*`, `fix/*`, `docs/*`, `chore/*` | Short-lived topic branches | Start from the intended PR base |
 | `release/v*` | Optional release stabilization branch | Created only when maintainers prepare a release |
 
 ### Workflow
 
 ```bash
 # Start new feature
-git checkout main
-git pull upstream main
-git checkout -b feature/your-feature-name
+git fetch upstream
+git checkout -b feat/your-feature-name upstream/develop
 
 # Work, commit, push
 git add .
 git commit -m "feat(matching): add vector caching for recall"
-git push origin feature/your-feature-name
+git push origin feat/your-feature-name
 
-# Open a Pull Request against main
+# Open a PR targeting develop for this example
 ```
 
 ---
@@ -215,7 +212,7 @@ BREAKING CHANGE: /api/v1/* endpoints removed. Migrate to /api/v2/*.
 
 ### Before Submitting
 
-1. **Update your branch**: `git pull upstream main`
+1. **Update your branch**: pull from the intended base, e.g. `git pull upstream develop`
 2. **Run quality checks locally**:
    ```bash
    # Backend
@@ -254,11 +251,10 @@ PRs must include:
 
 ### Review Flow
 
-1. Author opens PR against `main`
-2. CI checks must pass (build, test, lint, security scan)
-3. At least one maintainer review required
-4. Address review feedback with fixup commits
-5. Maintainer squashes and merges
+1. Open a PR against `main` or `develop`.
+2. Address feedback on the topic branch.
+3. At least one reviewer other than the author must have write or admin access and select **Approve**.
+4. Merge the PR once it has the required approval and all required checks pass.
 
 ---
 

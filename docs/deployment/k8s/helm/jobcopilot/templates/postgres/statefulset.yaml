@@ -26,6 +26,10 @@ spec:
       labels:
         app.kubernetes.io/component: postgres
         {{- include "jobcopilot.selectorLabels" . | nindent 8 }}
+      {{- with .Values.postgres.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       serviceAccountName: {{ include "jobcopilot.serviceAccountName" . }}-postgres
       securityContext:
@@ -72,14 +76,20 @@ spec:
           imagePullPolicy: {{ .Values.postgres.image.pullPolicy }}
           env:
             - name: POSTGRES_USER
-              value: {{ .Values.postgres.auth.username | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "jobcopilot.secretName" . }}
+                  key: POSTGRES_USER
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ include "jobcopilot.secretName" . }}
                   key: POSTGRES_PASSWORD
             - name: POSTGRES_DB
-              value: {{ .Values.postgres.auth.database | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "jobcopilot.secretName" . }}
+                  key: POSTGRES_DB
             {{- if .Values.aiService.llmEmbeddingDimension }}
             - name: LLM_EMBEDDING_MODEL_DIMENSION
               value: {{ .Values.aiService.llmEmbeddingDimension | quote }}
@@ -91,11 +101,9 @@ spec:
           livenessProbe:
             exec:
               command:
-                - pg_isready
-                - -U
-                - {{ .Values.postgres.auth.username }}
-                - -d
-                - {{ .Values.postgres.auth.database }}
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
             initialDelaySeconds: 60
             periodSeconds: 10
             timeoutSeconds: 5
@@ -103,11 +111,9 @@ spec:
           readinessProbe:
             exec:
               command:
-                - pg_isready
-                - -U
-                - {{ .Values.postgres.auth.username }}
-                - -d
-                - {{ .Values.postgres.auth.database }}
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
@@ -118,7 +124,9 @@ spec:
           {{- end }}
           volumeMounts:
             - name: data
-              mountPath: /var/lib/postgresql
+              # The image declares this path as a volume; mounting its parent would leave the data on ephemeral storage.
+              mountPath: /var/lib/postgresql/data
+              subPath: data
             {{- if .Values.postgres.initSql }}
             - name: init-scripts
               mountPath: /docker-entrypoint-initdb.d

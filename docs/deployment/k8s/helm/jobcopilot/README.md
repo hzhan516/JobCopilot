@@ -18,6 +18,8 @@ This Helm chart deploys the complete JobCopilot platform on Kubernetes.
 
 ### Quick Install
 
+No credential has a default. Create the Secret first (Option 2 below), or use [`scripts/deploy.py`](../../../one-file-deploy.md), which does both steps. The install commands then need `--set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets`.
+
 ```bash
 # Create namespace first
 kubectl create namespace jobcopilot
@@ -41,11 +43,25 @@ helm install jobcopilot . \
 
 ### Upgrade
 
+If the running backend keeps uploads on its pod disk (releases before this one), [migrate them first](../../../upload-migration.md): `helm upgrade` cannot detect this and would destroy them. [`scripts/deploy.py`](../../../one-file-deploy.md) checks before it changes anything.
+
 ```bash
 helm upgrade jobcopilot . \
   --namespace jobcopilot \
   -f values.yaml \
   -f values-production.yaml
+```
+
+### Upgrading an existing data volume
+
+The `dev` profile runs no migrations, and PostgreSQL init scripts run only on an empty volume. Before rolling out a newer backend, apply the added tables from the repository root (safe to run again). The backend stays NotReady until they exist. Adjust the namespace and Pod name to your release or overlay.
+
+```bash
+for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
+  kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
+    psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    < "backend/app/src/main/resources/db/migration/$f"
+done
 ```
 
 ### Uninstall
@@ -68,9 +84,12 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 | `secrets.existingSecret` | Use pre-created Secret instead of Helm-managed | `""` |
 | `ingress.host` | Ingress domain | `jobcopilot.local` |
 | `ingress.tls.enabled` | Enable TLS | `false` |
+| `ingress.className` | IngressClass of your controller (the `nginx.*` annotations only apply to ingress-nginx) | `traefik` |
+| `networkPolicy.llmEgress.ports` | TCP ports the AI service and worker may reach on any host (external LLM providers); `[]` disables | `[443]` |
+| `networkPolicy.llmEgress.cidrs` | Restrict that egress to these CIDRs | `[]` (any) |
 | `backend.replicaCount` | Backend replicas | `1` |
 | `backend.springProfilesActive` | Spring profile | `dev` |
-| `backend.storageType` | File storage: `local`, `s3`, `minio`, `oss` | `local` |
+| `backend.storageType` | File storage; only `minio` is supported in Kubernetes | `minio` |
 | `aiService.replicaCount` | AI service replicas | `1` |
 | `aiService.llmEmbeddingDimension` | Embedding vector dimension | `1536` |
 | `aiWorker.enabled` | Deploy background AI worker | `true` |
@@ -79,14 +98,16 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 | `rabbitmq.enabled` | Deploy RabbitMQ StatefulSet | `true` |
 | `redis.enabled` | Deploy Redis StatefulSet | `true` |
 | `minio.enabled` | Deploy MinIO model artifact storage in embedded mode | `true` |
-| `minio.image.tag` | Pinned MinIO image tag used when `minio.image.digest` is empty | `RELEASE.2024-01-16T16-07-38Z` |
-| `minio.image.digest` | Optional MinIO image digest; when set, renders `repository@digest` instead of `repository:tag` | `""` |
+| `minio.image.tag` | MinIO image tag used when `minio.image.digest` is empty; only the digest pins the image | `latest` |
+| `minio.image.digest` | Optional MinIO image digest; when set, renders `repository@digest` instead of `repository:tag` | `sha256:3eca1c5c...` |
 
 ### Full Values Reference
 
 See [`values.yaml`](./values.yaml) for all configurable options.
 
 ---
+
+Network policies admit ingress traffic only from pods labelled `app.kubernetes.io/name: traefik` in the `traefik` namespace, or `ingress-nginx` in `ingress-nginx`. If your controller runs elsewhere (k3s ships Traefik in `kube-system`), change `networkPolicy.ingressControllers` (Helm) or the two peers in `base/network-policies.yaml`.
 
 ## Secret Management
 
@@ -99,24 +120,30 @@ secrets:
   postgresPassword: "your-password"
 ```
 
+Every credential must be given (`jwtSecret`, `internalApiKey`, `postgresPassword`, `rabbitmqPassword`, `redisPassword`, `storage.minioAccessKey`, `storage.minioSecretKey`, `adminEmail`, `adminPassword`); `helm template` fails otherwise. Values set this way are stored in the Helm release, so use it for disposable environments only.
+
 ### Option 2: Pre-created Secret (production recommended)
 
-```bash
-# Create Secret manually
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=... \
-  --from-literal=POSTGRES_PASSWORD=... \
-  --from-literal=RABBITMQ_PASSWORD=... \
-  --from-literal=REDIS_PASSWORD=... \
-  --from-literal=MINIO_ACCESS_KEY=... \
-  --from-literal=MINIO_SECRET_KEY=... \
-  --from-literal=INTERNAL_API_KEY=...
+The automated path is [`scripts/deploy.py`](../../../one-file-deploy.md). To create the Secret by hand from the same variable file:
 
-# Reference in values
-helm install jobcopilot . \
-  --set secrets.existingSecret=jobcopilot-secrets
+```bash
+kubectl create namespace jobcopilot
 ```
+
+```bash
+# From the repository root. <variable-file> holds unquoted KEY=VALUE lines.
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|OPENAI_API_BASE|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
+```
+
+```bash
+helm install jobcopilot ./docs/deployment/k8s/helm/jobcopilot --namespace jobcopilot \
+  --set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets \
+  --set-file postgres.initSql=backend/app/src/main/resources/db/init.sql
+```
+
+The chart places its resources in `namespace.name` (default `jobcopilot`), not in the `--namespace` of the release. To use another namespace, change it in all three commands and also pass `--set namespace.name=<namespace>`.
 
 ### Option 3: External Secrets Operator
 
@@ -168,10 +195,11 @@ The chart will create a separate Secret and mount it as a read-only volume at `/
 
 ```bash
 # Lint
-helm lint .
+helm lint . --set secrets.existingSecret=jobcopilot-secrets
 
 # Render templates without installing
 helm template jobcopilot . \
+  --set secrets.existingSecret=jobcopilot-secrets \
   -f values.yaml \
   -f values-production.yaml > rendered.yaml
 
@@ -225,3 +253,29 @@ For embedded HA, consider:
 - PostgreSQL: [CloudNativePG](https://cloudnative-pg.io/)
 - RabbitMQ: [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview)
 - Redis: [Redis Operator](https://github.com/OT-CONTAINER-KIT/redis-operator)
+
+## Upgrading from an earlier chart
+
+Earlier chart versions left the PostgreSQL data on the container's ephemeral storage, not on the PVC. Any pod recreation, including this upgrade, discards it, so take the dump before upgrading.
+
+```bash
+# The names assume release `jobcopilot` in namespace `jobcopilot`; adjust them to yours. With Argo CD, disable automated sync first.
+# 1. Stop everything that writes to the database.
+kubectl -n jobcopilot scale deploy jobcopilot-backend jobcopilot-ai-service jobcopilot-ai-worker --replicas=0
+# 2. Dump the database from the old pod.
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- pg_dump -U resume_user -Fc resume_assistant > backup.dump
+# 3. Upgrade. Helm restores the replica counts, so stop the writers again.
+helm upgrade jobcopilot . -n jobcopilot -f <your-values.yaml>
+kubectl -n jobcopilot scale deploy jobcopilot-backend jobcopilot-ai-service jobcopilot-ai-worker --replicas=0
+kubectl -n jobcopilot rollout status statefulset/jobcopilot-postgres
+# 4. Restore into an empty database: the new volume was already seeded.
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- dropdb -U resume_user --force resume_assistant
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- createdb -U resume_user resume_assistant
+kubectl -n jobcopilot exec -i jobcopilot-postgres-0 -c postgresql -- pg_restore -U resume_user -d resume_assistant --exit-on-error < backup.dump
+# The dump carries the old schema. Add the tables it lacks, or the new backend never becomes Ready.
+for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
+  kubectl -n jobcopilot exec -i jobcopilot-postgres-0 -c postgresql -- psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    < "$(git rev-parse --show-toplevel)/backend/app/src/main/resources/db/migration/$f"
+done
+# 5. Run the same `helm upgrade` again to restore the replicas, then re-enable Argo CD automated sync.
+```

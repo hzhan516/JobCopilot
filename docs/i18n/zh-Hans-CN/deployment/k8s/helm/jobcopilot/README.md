@@ -18,6 +18,8 @@
 
 ### 快速安装
 
+任何凭据都没有默认值。请先创建 Secret（见下文方式 2），或使用 [`scripts/deploy.py`](../../../one-file-deploy.md) 一步完成。之后的安装命令需带 `--set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets`。
+
 ```bash
 # 先创建命名空间
 kubectl create namespace jobcopilot
@@ -41,11 +43,25 @@ helm install jobcopilot . \
 
 ### 升级
 
+若运行中的后端把上传文件存放在 Pod 磁盘上（本版本之前的发布），请[先迁移](../../../upload-migration.md)：`helm upgrade` 无法发现，会直接销毁这些文件。[`scripts/deploy.py`](../../../one-file-deploy.md) 会在修改任何内容之前检查。
+
 ```bash
 helm upgrade jobcopilot . \
   --namespace jobcopilot \
   -f values.yaml \
   -f values-production.yaml
+```
+
+### 升级已有数据卷
+
+`dev` profile 不执行迁移，PostgreSQL 初始化脚本也只在空数据卷上运行。发布新版 backend 之前，请在仓库根目录补建新增的表（可重复执行）；这些表不存在时 backend 会一直处于 NotReady。请按你的 release 或 overlay 调整命名空间和 Pod 名。
+
+```bash
+for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
+  kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
+    psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    < "backend/app/src/main/resources/db/migration/$f"
+done
 ```
 
 ### 卸载
@@ -60,6 +76,8 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 
 ## 配置
 
+首个管理员账号是必填项（缺失时后端拒绝启动，`helm template` 也会失败）：使用方式一时设置 `secrets.adminEmail` 和 `secrets.adminPassword`；使用方式二时在自建 Secret 中加入 `ADMIN_EMAIL` 和 `ADMIN_PASSWORD`。密码应在安装时传入或来自密钥管理系统，不要提交到仓库。
+
 ### 关键参数
 
 | 参数 | 说明 | 默认值 |
@@ -68,9 +86,12 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 | `secrets.existingSecret` | 使用预创建 Secret，而不是 Helm 管理的 Secret | `""` |
 | `ingress.host` | Ingress 域名 | `jobcopilot.local` |
 | `ingress.tls.enabled` | 启用 TLS | `false` |
+| `ingress.className` | 控制器对应的 IngressClass（`nginx.*` 注解仅对 ingress-nginx 生效） | `traefik` |
+| `networkPolicy.llmEgress.ports` | AI 服务与 Worker 可访问任意主机的 TCP 端口（外部 LLM 供应商）；`[]` 表示关闭 | `[443]` |
+| `networkPolicy.llmEgress.cidrs` | 将该出站限制在这些 CIDR | `[]`（任意） |
 | `backend.replicaCount` | 后端副本数 | `1` |
 | `backend.springProfilesActive` | Spring profile | `dev` |
-| `backend.storageType` | 文件存储：`local`、`s3`、`minio`、`oss` | `local` |
+| `backend.storageType` | 文件存储；Kubernetes 仅支持 `minio` | `minio` |
 | `aiService.replicaCount` | AI 服务副本数 | `1` |
 | `aiService.llmEmbeddingDimension` | 嵌入向量维度 | `1536` |
 | `aiWorker.enabled` | 部署后台 AI worker | `true` |
@@ -86,6 +107,8 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 
 ---
 
+网络策略只放行 `traefik` 命名空间中带 `app.kubernetes.io/name: traefik` 标签的 Pod，或 `ingress-nginx` 命名空间中的 `ingress-nginx`。如果控制器部署在别处（k3s 的 Traefik 位于 `kube-system`），请修改 `networkPolicy.ingressControllers`（Helm）或 `base/network-policies.yaml` 中的两个来源条目。
+
 ## Secret 管理
 
 ### 方案 1：Helm 管理 Secret（仅开发）
@@ -98,24 +121,30 @@ secrets:
   postgresPassword: "your-password"
 ```
 
+必须提供全部凭据（`jwtSecret`、`internalApiKey`、`postgresPassword`、`rabbitmqPassword`、`redisPassword`、`storage.minioAccessKey`、`storage.minioSecretKey`、`adminEmail`、`adminPassword`），否则 `helm template` 失败。这样设置的值会保存在 Helm release 中，只适合一次性环境。
+
 ### 方案 2：预创建 Secret（生产推荐）
 
-```bash
-# 手动创建 Secret
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=... \
-  --from-literal=POSTGRES_PASSWORD=... \
-  --from-literal=RABBITMQ_PASSWORD=... \
-  --from-literal=REDIS_PASSWORD=... \
-  --from-literal=MINIO_ACCESS_KEY=... \
-  --from-literal=MINIO_SECRET_KEY=... \
-  --from-literal=INTERNAL_API_KEY=...
+自动方式见 [`scripts/deploy.py`](../../../one-file-deploy.md)。也可以用同一份变量文件手工创建 Secret：
 
-# 在安装时引用
-helm install jobcopilot . \
-  --set secrets.existingSecret=jobcopilot-secrets
+```bash
+kubectl create namespace jobcopilot
 ```
+
+```bash
+# 在仓库根目录执行。<variable-file> 为不加引号的 KEY=VALUE 行。
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|OPENAI_API_BASE|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
+```
+
+```bash
+helm install jobcopilot ./docs/deployment/k8s/helm/jobcopilot --namespace jobcopilot \
+  --set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets \
+  --set-file postgres.initSql=backend/app/src/main/resources/db/init.sql
+```
+
+Chart 把资源放在 `namespace.name`（默认 `jobcopilot`），而不是 Release 的 `--namespace`。要使用其他命名空间，请在三条命令中一并替换，并额外传入 `--set namespace.name=<命名空间>`。
 
 ### 方案 3：External Secrets Operator
 
@@ -168,10 +197,11 @@ chart 会创建独立 Secret，并以只读卷挂载到 `/app/credentials/gcp-se
 
 ```bash
 # Lint
-helm lint .
+helm lint . --set secrets.existingSecret=jobcopilot-secrets
 
 # 只渲染模板，不安装
 helm template jobcopilot . \
+  --set secrets.existingSecret=jobcopilot-secrets \
   -f values.yaml \
   -f values-production.yaml > rendered.yaml
 
@@ -226,3 +256,29 @@ frontend:
 - PostgreSQL: [CloudNativePG](https://cloudnative-pg.io/)
 - RabbitMQ: [RabbitMQ Cluster Operator](https://www.rabbitmq.com/kubernetes/operator/operator-overview)
 - Redis: [Redis Operator](https://github.com/OT-CONTAINER-KIT/redis-operator)
+
+## 从旧版 chart 升级
+
+旧版 chart 把 PostgreSQL 数据留在容器的临时存储上，而不是 PVC 上。任何 Pod 重建（包括本次升级）都会丢弃数据，因此必须在升级前导出。
+
+```bash
+# 以下名称假设 release 为 `jobcopilot`、命名空间为 `jobcopilot`，请按实际情况调整。使用 Argo CD 时先关闭自动同步。
+# 1. 停止所有写数据库的工作负载。
+kubectl -n jobcopilot scale deploy jobcopilot-backend jobcopilot-ai-service jobcopilot-ai-worker --replicas=0
+# 2. 从旧 Pod 导出数据库。
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- pg_dump -U resume_user -Fc resume_assistant > backup.dump
+# 3. 升级。Helm 会恢复副本数，因此需要再次停写。
+helm upgrade jobcopilot . -n jobcopilot -f <your-values.yaml>
+kubectl -n jobcopilot scale deploy jobcopilot-backend jobcopilot-ai-service jobcopilot-ai-worker --replicas=0
+kubectl -n jobcopilot rollout status statefulset/jobcopilot-postgres
+# 4. 还原到空库：新卷已经写入过种子数据。
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- dropdb -U resume_user --force resume_assistant
+kubectl -n jobcopilot exec jobcopilot-postgres-0 -c postgresql -- createdb -U resume_user resume_assistant
+kubectl -n jobcopilot exec -i jobcopilot-postgres-0 -c postgresql -- pg_restore -U resume_user -d resume_assistant --exit-on-error < backup.dump
+# 备份里是旧表结构。补上缺少的表，否则新后端一直无法 Ready。
+for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
+  kubectl -n jobcopilot exec -i jobcopilot-postgres-0 -c postgresql -- psql -v ON_ERROR_STOP=1 -U resume_user -d resume_assistant \
+    < "$(git rev-parse --show-toplevel)/backend/app/src/main/resources/db/migration/$f"
+done
+# 5. 再次执行同一条 `helm upgrade` 恢复副本数，然后重新开启 Argo CD 自动同步。
+```

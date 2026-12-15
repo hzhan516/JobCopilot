@@ -133,4 +133,45 @@ describe('AdminConfig', () => {
       expect(screen.getByText('admin.config.editTitle')).toBeInTheDocument();
     });
   });
+
+  const threshold = {
+    key: 'chat.compactThreshold', value: 'oops', defaultValue: '80', description: '',
+    category: 'ai', valueType: 'NUMBER', sensitive: false, readOnly: false,
+    updatedBy: null, updatedAt: null, valid: false, min: 1, max: 100, options: null,
+  };
+
+  it('flags an invalid stored value and states the allowed range when editing', async () => {
+    mockStore.configs = [threshold] as never;
+
+    render(<AdminConfig />);
+
+    expect(screen.getByText('admin.config.invalidValue')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('common.edit'));
+    expect(await screen.findByText('admin.config.allowedRange')).toBeInTheDocument();
+  });
+
+  it('offers only the allowed choices for an enumerated value', async () => {
+    mockStore.configs = [{ ...threshold, key: 'log.aiServiceLevel', value: 'INFO', valueType: 'STRING',
+      valid: true, min: null, max: null, options: ['DEBUG', 'INFO'] }] as never;
+
+    render(<AdminConfig />);
+    fireEvent.click(screen.getByText('common.edit'));
+
+    const options = await screen.findAllByRole('option');
+    expect(options.map((o) => o.textContent)).toEqual(['DEBUG', 'INFO']);
+  });
+
+  it('shows why the server refused a value', async () => {
+    const { toast } = await import('sonner');
+    mockStore.configs = [threshold] as never;
+    mockStore.updateConfig.mockRejectedValueOnce(
+      Object.assign(new Error('400'), { isAxiosError: true, response: { status: 400, data: { message: 'must be 1 to 100' } } }),
+    );
+
+    render(<AdminConfig />);
+    fireEvent.click(screen.getByText('common.edit'));
+    fireEvent.click(await screen.findByText('common.save'));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('must be 1 to 100'));
+  });
 });

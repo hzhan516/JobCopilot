@@ -1,0 +1,30 @@
+# Resource list and shared labels for the plain-YAML deployment.
+# The root kustomization and both overlays build on this directory.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - configmap.yaml
+  - network-policies.yaml
+  - ingress.yaml
+  - postgres/service.yaml
+  - postgres/statefulset.yaml
+  - rabbitmq/service.yaml
+  - rabbitmq/statefulset.yaml
+  - redis/service.yaml
+  - redis/statefulset.yaml
+  - minio/service.yaml
+  - minio/statefulset.yaml
+  - backend/service.yaml
+  - backend/deployment.yaml
+  - ai-service/service.yaml
+  - ai-service/deployment.yaml
+  - ai-worker/deployment.yaml
+  - frontend/configmap-nginx.yaml
+  - frontend/service.yaml
+  - frontend/deployment.yaml
+
+commonLabels:
+  app.kubernetes.io/name: jobcopilot
+  app.kubernetes.io/managed-by: kustomize

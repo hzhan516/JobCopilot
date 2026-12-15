@@ -1,6 +1,12 @@
 package io.jobcopilot.resumeassistant.application.resume.service;
 
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.TransactionSystemException;
+import org.springframework.transaction.support.TransactionOperations;
+import org.mockito.Spy;
 import io.jobcopilot.resumeassistant.application.resume.command.ResumeUploadCommand;
+import io.jobcopilot.resumeassistant.application.user.TrackedFileStore;
 import io.jobcopilot.resumeassistant.domain.resume.entity.ResumeGroup;
 import io.jobcopilot.resumeassistant.domain.resume.entity.ResumeVersion;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
@@ -58,6 +64,9 @@ class ResumeUploadHandlerTest {
     private FileStorageService fileStorageService;
 
     @Mock
+    private TrackedFileStore fileStore;
+
+    @Mock
     private ResumeConverterService resumeConverterService;
 
     @Mock
@@ -65,6 +74,9 @@ class ResumeUploadHandlerTest {
 
     @Mock
     private AiMessagePublisherPort aiMessagePublisherPort;
+
+    @Spy
+    private TransactionOperations transaction = TransactionOperations.withoutTransaction();
 
     @InjectMocks
     private ResumeUploadHandler handler;
@@ -108,7 +120,7 @@ class ResumeUploadHandlerTest {
         assertThat(result.getUserId()).isEqualTo(userId);
         assertThat(result.getTitle()).isEqualTo("My Resume");
 
-        verify(fileStorageService).upload(anyString(), eq(inputStream), eq(1024L), eq("application/pdf"));
+        verify(fileStore).upload(anyString(), eq(userId), eq(inputStream), eq(1024L), eq("application/pdf"));
         verify(groupRepository).save(any(ResumeGroup.class));
     }
 
@@ -288,7 +300,7 @@ class ResumeUploadHandlerTest {
         // 那么 / Then — verify that upload path contains sanitized name
         // 验证上传路径包含已清理的文件名
         ArgumentCaptor<String> pathCaptor = ArgumentCaptor.forClass(String.class);
-        verify(fileStorageService).upload(pathCaptor.capture(), any(), anyLong(), anyString());
+        verify(fileStore).upload(pathCaptor.capture(), any(), any(), anyLong(), anyString());
         assertThat(pathCaptor.getValue()).doesNotContain(":").doesNotContain("*").doesNotContain("?");
     }
 
@@ -317,7 +329,36 @@ class ResumeUploadHandlerTest {
         // 那么 / Then — should use "unnamed" as fallback
         // 应使用 "unnamed" 作为回退
         ArgumentCaptor<String> pathCaptor = ArgumentCaptor.forClass(String.class);
-        verify(fileStorageService).upload(pathCaptor.capture(), any(), anyLong(), anyString());
+        verify(fileStore).upload(pathCaptor.capture(), any(), any(), anyLong(), anyString());
         assertThat(pathCaptor.getValue()).endsWith("_unnamed");
+    }
+
+    @Test
+    @DisplayName("A file whose conversion failed is discarded")
+    void conversionFailureDiscardsTheFile() {
+        when(resumeConverterService.convertToMarkdown(anyString(), anyString()))
+                .thenThrow(new IllegalStateException("unreadable"));
+
+        assertThatThrownBy(() -> handler.upload(command(), userId)).hasMessageContaining("unreadable");
+
+        verify(fileStore).discard(anyString());
+    }
+
+    @Test
+    @DisplayName("A commit whose outcome is unknown keeps the file: the resume may well exist")
+    void unknownCommitOutcomeKeepsTheFile() {
+        doAnswer(call -> {
+            call.<TransactionCallback<Object>>getArgument(0).doInTransaction(new SimpleTransactionStatus());
+            throw new TransactionSystemException("connection lost during commit");
+        }).when(transaction).execute(any());
+
+        assertThatThrownBy(() -> handler.upload(command(), userId)).hasMessageContaining("connection lost");
+
+        verify(fileStore, never()).discard(anyString());
+    }
+
+    private ResumeUploadCommand command() {
+        return ResumeUploadCommand.builder().fileName("resume.pdf").contentType("application/pdf")
+                .fileSize(1024L).inputStream(inputStream).title("My Resume").build();
     }
 }

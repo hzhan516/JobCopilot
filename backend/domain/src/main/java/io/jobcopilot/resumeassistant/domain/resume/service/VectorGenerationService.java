@@ -1,6 +1,8 @@
 package io.jobcopilot.resumeassistant.domain.resume.service;
 
 import io.jobcopilot.resumeassistant.domain.embedding.port.VectorGenerationPort;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.UUID;
 
@@ -10,6 +12,8 @@ import java.util.UUID;
  * 为简历和职位内容生成并持久化向量嵌入。非阻塞：失败仅记录日志，不向上传播。
  */
 public final class VectorGenerationService {
+
+    private static final Logger log = LoggerFactory.getLogger(VectorGenerationService.class);
 
     private final VectorGenerationPort vectorGenerationPort;
 
@@ -30,6 +34,7 @@ public final class VectorGenerationService {
         } catch (Exception e) {
             // Non-blocking: vector generation failure should not break the main flow
             // 非阻塞：向量生成失败不应阻断主流程
+            log.warn("Vector generation failed for RESUME {}", versionId, e);
         }
     }
 
@@ -45,6 +50,7 @@ public final class VectorGenerationService {
             vectorGenerationPort.generateAndSaveVector(jobId.toString(), "JOB", content);
         } catch (Exception e) {
             // Non-blocking
+            log.warn("Vector generation failed for JOB {}", jobId, e);
         }
     }
 }

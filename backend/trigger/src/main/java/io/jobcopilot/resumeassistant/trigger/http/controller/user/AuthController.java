@@ -68,6 +68,19 @@ public class AuthController {
     }
 
     /**
+     * Admin portal login: email and password only
+     */
+    @PostMapping("/login/admin")
+    public ResponseEntity<ApiResponse<AuthResponse>> loginAdmin(
+            @Valid @RequestBody LoginByEmailRequest request,
+            HttpServletRequest httpRequest) {
+        AuthResult result = authFacade.loginAdmin(request);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, buildRefreshTokenCookie(result.getRefreshToken(), httpRequest.isSecure()))
+                .body(ApiResponse.success(result.getAuthResponse()));
+    }
+
+    /**
      * Google 登录
      * Login by Google
      */
@@ -128,7 +141,7 @@ public class AuthController {
                 .toString();
     }
 
-    private String clearRefreshTokenCookie(boolean secure) {
+    static String clearRefreshTokenCookie(boolean secure) {
         return ResponseCookie.from("refreshToken", "")
                 .httpOnly(true)
                 .sameSite("Strict")

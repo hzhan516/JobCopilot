@@ -5,8 +5,8 @@ ENV = os.getenv("ENV", "dev")
 
 RABBITMQ_HOST = os.getenv("RABBITMQ_HOST", "localhost")
 RABBITMQ_PORT = int(os.getenv("RABBITMQ_PORT", "5672"))
-RABBITMQ_USERNAME = os.getenv("RABBITMQ_USERNAME", "guest")
-RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD", "guest")
+RABBITMQ_USERNAME = os.getenv("RABBITMQ_USERNAME", "")
+RABBITMQ_PASSWORD = os.getenv("RABBITMQ_PASSWORD", "")
 
 AI_DIRECT_EXCHANGE = "ai.direct.exchange"
 AI_DLX_EXCHANGE = "ai.dlx.exchange"
@@ -124,6 +124,11 @@ REDIS_KEY_PREFIX = os.getenv("AI_REDIS_KEY_PREFIX", "ai:")
 
 # MinIO for Model Registry
 MINIO_ENDPOINT = os.getenv("MINIO_ENDPOINT")
+# Upper bounds (seconds) for the readiness probe the backend monitoring page relies on.
+MINIO_PROBE_TIMEOUT_SECONDS = float(os.getenv("MINIO_PROBE_TIMEOUT_SECONDS", "3"))
+MINIO_PROBE_CONNECT_TIMEOUT_SECONDS = float(
+    os.getenv("MINIO_PROBE_CONNECT_TIMEOUT_SECONDS", "2")
+)
 MINIO_ACCESS_KEY = os.getenv("MINIO_ACCESS_KEY")
 MINIO_SECRET_KEY = os.getenv("MINIO_SECRET_KEY")
 MINIO_MODEL_BUCKET = os.getenv("MINIO_MODEL_BUCKET", "ai-models")
@@ -149,6 +154,11 @@ INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY")
 if ENV != "dev" and not INTERNAL_API_KEY:
     raise RuntimeError(
         "INTERNAL_API_KEY environment variable is required in non-dev environments"
+    )
+
+if ENV != "dev" and (not RABBITMQ_USERNAME or not RABBITMQ_PASSWORD):
+    raise RuntimeError(
+        "RABBITMQ_USERNAME and RABBITMQ_PASSWORD are required in non-dev environments"
     )
 
 # Embedding rate limits

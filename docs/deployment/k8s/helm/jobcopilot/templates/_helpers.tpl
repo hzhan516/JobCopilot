@@ -147,3 +147,104 @@ Frontend labels
 {{ include "jobcopilot.labels" . }}
 app.kubernetes.io/component: frontend
 {{- end }}
+
+{{/*
+Egress rule that lets AI pods reach external LLM providers. Without it the default-deny egress
+policy blocks every call. Empty ports disable the rule; cidrs narrow the destinations.
+*/}}
+{{- define "jobcopilot.llmEgressRule" -}}
+{{- $rule := .Values.networkPolicy.llmEgress -}}
+{{- if $rule.ports -}}
+- {{- if $rule.cidrs }}
+  to:
+    {{- range $rule.cidrs }}
+    - ipBlock:
+        cidr: {{ . | quote }}
+    {{- end }}
+  {{- end }}
+  ports:
+    {{- range $rule.ports }}
+    - protocol: TCP
+      port: {{ . }}
+    {{- end }}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Init container that holds an application pod until the in-chart dependencies it names accept
+connections. External services are not waited for. Call with (dict "root" . "needs" (list ...)).
+*/}}
+{{- define "jobcopilot.waitForDependencies" -}}
+{{- $root := .root -}}
+{{- $ports := dict "postgres" 5432 "rabbitmq" 5672 "redis" 6379 "minio" 9000 -}}
+{{- $targets := list -}}
+{{- range .needs -}}
+{{- if and (eq $root.Values.global.infraMode "embedded") (index $root.Values .).enabled -}}
+{{- $targets = append $targets (printf "%s-%s:%d" (include "jobcopilot.fullname" $root) . (int (index $ports .))) -}}
+{{- end -}}
+{{- end -}}
+{{- if $targets -}}
+initContainers:
+  # A pod that starts before its dependencies crashes and is restarted; wait instead.
+  - name: wait-for-dependencies
+    image: public.ecr.aws/docker/library/busybox:1.36
+    command:
+      - sh
+      - -c
+      - |
+        for target in {{ join " " $targets }}; do
+          until nc -z -w 2 "${target%:*}" "${target#*:}"; do
+            echo "waiting for $target"
+            sleep 2
+          done
+        done
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 65534
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+{{- end -}}
+{{- end }}
+
+{{/*
+Upload and model object store: the in-chart MinIO unless an endpoint is named.
+*/}}
+{{- define "jobcopilot.minioEndpoint" -}}
+{{- default (printf "http://%s-minio:9000" (include "jobcopilot.fullname" .)) .Values.aiService.minioEndpoint -}}
+{{- end -}}
+
+{{/*
+Broker address for every client, from one source. Call with (dict "root" . "host" "X_HOST" "port" "X_PORT").
+*/}}
+{{- define "jobcopilot.brokerEnv" -}}
+{{- $root := .root -}}
+{{- $host := printf "%s-rabbitmq" (include "jobcopilot.fullname" $root) -}}
+{{- $port := "5672" -}}
+{{- if eq $root.Values.global.infraMode "managed" -}}
+{{- $host = $root.Values.backend.managed.rabbitmqHost -}}
+{{- $port = toString $root.Values.backend.managed.rabbitmqPort -}}
+{{- end -}}
+- name: {{ .host }}
+  value: {{ $host | quote }}
+- name: {{ .port }}
+  value: {{ $port | quote }}
+{{- end -}}
+
+{{/*
+Egress to managed services, only in managed mode. Call with (dict "root" . "needs" (list ...)).
+*/}}
+{{- define "jobcopilot.managedEgress" -}}
+{{- $root := .root -}}
+{{- if eq $root.Values.global.infraMode "managed" -}}
+{{- $ports := dict "postgres" $root.Values.networkPolicy.managed.postgres.port "rabbitmq" $root.Values.backend.managed.rabbitmqPort "redis" $root.Values.backend.managed.redisPort "minio" $root.Values.networkPolicy.managed.minio.port -}}
+{{- range .needs }}
+- to:
+    {{- toYaml (index $root.Values.networkPolicy.managed .).peers | nindent 4 }}
+  ports:
+    - protocol: TCP
+      port: {{ int (index $ports .) }}
+{{- end -}}
+{{- end -}}
+{{- end -}}

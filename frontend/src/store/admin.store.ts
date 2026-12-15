@@ -41,9 +41,11 @@ interface AdminState {
   fetchStats: () => Promise<void>;
   fetchHealth: () => Promise<void>;
   setUserFilters: (f: Partial<AdminState['userFilters']>) => void;
-  updateUserRole: (id: string, role: string) => Promise<void>;
-  updateUserStatus: (id: string, status: string) => Promise<void>;
-  deleteUser: (id: string) => Promise<void>;
+  updateUserRole: (id: string, role: string, version: number) => Promise<void>;
+  updateUserStatus: (id: string, status: string, version: number) => Promise<void>;
+  deleteUser: (id: string, password: string, version: number) => Promise<void>;
+  restoreUser: (id: string, password: string, version: number) => Promise<void>;
+  purgeUser: (id: string, password: string, version: number) => Promise<void>;
 
   fetchConfigs: () => Promise<void>;
   updateConfig: (key: string, value: string | number | boolean) => Promise<void>;
@@ -96,6 +98,10 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     try {
       const [stats, health] = await Promise.all([adminService.getStats(), adminService.getHealth()]);
       set({ stats, health });
+    } catch (error) {
+      // Health that could not be refreshed is unknown, not the last known value.
+      set({ health: null });
+      throw error;
     } finally {
       set({ statsLoading: false });
     }
@@ -110,19 +116,49 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     set((s) => ({ userFilters: { ...s.userFilters, ...f } }));
   },
 
-  updateUserRole: async (id, role) => {
-    await adminService.updateUserRole(id, role);
-    get().fetchUsers();
+  updateUserRole: async (id, role, version) => {
+    try {
+      await adminService.updateUserRole(id, role, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
   },
 
-  updateUserStatus: async (id, status) => {
-    await adminService.updateUserStatus(id, status);
-    get().fetchUsers();
+  updateUserStatus: async (id, status, version) => {
+    try {
+      await adminService.updateUserStatus(id, status, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
   },
 
-  deleteUser: async (id) => {
-    await adminService.deleteUser(id);
-    get().fetchUsers();
+  deleteUser: async (id, password, version) => {
+    try {
+      await adminService.deleteUser(id, password, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
+  },
+
+  restoreUser: async (id, password, version) => {
+    try {
+      await adminService.restoreUser(id, password, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
+  },
+
+  purgeUser: async (id, password, version) => {
+    try {
+      await adminService.purgeUser(id, password, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
   },
 
   fetchConfigs: async () => {
@@ -161,17 +197,15 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   fetchModelHistory: async () => {
-    const { versions } = await adminService.getModelHistory();
+    const { versions, error } = await adminService.getModelHistory();
+    if (error) throw new Error('Model history is unavailable');
     set({ modelHistory: versions });
   },
 
   triggerRetrain: async () => {
     set({ modelActionLoading: true });
     try {
-      const result = await adminService.triggerRetrain();
-      await get().fetchModelInfo();
-      await get().fetchModelHistory();
-      return result;
+      return await adminService.triggerRetrain();
     } finally {
       set({ modelActionLoading: false });
     }
@@ -181,24 +215,14 @@ export const useAdminStore = create<AdminState>((set, get) => ({
     set({ modelActionLoading: true });
     try {
       await adminService.rollbackModel(version);
-      await get().fetchModelInfo();
-      await get().fetchModelHistory();
     } finally {
       set({ modelActionLoading: false });
     }
   },
 
-  purgeQueue: async (name) => {
-    const result = await adminService.purgeQueue(name);
-    await get().fetchQueueStats();
-    return result;
-  },
+  purgeQueue: (name) => adminService.purgeQueue(name),
 
-  retryDlq: async (name) => {
-    const result = await adminService.retryDlq(name);
-    await get().fetchQueueStats();
-    return result;
-  },
+  retryDlq: (name) => adminService.retryDlq(name),
 
   flushAICache: async () => {
     set({ cacheFlushLoading: true });

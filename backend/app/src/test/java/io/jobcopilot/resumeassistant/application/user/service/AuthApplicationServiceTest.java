@@ -260,6 +260,92 @@ class AuthApplicationServiceTest {
     }
 
     @Test
+    @DisplayName("A suspended account cannot log in or refresh its tokens")
+    void suspendedAccountIsRefused() {
+        testUser.updateStatus(UserStatus.SUSPENDED);
+        when(userRepository.findByEmail(TEST_EMAIL)).thenReturn(Optional.of(testUser));
+        when(userCredentialRepository.findByUserIdAndType(testUser.getId(), CredentialType.PASSWORD))
+                .thenReturn(Optional.of(testCredential));
+        when(passwordEncoder.matches(TEST_PASSWORD, TEST_HASHED_PASSWORD)).thenReturn(true);
+        when(tokenService.validateTokenDetailed("refresh"))
+                .thenReturn(io.jobcopilot.resumeassistant.api.user.dto.TokenValidationResult.VALID);
+        when(tokenService.getUserIdFromToken("refresh")).thenReturn(testUser.getId().toString());
+        when(userRepository.findById(testUser.getId())).thenReturn(Optional.of(testUser));
+        LoginByEmailCommand command = LoginByEmailCommand.builder()
+                .email(TEST_EMAIL).password(TEST_PASSWORD).build();
+
+        assertThatThrownBy(() -> authService.loginByEmail(command)).isInstanceOf(AuthException.class);
+        assertThatThrownBy(() -> authService.refreshToken("refresh")).isInstanceOf(AuthException.class);
+    }
+
+    private LoginByEmailCommand loginCommand() {
+        return LoginByEmailCommand.builder().email(TEST_EMAIL).password(TEST_PASSWORD).build();
+    }
+
+    private void passwordIsCorrect() {
+        when(userRepository.findByEmail(TEST_EMAIL)).thenReturn(Optional.of(testUser));
+        when(userCredentialRepository.findByUserIdAndType(testUser.getId(), CredentialType.PASSWORD))
+                .thenReturn(Optional.of(testCredential));
+        when(passwordEncoder.matches(TEST_PASSWORD, TEST_HASHED_PASSWORD)).thenReturn(true);
+    }
+
+    @Test
+    @DisplayName("An administrator cannot log in through the user portal")
+    void administratorIsRefusedByUserPortal() {
+        testUser.updateRole(UserRole.ADMIN);
+        passwordIsCorrect();
+
+        assertThatThrownBy(() -> authService.loginByEmail(loginCommand())).isInstanceOf(AuthException.class);
+    }
+
+    @Test
+    @DisplayName("An administrator logs in through the admin portal with email and password")
+    void administratorLogsInThroughAdminPortal() {
+        testUser.updateRole(UserRole.ADMIN);
+        passwordIsCorrect();
+
+        assertThat(authService.loginAdmin(loginCommand()).getId()).isEqualTo(testUser.getId());
+    }
+
+    @Test
+    @DisplayName("A regular user is refused by the admin portal")
+    void regularUserIsRefusedByAdminPortal() {
+        passwordIsCorrect();
+
+        assertThatThrownBy(() -> authService.loginAdmin(loginCommand())).isInstanceOf(AuthException.class);
+    }
+
+    @Test
+    @DisplayName("An administrator cannot log in with Google")
+    void administratorIsRefusedByGoogle() {
+        User admin = User.create(TEST_EMAIL, OAuthProvider.GOOGLE);
+        admin.updateRole(UserRole.ADMIN);
+        when(googleTokenVerifierPort.verify("token")).thenReturn(
+                new GoogleTokenVerifierPort.GoogleUserInfo(TEST_EMAIL, "g-1", null, null, true));
+        when(userRepository.findByEmail(TEST_EMAIL)).thenReturn(Optional.of(admin));
+
+        assertThatThrownBy(() -> authService.loginByGoogle(
+                io.jobcopilot.resumeassistant.application.user.command.LoginByGoogleCommand.builder()
+                        .idToken("token").build()))
+                .isInstanceOf(AuthException.class);
+    }
+
+    @Test
+    @DisplayName("A suspended account cannot log in with Google")
+    void suspendedGoogleAccountIsRefused() {
+        User suspended = User.create(TEST_EMAIL, OAuthProvider.GOOGLE);
+        suspended.updateStatus(UserStatus.SUSPENDED);
+        when(googleTokenVerifierPort.verify("token")).thenReturn(
+                new GoogleTokenVerifierPort.GoogleUserInfo(TEST_EMAIL, "g-1", null, null, true));
+        when(userRepository.findByEmail(TEST_EMAIL)).thenReturn(Optional.of(suspended));
+
+        assertThatThrownBy(() -> authService.loginByGoogle(
+                io.jobcopilot.resumeassistant.application.user.command.LoginByGoogleCommand.builder()
+                        .idToken("token").build()))
+                .isInstanceOf(AuthException.class);
+    }
+
+    @Test
     @DisplayName("Should throw exception when login with non-existent email")
     void shouldThrowExceptionWhenLoginWithNonExistentEmail() {
         // 给定

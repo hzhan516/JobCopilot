@@ -3,6 +3,8 @@
 # JobCopilot — 最小资源覆盖值
 # =============================================================================
 # Optimized for single-node K8s clusters (kind, minikube, Docker Desktop).
+# NOTE: databases and queues use emptyDir here, so their data is lost when a Pod is recreated.
+# This is intentional for development only; use values-production.yaml (PVCs) for anything you keep.
 # 针对单节点 K8s 集群优化（kind、minikube、Docker Desktop）。
 #
 # Usage:

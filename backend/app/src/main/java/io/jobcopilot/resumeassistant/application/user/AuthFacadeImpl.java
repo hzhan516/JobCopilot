@@ -57,6 +57,15 @@ public class AuthFacadeImpl implements AuthFacade {
 
     @Override
     public AuthResult loginByEmail(LoginByEmailRequest request) {
+        return issueTokens(request, false);
+    }
+
+    @Override
+    public AuthResult loginAdmin(LoginByEmailRequest request) {
+        return issueTokens(request, true);
+    }
+
+    private AuthResult issueTokens(LoginByEmailRequest request, boolean adminPortal) {
         if (captchaProperties.isEnabled()) {
             captchaService.validateToken(request.getCaptchaToken());
         }
@@ -65,7 +74,7 @@ public class AuthFacadeImpl implements AuthFacade {
                 .password(request.getPassword())
                 .build();
 
-        User user = authService.loginByEmail(command);
+        User user = adminPortal ? authService.loginAdmin(command) : authService.loginByEmail(command);
         TokenPair tokens = authService.generateTokenPair(user);
 
         AuthResponse response = AuthResponse.builder()

@@ -7,6 +7,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (data: LoginRequest, rememberMe?: boolean) => Promise<void>;
+  loginAdmin: (data: LoginRequest, rememberMe?: boolean) => Promise<void>;
   loginByGoogle: (data: LoginByGoogleRequest, rememberMe?: boolean) => Promise<void>;
   register: (data: RegisterRequest, rememberMe?: boolean) => Promise<void>;
   logout: () => void;
@@ -27,6 +28,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     try {
       const response = await authService.login(data, rememberMe);
+      const stored = authService.getCurrentUser()!;
+      setUser({ userId: response.userId, email: response.email, role: stored.role });
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const loginAdmin = useCallback(async (data: LoginRequest, rememberMe = false) => {
+    setIsLoading(true);
+    try {
+      const response = await authService.loginAdmin(data, rememberMe);
       const stored = authService.getCurrentUser()!;
       setUser({ userId: response.userId, email: response.email, role: stored.role });
     } finally {
@@ -68,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         isLoading,
         login,
+        loginAdmin,
         loginByGoogle,
         register,
         logout,

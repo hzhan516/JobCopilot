@@ -3,6 +3,7 @@ package io.jobcopilot.resumeassistant.infrastructure.persistence.entity.config;
 import io.jobcopilot.resumeassistant.domain.config.entity.DynamicConfig;
 import jakarta.persistence.*;
 import lombok.Getter;
+import org.hibernate.annotations.ColumnTransformer;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
@@ -18,9 +19,13 @@ public class DynamicConfigJpaEntity {
     @Column(name = "config_key", length = 100)
     private String configKey;
 
+    // The column is jsonb: store text as a JSON string and unwrap it on read.
+    @ColumnTransformer(read = "config_value #>> '{}'", write = "to_jsonb(?::text)")
     @Column(name = "config_value", columnDefinition = "jsonb", nullable = false)
     private String configValue;
 
+    // The column is jsonb: store text as a JSON string and unwrap it on read.
+    @ColumnTransformer(read = "default_value #>> '{}'", write = "to_jsonb(?::text)")
     @Column(name = "default_value", columnDefinition = "jsonb", nullable = false)
     private String defaultValue;
 

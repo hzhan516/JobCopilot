@@ -10,6 +10,7 @@ from typing import Any
 import litellm
 from litellm import completion
 
+from app.mq import work_guard
 from app.config import (
     LLM_TEXT_MODEL,
     LLM_VISION_MODEL,
@@ -37,6 +38,7 @@ class LlmJsonParseError(ValueError):
         repair_raw_text: str | None = None,
         original_error: Exception | None = None,
         repair_error: Exception | None = None,
+        usage: "Usage | None" = None,
     ) -> None:
         super().__init__(message)
         self.raw_text = raw_text
@@ -44,6 +46,8 @@ class LlmJsonParseError(ValueError):
         self.repair_raw_text = repair_raw_text
         self.original_error = original_error
         self.repair_error = repair_error
+        # Tokens the original call really consumed, even though its reply was unusable.
+        self.usage = usage
 
 
 @dataclass(frozen=True)
@@ -234,9 +238,12 @@ def _generate_text(
             "temperature": LLM_TEMPERATURE,
             "max_tokens": LLM_MAX_TOKENS,
             "timeout": call_timeout,
+            # This loop owns retrying; SDK retries would multiply it past the deadline.
+            "max_retries": 0,
         }
         if response_format is not None:
             kwargs["response_format"] = response_format
+        work_guard.ensure_still_permitted()
         try:
             with _llm_semaphore:
                 response = completion(**kwargs)
@@ -424,6 +431,7 @@ def generate_json_from_text_prompt_with_repair(
             repair_raw_text=repair_raw_text,
             original_error=parse_error,
             repair_error=repair_error,
+            usage=usage,
         ) from repair_error
 
 

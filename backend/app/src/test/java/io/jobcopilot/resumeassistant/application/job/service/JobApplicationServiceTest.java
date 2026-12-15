@@ -1,5 +1,10 @@
 package io.jobcopilot.resumeassistant.application.job.service;
 
+import io.jobcopilot.resumeassistant.api.job.dto.request.JobScoreRequest;
+import io.jobcopilot.resumeassistant.domain.user.exception.AccountRestrictedException;
+import io.jobcopilot.resumeassistant.api.user.facade.WorkPermitFacade;
+import io.jobcopilot.resumeassistant.domain.job.valueobject.JobStatus;
+import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRepository;
 import io.jobcopilot.resumeassistant.api.job.dto.request.SubmitJobRequest;
 import io.jobcopilot.resumeassistant.api.job.dto.response.JobResponse;
 import io.jobcopilot.resumeassistant.domain.embedding.port.VectorGenerationPort;
@@ -28,6 +33,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -65,6 +73,9 @@ class JobApplicationServiceTest {
     @Mock
     private AiScoringPort aiScoringPort;
 
+    @Mock
+    private WorkPermitFacade permits;
+
     private JobApplicationService jobApplicationService;
 
     // 准备 / Given
@@ -75,7 +86,8 @@ class JobApplicationServiceTest {
         JobAccessControl accessControl = new JobAccessControl(jobRepository);
         JobSubmissionService submissionService = new JobSubmissionService(jobRepository);
         JobResultTransactionService resultTransactionService =
-                new JobResultTransactionService(jobRepository, datasetSyncService);
+                new JobResultTransactionService(jobRepository, datasetSyncService,
+                        mock(OperationalErrorRepository.class));
         JobScoringContextLoader contextLoader = new JobScoringContextLoader(
                 jobRepository, resumeVersionRepository, resumeGroupRepository);
         JobScoringResultSaver resultSaver = new JobScoringResultSaver(jobScoreRepository);
@@ -83,7 +95,21 @@ class JobApplicationServiceTest {
                 jobRepository, jobScoreRepository, aiMessagePublisherPort,
                 new VectorGenerationService(vectorFacade), vectorSimilarityService, aiScoringPort,
                 datasetSyncService, contextLoader, resultSaver, accessControl,
-                submissionService, resultTransactionService);
+                submissionService, resultTransactionService, permits);
+    }
+
+    @Test
+    @DisplayName("Scoring sends nothing for an account that is refused a work permit")
+    void scoreJob_RefusedPermit_SendsNothing() {
+        JobScoringContextLoader loader = mock(JobScoringContextLoader.class);
+        JobApplicationService service = new JobApplicationService(jobRepository, jobScoreRepository,
+                aiMessagePublisherPort, new VectorGenerationService(vectorFacade), vectorSimilarityService,
+                aiScoringPort, null, loader, null, null, null, null, permits);
+        when(permits.begin(anyString(), anyString(), anyString(), isNull())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.scoreJob("job", UUID.randomUUID(), new JobScoreRequest("version")))
+                .isInstanceOf(AccountRestrictedException.class);
+        verifyNoInteractions(aiScoringPort);
     }
 
     @Test
@@ -102,6 +128,20 @@ class JobApplicationServiceTest {
 
         // 验证 / Then
         verify(jobRepository, times(2)).save(any(Job.class));
+    }
+
+    @Test
+    @DisplayName("A job whose parse request cannot be published is stored as failed")
+    void submitJob_PublishFailureFailsReloadedJob() {
+        UUID userId = UUID.randomUUID();
+        Job reloaded = Job.create(userId, "http://example.com/job", false);
+        when(jobRepository.findById(anyString())).thenReturn(java.util.Optional.of(reloaded));
+        doThrow(new RuntimeException("broker down")).when(aiMessagePublisherPort).sendJobForParsing(any());
+
+        org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> jobApplicationService
+                .submitJob(userId, new SubmitJobRequest("http://example.com/job", false, null)));
+
+        org.junit.jupiter.api.Assertions.assertEquals("FAILED", reloaded.getStatus().name());
     }
 
     @Test
@@ -254,4 +294,30 @@ class JobApplicationServiceTest {
         assertEquals("access.denied", exception.getMessageKey());
         verify(jobRepository, never()).save(any(Job.class));
     }
+
+    private static final String DONE_JOB_ID = "00000000-0000-0000-0000-000000000001";
+
+    @Test
+    void handleJobProcessResult_discardsAResultForADeletedJob() {
+        when(jobRepository.findById("gone")).thenReturn(Optional.empty());
+
+        jobApplicationService.handleJobProcessResult(
+                new AiResultEvent("gone", "JOB_PARSE", "COMPLETED", Map.of(), null, null));
+
+        verify(jobRepository, never()).save(any(Job.class));
+    }
+
+    @Test
+    void handleJobProcessResult_acceptsARedeliveredResultForACompletedJob() {
+        Job job = mock(Job.class);
+        when(job.getStatus()).thenReturn(JobStatus.COMPLETED);
+        when(jobRepository.findById(DONE_JOB_ID)).thenReturn(Optional.of(job));
+
+        jobApplicationService.handleJobProcessResult(new AiResultEvent(DONE_JOB_ID, "JOB_PARSE", "COMPLETED",
+                Map.of("title", "Engineer", "requirements", List.of()), null, null));
+
+        verify(job, never()).markCompleted(any());
+        verify(jobRepository, never()).save(any(Job.class));
+    }
 }
+

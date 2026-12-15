@@ -1,5 +1,7 @@
 package io.jobcopilot.resumeassistant.application.conversation.service;
 
+import io.jobcopilot.resumeassistant.domain.admin.entity.OperationalError;
+import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRepository;
 import io.jobcopilot.resumeassistant.api.conversation.port.ConversationStreamPort;
 import io.jobcopilot.resumeassistant.application.conversation.command.SendMessageCommand;
 import io.jobcopilot.resumeassistant.domain.conversation.entity.Conversation;
@@ -12,6 +14,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.List;
 
@@ -31,6 +35,7 @@ public class ConversationMessageService {
     private final ConversationAttachmentService attachmentService;
     private final AiOptimizedResumeService aiOptimizedResumeService;
     private final ConversationStreamPort streamPort;
+    private final OperationalErrorRepository errorRepository;
 
     @Transactional(timeout = 30)
     public Conversation sendMessage(SendMessageCommand command) {
@@ -60,8 +65,10 @@ public class ConversationMessageService {
     public boolean saveAiReply(UUID conversationId, UUID requestId, String content, String fileUrl,
                                String aiOptimizedMarkdown, int promptTokens, int completionTokens) {
         log.info("Saving AI reply for conversation: {}", conversationId);
-        Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new ConversationException("conversation.not.found"));
+        Conversation conversation = findForAiResult(conversationId).orElse(null);
+        if (conversation == null) {
+            return false;
+        }
 
         if (!conversation.getAiReplyState().isPending()
                 || !conversation.getAiReplyState().matches(requestId)) {
@@ -91,14 +98,18 @@ public class ConversationMessageService {
 
     @Transactional(timeout = 30)
     public boolean failAiReply(UUID conversationId, UUID requestId, String errorCode) {
-        Conversation conversation = conversationRepository.findById(conversationId)
-                .orElseThrow(() -> new ConversationException("conversation.not.found"));
+        Conversation conversation = findForAiResult(conversationId).orElse(null);
+        if (conversation == null) {
+            return false;
+        }
         if (!conversation.failAiReply(requestId, errorCode)) {
             log.info("Ignoring duplicate or stale failed reply: conversation={}, requestId={}",
                     conversationId, requestId);
             return false;
         }
         conversationRepository.save(conversation);
+        errorRepository.recordOnce(OperationalError.of(OperationalError.Source.AI_REPLY, errorCode,
+                conversationId.toString(), requestId.toString(), "AI reply failed", LocalDateTime.now()));
         return true;
     }
 
@@ -131,5 +142,14 @@ public class ConversationMessageService {
     public void failAiReply(UUID conversationId, String errorMessage) {
         streamPort.failReply(conversationId.toString(), errorMessage);
         log.warn("Failed AI stream reply for conversation: {}, error: {}", conversationId, errorMessage);
+    }
+
+    // A result can outlive its conversation; throwing would dead-letter it and keep the reply text.
+    private Optional<Conversation> findForAiResult(UUID conversationId) {
+        Optional<Conversation> conversation = conversationRepository.findById(conversationId);
+        if (conversation.isEmpty()) {
+            log.info("Discarding AI result for a deleted conversation: {}", conversationId);
+        }
+        return conversation;
     }
 }

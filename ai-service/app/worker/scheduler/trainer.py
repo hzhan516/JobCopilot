@@ -35,15 +35,16 @@ class IncrementalTrainer:
 
         try:
             logger.info("Acquired retrain lock. Starting batch retraining...")
-            new_samples = await self.redis_buffer.drain()
-
-            if len(new_samples) < MIN_SAMPLES_FOR_RETRAIN:
+            # Too few are left where they are: a sample taken out and put back could
+            # return after its account has been purged.
+            waiting = await self.redis_buffer.size()
+            if waiting < MIN_SAMPLES_FOR_RETRAIN:
                 logger.info(
-                    f"Insufficient samples ({len(new_samples)} < {MIN_SAMPLES_FOR_RETRAIN}). Skipping."
+                    f"Insufficient samples ({waiting} < {MIN_SAMPLES_FOR_RETRAIN}). Skipping."
                 )
-                for sample in new_samples:
-                    await self.redis_buffer.append(sample)
                 return None
+
+            new_samples = await self.redis_buffer.drain()
 
             raw_baseline = await self.api_client.get_baseline_features_async()
             baseline_samples = []

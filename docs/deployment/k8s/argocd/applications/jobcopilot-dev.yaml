@@ -12,10 +12,12 @@ metadata:
 spec:
   project: default
   source:
+    # Replace with your repository URL before applying.
     repoURL: "https://github.com/<owner>/<repo>.git"
     targetRevision: "main"
     path: docs/deployment/k8s/helm/jobcopilot
     helm:
+      # values-minimal.yaml stores data on emptyDir: dev data is lost when a Pod is recreated (by design).
       valueFiles:
         - values.yaml
         - values-minimal.yaml
@@ -24,6 +26,9 @@ spec:
           value: jobcopilot-dev
         - name: ingress.host
           value: dev.jobcopilot.local
+        # Ingress class defaults to traefik; override to match your controller:
+        # - name: ingress.className
+        #   value: nginx
   destination:
     server: https://kubernetes.default.svc
     namespace: jobcopilot-dev

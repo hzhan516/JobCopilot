@@ -26,6 +26,29 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+      initContainers:
+        # A pod that starts before its dependencies crashes and is restarted; wait instead.
+        - name: wait-for-dependencies
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              for target in jobcopilot-postgres:5432 jobcopilot-rabbitmq:5672 jobcopilot-redis:6379; do
+                until nc -z -w 2 "${target%:*}" "${target#*:}"; do
+                  echo "waiting for $target"
+                  sleep 2
+                done
+              done
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      # Covers the preStop delay plus Spring's 30s graceful shutdown.
+      terminationGracePeriodSeconds: 45
       containers:
         - name: backend
           image: jobcopilot-backend:latest
@@ -36,34 +59,83 @@ spec:
             - secretRef:
                 name: jobcopilot-secrets
           env:
+            # Aliases are derived here so each credential has a single source.
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: POSTGRES_DB
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: POSTGRES_USER
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: POSTGRES_PASSWORD
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: RABBITMQ_USERNAME
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: RABBITMQ_PASSWORD
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://jobcopilot-postgres:5432/$(POSTGRES_DB)"
+            # From the ConfigMap, and explicit so that a Secret key cannot override them.
             - name: SPRING_PROFILES_ACTIVE
-              value: "dev"
-            - name: FILE_STORAGE_PATH
-              value: "/app/uploads"
-            - name: LOCAL_STORAGE_BASE_PATH
-              value: "/app/uploads"
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: SPRING_PROFILES_ACTIVE
+            # Literal so the upload guard can tell a new pod from an old one without entering it.
+            - name: STORAGE_TYPE
+              value: "minio"
+            - name: SPRING_RABBITMQ_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: SPRING_RABBITMQ_HOST
+            - name: SPRING_RABBITMQ_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: SPRING_RABBITMQ_PORT
+          # The pod keeps serving while its endpoint is withdrawn; exiting at once turns rollouts into 502/504.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           ports:
             - name: http
               containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /api/actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
           livenessProbe:
             httpGet:
-              path: /api/actuator/health
+              path: /api/actuator/health/liveness
               port: http
-            initialDelaySeconds: 120
             periodSeconds: 30
             timeoutSeconds: 10
-            failureThreshold: 5
+            failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /api/actuator/health
+              path: /api/actuator/health/readiness
               port: http
-            initialDelaySeconds: 30
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 3
           volumeMounts:
-            - name: uploads
-              mountPath: /app/uploads
             - name: logs
               mountPath: /app/backend/logs
           securityContext:
@@ -72,7 +144,5 @@ spec:
               drop:
                 - ALL
       volumes:
-        - name: uploads
-          emptyDir: {}
         - name: logs
           emptyDir: {}

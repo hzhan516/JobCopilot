@@ -39,9 +39,15 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - name: RABBITMQ_DEFAULT_USER
-              value: "guest"
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: RABBITMQ_USERNAME
             - name: RABBITMQ_DEFAULT_PASS
-              value: "guest"
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: RABBITMQ_PASSWORD
             - name: RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS
               value: "-rabbit max_message_size 10485760"
           ports:
@@ -67,6 +73,9 @@ spec:
             - name: data
               mountPath: /var/lib/rabbitmq
           securityContext:
+            # With all capabilities dropped the image cannot switch users itself.
+            runAsUser: 999
+            runAsGroup: 999
             allowPrivilegeEscalation: false
             capabilities:
               drop:

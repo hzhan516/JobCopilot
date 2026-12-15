@@ -18,6 +18,9 @@ data:
   SPRING_DATASOURCE_URL: "jdbc:postgresql://jobcopilot-postgres:5432/resume_assistant"
   SPRING_RABBITMQ_HOST: "jobcopilot-rabbitmq"
   SPRING_RABBITMQ_PORT: "5672"
+  # The AI service and worker read their own names and default to localhost.
+  RABBITMQ_HOST: "jobcopilot-rabbitmq"
+  RABBITMQ_PORT: "5672"
   REDIS_HOST: "jobcopilot-redis"
   REDIS_PORT: "6379"
   AI_SERVICE_BASE_URL: "http://jobcopilot-ai-service:8000"
@@ -38,8 +41,17 @@ data:
   CAPTCHA_TOKEN_EXPIRY: "300"
   CAPTCHA_TRACK_WIDTH: "300"
   CAPTCHA_MAX_ATTEMPTS: "5"
-  STORAGE_TYPE: "local"
+  STORAGE_TYPE: "minio"
+  # Lets the AI service download presigned upload URLs from this host even when its address is private.
+  AI_ATTACHMENT_ALLOWED_HOSTS: "jobcopilot-minio"
   MINIO_ENDPOINT: "http://jobcopilot-minio:9000"
   MINIO_MODEL_BUCKET: "ai-models"
   SEARCH_MAX_LIMIT: "100"
+  # Operational tuning (defaults shown).
+  APP_CONFIG_CACHE_TTL_SECONDS: "30"
+  ADMIN_ERROR_RETENTION_DAYS: "30"
+  ADMIN_ERROR_MAX_RESULTS: "100"
+  ADMIN_ERROR_CLEANUP_CRON: "0 30 3 * * ?"
+  MINIO_PROBE_TIMEOUT_SECONDS: "3"
+  MINIO_PROBE_CONNECT_TIMEOUT_SECONDS: "2"
   MANAGEMENT_HEALTH_MAIL_ENABLED: "false"

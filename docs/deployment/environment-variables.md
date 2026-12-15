@@ -63,8 +63,8 @@ The following values are **not** defined in `.env.example` but are configurable 
 |-------|-------|
 | **Purpose** | Determines where uploaded resume files are persisted. |
 | **Default** | `local` (hardcoded in `docker-compose.yml`) |
-| **Valid values** | `local` (Docker volume), `minio` (self-hosted S3-compatible), `s3`, `oss` |
-| **Security notes** | `local` stores files in a named Docker volume (`shared-storage`). For multi-host deployments, switch to `minio` or `s3` so all replicas share the same object store. |
+| **Valid values** | `local` (Docker volume) or `minio` (MinIO-compatible endpoint). The backend has no `s3` or `oss` adapter; Kubernetes supports only `minio` |
+| **Security notes** | `local` stores files in a named Docker volume (`shared-storage`). For multi-host deployments, switch to `minio` so all replicas share the same object store. |
 | **Common mistakes** | Setting `STORAGE_TYPE=minio` without configuring `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, and `MINIO_SECRET_KEY` causes file upload failures at runtime. |
 
 ---
@@ -96,7 +96,7 @@ The following values are **not** defined in `.env.example` but are configurable 
 | Field | Value |
 |-------|-------|
 | **Purpose** | Password for `POSTGRES_USER`. |
-| **Default** | `resume_pass` |
+| **Default** | none (required) |
 | **Valid values** | Any string; recommended length ≥ 16 characters |
 | **Security notes** | Even though PostgreSQL is on an isolated Docker network, a strong password is a mandatory layer of defense-in-depth. If a container is compromised and gains network access, weak credentials allow trivial database access. |
 | **Common mistakes** | Keeping the default `resume_pass` in any non-local environment. |
@@ -150,7 +150,7 @@ The following values are **not** defined in `.env.example` but are configurable 
 | Field | Value |
 |-------|-------|
 | **Purpose** | AMQP authentication username. |
-| **Default** | `guest` |
+| **Default** | none (required) |
 | **Valid values** | Any string |
 | **Security notes** | The `guest` account is disabled for remote connections by default in RabbitMQ. Always override this in production. |
 | **Common mistakes** | Using `guest` in production deployments. |
@@ -160,7 +160,7 @@ The following values are **not** defined in `.env.example` but are configurable 
 | Field | Value |
 |-------|-------|
 | **Purpose** | AMQP authentication password. |
-| **Default** | `guest` |
+| **Default** | none (required) |
 | **Valid values** | Any string; recommended length ≥ 16 characters |
 | **Security notes** | This is the fourth layer of defense-in-depth. Even if an attacker breaches the network, they still need valid MQ credentials to publish or consume messages. |
 | **Common mistakes** | Reusing the same password as `POSTGRES_PASSWORD` or `JWT_SECRET`. Rotate independently. |
@@ -174,7 +174,7 @@ The following values are **not** defined in `.env.example` but are configurable 
 | Field | Value |
 |-------|-------|
 | **Purpose** | Symmetric signing key for JSON Web Tokens (JWT). Used to sign and verify all user authentication tokens. |
-| **Default** | `change-this-to-a-long-random-secret-at-least-32-characters` |
+| **Default** | none (required) |
 | **Valid values** | Base64 or plain text string; **minimum 32 bytes (256 bits)** |
 | **Security notes** | This is the most critical secret in the entire stack. Anyone who knows this value can forge authentication tokens and impersonate any user, including admins. Store it in a secrets manager (Docker secrets, HashiCorp Vault, AWS Secrets Manager) in production. |
 | **Common mistakes** | <ul><li>Using a short human-readable string like `my-secret` or `password123`.</li><li>Checking `.env` into Git.</li><li>Using the same secret across dev/staging/prod.</li><li>Rotating the secret without planning — **all active users will be forced to re-login immediately** because their existing tokens will fail validation.</li></ul> |
@@ -221,7 +221,7 @@ openssl rand -base64 48
 | **Purpose** | Activates a Spring Boot configuration profile. |
 | **Default** | `dev` |
 | **Valid values** | `dev`, `prod`, `test` |
-| **Security notes** | The `dev` profile disables Flyway, uses a 24-hour JWT expiry, and enables verbose error messages. **Never use `dev` in production.** The `prod` profile enables Flyway validation, sets 1-hour JWT expiry, and hides stack traces from API responses. |
+| **Security notes** | The `dev` profile uses a 24-hour JWT expiry and enables verbose error messages. **Never use `dev` in production.** The `prod` profile validates the entity mapping, sets 1-hour JWT expiry, and hides stack traces from API responses. |
 | **Common mistakes** | Deploying with `SPRING_PROFILES_ACTIVE=dev` in production. |
 
 ### `SPRING_APPLICATION_NAME`
@@ -238,11 +238,11 @@ openssl rand -base64 48
 
 | Field | Value |
 |-------|-------|
-| **Purpose** | Whether to run Flyway database migrations on startup. |
-| **Default** | `false` (dev) / `true` (prod) |
-| **Valid values** | `true`, `false` |
-| **Security notes** | Disabling Flyway in production prevents schema updates, which may cause runtime errors when the code expects newer tables or columns. Only disable if you manage schema changes manually. |
-| **Common mistakes** | <ul><li>Setting `false` in production and forgetting to apply migrations manually.</li><li>Changing this after the database has been initialized without understanding the impact on existing data.</li></ul> |
+| **Purpose** | Whether the backend upgrades the database on startup. See [Database Initialization vs. Migration](DOCKER_DEPLOY.md#database-initialization-vs-migration). |
+| **Default** | `true` (all profiles) |
+| **Valid values** | `true`; `false` only with `dev`, where it makes the backend check instead of upgrade |
+| **Security notes** | The `prod` profile refuses to start with `false`. |
+| **Common mistakes** | Keeping `SPRING_FLYWAY_ENABLED=false` copied from an earlier example file when switching to `prod`. |
 
 ---
 
@@ -483,7 +483,7 @@ The following parameters control the AI worker's incremental job training loop.
 openssl rand -base64 32
 ```
 
-If left empty, both the backend interceptor and the AI service middleware skip the check. This is convenient for local development but **must not** be used in production.
+If left empty, both the backend interceptor and the AI service middleware skip the check. This is convenient for local development but **must not** be used in production: with `SPRING_PROFILES_ACTIVE=prod` the backend refuses to start without the key.
 
 ## K. JWT Token Lifetime
 
@@ -531,8 +531,8 @@ If left empty, both the backend interceptor and the AI service middleware skip t
 |-------|-------|
 | **Purpose** | Determines which storage backend the backend uses for uploaded resume files. |
 | **Default** | `minio` (Spring Boot default) / `local` (Docker Compose hardcoded) |
-| **Valid values** | `minio`, `local`, `s3`, `oss` |
-| **Security notes** | `local` stores files in a Docker volume or local filesystem. For production with multiple backend replicas, use `minio` or `s3` so all instances share the same object store. |
+| **Valid values** | `minio`, `local`. The backend has no `s3` or `oss` adapter; Kubernetes supports only `minio` |
+| **Security notes** | `local` stores files in a Docker volume or local filesystem. For production with multiple backend replicas, use `minio` so all instances share the same object store. |
 | **Common mistakes** | <ul><li>Setting `STORAGE_TYPE=minio` without configuring the MinIO endpoint and credentials.</li><li>Using `local` in a multi-replica deployment, causing files uploaded to one replica to be invisible to others.</li></ul> |
 
 ### MinIO Settings (`STORAGE_TYPE=minio`)
@@ -552,7 +552,7 @@ If left empty, both the backend interceptor and the AI service middleware skip t
 | Field | Value |
 |-------|-------|
 | **Purpose** | MinIO access key (username). |
-| **Default** | `minioadmin` |
+| **Default** | none (required) |
 | **Valid values** | Any string |
 | **Security notes** | Rotate from the default `minioadmin` immediately in production. |
 | **Common mistakes** | Reusing the same credentials across dev and production MinIO instances. |
@@ -562,7 +562,7 @@ If left empty, both the backend interceptor and the AI service middleware skip t
 | Field | Value |
 |-------|-------|
 | **Purpose** | MinIO secret key (password). |
-| **Default** | `minioadmin` |
+| **Default** | none (required) |
 | **Valid values** | Any string; recommended length ≥ 16 |
 | **Security notes** | Store in a secrets manager. Leaked keys grant full read/write access to all buckets. |
 | **Common mistakes** | Committing keys to Git or sharing them in chat messages. |
@@ -668,7 +668,7 @@ These variables are consumed by the Python AI service and AI worker for incremen
 | Field | Value |
 |-------|-------|
 | **Purpose** | MinIO access key used by the AI model registry. |
-| **Default** | `minioadmin` |
+| **Default** | none (required) |
 | **Valid values** | Any string |
 | **Security notes** | Change the default value immediately outside local development. |
 | **Common mistakes** | Reusing the same credentials between development and production MinIO instances. |
@@ -678,7 +678,7 @@ These variables are consumed by the Python AI service and AI worker for incremen
 | Field | Value |
 |-------|-------|
 | **Purpose** | MinIO secret key used by the AI model registry. |
-| **Default** | `minioadmin` |
+| **Default** | none (required) |
 | **Valid values** | Any string; recommended length ≥ 16 |
 | **Security notes** | Store in a secret manager. A leaked key grants read/write access to model artifacts. |
 | **Common mistakes** | Committing the secret to Git or sharing it in chat logs. |
@@ -704,6 +704,8 @@ These variables are consumed by the Python AI service and AI worker for incremen
 | **Common mistakes** | Setting this too low (e.g., `1`) without enough new data, causing unnecessary retraining cycles. |
 
 ### AWS S3 Settings (`STORAGE_TYPE=s3`)
+
+> Not implemented: the backend has no `s3` storage adapter, so these settings have no effect.
 
 ### `AWS_S3_REGION`
 
@@ -816,6 +818,8 @@ These variables are consumed by the Python AI service and AI worker for incremen
 | **Common mistakes** | Specifying a key from a different region, causing cross-region KMS calls and higher latency. |
 
 ### Aliyun OSS Settings (`STORAGE_TYPE=oss`)
+
+> Not implemented: the backend has no `oss` storage adapter, so these settings have no effect.
 
 ### `ALIYUN_OSS_ENDPOINT`
 

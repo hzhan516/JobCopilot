@@ -1,13 +1,22 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import { Users, FileText, Briefcase, MessageSquare, Activity, Server } from 'lucide-react';
 import { useAdminStore } from '@/store/admin.store';
 import StatCard from '@/components/admin/StatCard';
+import ComponentHealthGrid from '@/components/admin/ComponentHealthGrid';
 import VersionBanner from '@/components/admin/VersionBanner';
+import { adminErrorMessage } from '@/utils/adminError';
 
 export default function AdminDashboard() {
+  const { t } = useTranslation();
   const { stats, health, statsLoading, fetchStats } = useAdminStore();
 
-  useEffect(() => { fetchStats(); }, [fetchStats]);
+  useEffect(() => {
+    fetchStats().catch((error: unknown) => {
+      toast.error(adminErrorMessage(error, t, t('admin.monitoring.loadError')));
+    });
+  }, [fetchStats]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>
@@ -28,13 +37,7 @@ export default function AdminDashboard() {
           </div>
 
           <h2 className="text-lg font-semibold mb-3">🫀 System Health</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {health && Object.entries(health).map(([name, ok]) => (
-              <div key={name} className={`rounded px-3 py-2 text-sm font-medium border ${ok ? 'bg-green-50 border-green-300 text-green-800' : 'bg-red-50 border-red-300 text-red-800'}`}>
-                {ok ? '✅' : '❌'} {name}
-              </div>
-            ))}
-          </div>
+          <ComponentHealthGrid health={health} />
         </>
       )}
     </div>

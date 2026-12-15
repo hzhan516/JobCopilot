@@ -9,37 +9,16 @@ This document defines the Git engineering standards for the JobCopilot project. 
 
 ---
 
-## 1. Branching Strategy: GitHub Flow
+## 1. Branching Strategy
 
-We use **GitHub Flow** — a lightweight, trunk-based branching model optimized for continuous delivery.
+Use a short-lived topic branch for each change. Start from the intended PR base so the review covers only the changes you want to merge.
 
-```
-main (protected, always deployable)
-  ↑
-feat/123-resume-upload
-  ↑
-fix/456-login-timeout
-  ↑
-hotfix/789-connection-pool
-```
+| Target branch | Purpose | Example PR |
+|---------------|---------|------------|
+| `main` | Stable code and releases | `hotfix/789-connection-pool` → `main` |
+| `develop` | Integration and testing | `feat/123-resume-upload` → `develop` |
 
-### Why GitHub Flow?
-
-| Factor | Our Situation | Fit |
-|--------|--------------|-----|
-| Contributor model | Open-source contributors and maintainers | Strong fit |
-| Release cadence | Continuous delivery or tagged releases | Strong fit |
-| CI/CD maturity | PR validation with optional release automation | Strong fit |
-| Feature flags | Optional; recommended for large features | Good fit |
-| Complexity | Low -- simple trunk plus short-lived topic branches | Strong fit |
-
-### Alternative Strategies We Rejected
-
-| Strategy | Why Not Used |
-|----------|-------------|
-| **GitFlow** | Too heavy for this project; a long-lived `develop` branch adds overhead without clear value |
-| **Trunk-Based** | Requires feature flags and >80% coverage — not ready yet |
-| **Release Flow** | Use only if the project later needs long-lived release trains |
+When promoting changes from `develop` to `main`, open a separate PR. Approvals on the original feature PRs apply only to those PRs.
 
 ### Branch Naming Convention
 
@@ -66,7 +45,7 @@ hotfix/789-connection-pool
 - All lowercase, hyphens for spaces
 - Maximum 50 characters after `type/`
 - Include the issue number when available; otherwise use a clear short description
-- Branches deleted automatically after merge (via GitHub setting)
+- Only short-lived topic branches are candidates for cleanup after merge
 
 ### Branch Lifetime Targets
 
@@ -212,40 +191,23 @@ Prefix all review comments:
 
 ### Approval Rules
 
-| Change Type | Min Approvals | Required Reviewers | Auto-merge? |
-|-------------|--------------|-------------------|------------|
-| Feature | 2 | 1 domain expert | No |
-| Bug fix | 1 | Any team member | Optional |
-| Hotfix | 1 | On-call + lead | After deploy |
-| Refactor | 2 | Original author if available | No |
-| Docs only | 1 | Any | Yes |
-| Dependency update | 1 | Security-aware reviewer | Dependabot: yes |
-| Config change | 2 | Ops + dev | No |
-| Database migration | 2 | DBA/senior + 1 dev | No |
+Reviewers must submit their review with **Approve**. Comments, review requests and passing CI checks do not count as approvals. Use `.github/CODEOWNERS` to find reviewers familiar with the affected files. For migrations, security fixes and configuration changes, involve the relevant specialists early.
 
 ---
 
 ## 4. Branch Protection Rules
 
-### `main` Branch
+### `main` and `develop`
 
-```yaml
-required_reviews: 2
-dismiss_stale_reviews: true
-require_code_owner_reviews: true
-require_signed_commits: false  # Enable when team is ready
-require_linear_history: true    # No merge commits
-require_status_checks:
-  - "Backend Build & Test"
-  - "Frontend Build & Test"
-  - "AI Service Build & Test"
-  - "Security Scan"
-  - "Docker Build Test"
-restrict_push: [release-bot]
-allow_force_push: false
-allow_deletions: false
-require_conversation_resolution: true
-```
+Both branches are protected. The policy applies to every change, including documentation, hotfixes and automated dependency updates.
+
+- Merge changes only through a pull request (PR). Direct pushes are prohibited.
+- Each PR requires **at least one approval**. The reviewer must have write or admin access to the repository and cannot be the PR author.
+- New reviewable commits invalidate previous approvals. Resolve all review conversations before merging.
+- Any eligible reviewer can approve the PR. Code owner approval is optional. Authors with write access can merge their own PRs once all requirements are met.
+- The rules apply to administrators and automated merges. Force pushes and branch deletion are disabled. Keep linear history on `main`.
+
+These are repository policies. Verify enforcement separately in GitHub's branch settings.
 
 ### `release/*` Branches (optional)
 
@@ -262,7 +224,10 @@ require_status_checks:
 
 ### Pre-merge CI Pipeline
 
-Our CI runs on every PR and push to `main` and supported `release/*` branches:
+Both workflows run on PRs targeting `main` or `develop`. Require these two checks from GitHub Actions after the corresponding workflow is available on the target branch.
+
+- `documentation-version` checks version consistency and Markdown links on every PR.
+- `Service tests` requires successful backend, frontend and AI service jobs. Only changes limited to Markdown files (`*.md`) and the root `LICENSE` skip all three jobs. Deployment manifests and scripts under `docs/` still trigger all three. A failed change detection step or an unexpected skip fails the check.
 
 | Stage | Checks | Target Duration |
 |-------|--------|----------------|
@@ -277,7 +242,7 @@ Our CI runs on every PR and push to `main` and supported `release/*` branches:
 
 ### CI Rules
 
-- All checks must pass before merge
+- All required checks for the target branch must pass before merging
 - Flaky tests quarantined within 24h
 - New code must not decrease coverage
 - Security findings (HIGH/CRITICAL) block merge
@@ -376,14 +341,13 @@ We use [release-please](https://github.com/googleapis/release-please) for zero-t
 - Detect-secrets baseline check
 
 **CI scan:**
-- Trivy filesystem scan on every PR
-- truffleHog in CI pipeline
+- Trivy scans the filesystem after the backend job succeeds on PRs with service changes.
 
 ### Emergency Response (Secret Exposed)
 
 1. **Revoke the credential IMMEDIATELY** — don't wait for history cleanup
 2. Remove with `git filter-repo` or BFG Repo-Cleaner
-3. Force push cleaned history
+3. Coordinate any history rewrite with repository administrators and GitHub Support. Never push directly to `main` or `develop`.
 4. Contact GitHub support to clear caches
 5. Audit credential usage logs
 6. Rotate all potentially exposed credentials
@@ -425,9 +389,7 @@ git config --global commit.gpgsign true
 
 ### Stale Branch Cleanup
 
-- Branches auto-delete after merge (GitHub setting)
-- Monthly review of stale branches (>30 days old)
-- `git branch -r --merged main | grep -v main | xargs -n1 git push --delete origin`
+Review topic branches older than 30 days each month. Confirm that a branch has been merged into its intended target before deleting it. Always exclude `main` and `develop` from cleanup.
 
 ---
 
@@ -500,4 +462,4 @@ This document is adapted from:
 
 ---
 
-*Last updated: 2026-05-25*
+*Last updated: 2026-12-13*

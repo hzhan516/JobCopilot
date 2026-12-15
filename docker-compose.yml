@@ -67,8 +67,8 @@ services:
         - VITE_GOOGLE_CLIENT_ID=${VITE_GOOGLE_CLIENT_ID}
         # Application version passed to Vite at build time.
         - VITE_APP_VERSION=${APP_VERSION:-dev}
-    image: jobcopilot-frontend
-    container_name: jobcopilot-frontend
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-frontend:${COMPOSE_IMAGE_TAG:-latest}
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-frontend
     ports:
      # Host port mapping for the Nginx reverse proxy.
      # FRONTEND_HOST_PORT defaults to 80. Change it in .env if port 80 is
@@ -123,34 +123,33 @@ services:
   #     (defense-in-depth layer 2).
   #   - All user-facing endpoints require a valid JWT (defense-in-depth layer 3).
   # ============================================================================
-  # Development schema upgrade gate. PostgreSQL init scripts only run for an
-  # empty data directory, while the dev profile keeps Flyway disabled until the
-  # historical duplicate V11/V12 migrations have been audited. This one-shot
-  # service upgrades existing dev volumes with idempotent SQL before Backend
-  # starts. Non-dev profiles skip this gate and continue to use Flyway.
+  # Database upgrade gate, run by the backend image before Backend starts, in
+  # every profile. It recognizes the schema first and refuses, without writing,
+  # any database it does not know. Rebuild the images when upgrading.
   db-migrate:
-    image: docker.io/ankane/pgvector:latest
-    container_name: jobcopilot-db-migrate
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-backend:${COMPOSE_IMAGE_TAG:-latest}
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-db-migrate
+    # Naming the class makes an image built before this step existed fail here, without writing,
+    # instead of starting the old application.
+    command:
+      - java
+      - -cp
+      - /app/app.jar
+      - -Dloader.main=io.jobcopilot.resumeassistant.configuration.schema.SchemaUpgradeCommand
+      - org.springframework.boot.loader.launch.PropertiesLauncher
+    env_file:
+      - ${JOBCOPILOT_BACKEND_ENV_FILE:-.env}
     environment:
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
-      - PGHOST=${POSTGRES_HOST:-postgres}
-      - PGPORT=${POSTGRES_PORT:-5432}
-      - PGDATABASE=${POSTGRES_DB:?Database name is required}
-      - PGUSER=${POSTGRES_USER:?Database user is required}
-      - PGPASSWORD=${POSTGRES_PASSWORD:?Database password is required}
-    volumes:
-      - ./backend/app/src/main/resources/db/migration:/migrations:ro
-    command:
-      - sh
-      - -ec
-      - |
-        if [ "$${SPRING_PROFILES_ACTIVE}" != "dev" ]; then
-          echo "Skipping dev schema upgrade for profile $${SPRING_PROFILES_ACTIVE}."
-          exit 0
-        fi
-        psql -v ON_ERROR_STOP=1 -f /migrations/V12__dynamic_config.sql
-        psql -v ON_ERROR_STOP=1 -f /migrations/V25__chat_context_compaction.sql
-        psql -v ON_ERROR_STOP=1 -f /migrations/V26__ai_chat_request_state_and_outbox_retry.sql
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://${POSTGRES_HOST:-postgres}:${POSTGRES_PORT:-5432}/${POSTGRES_DB:?Database name is required}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:?Database user is required}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD:?Database password is required}
+      - LLM_EMBEDDING_MODEL_DIMENSION=${LLM_EMBEDDING_MODEL_DIMENSION:-1536}
     networks:
       - db-network
     depends_on:
@@ -164,8 +163,8 @@ services:
       dockerfile: Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-dev}
-    image: jobcopilot-backend
-    container_name: jobcopilot-backend
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-backend:${COMPOSE_IMAGE_TAG:-latest}
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-backend
     # --- DEVELOPMENT ONLY — REMOVE IN PRODUCTION ---
     # Uncomment the line below if you need direct host access to the Spring
     # Boot actuator or API docs during local debugging. In production the
@@ -174,7 +173,7 @@ services:
     # ports:
     #   - "8080:8080"
     env_file:
-      - .env
+      - ${JOBCOPILOT_BACKEND_ENV_FILE:-.env}
     environment:
       # --- Database Configuration (Tier 3 connectivity via db-network) ---
       # The JDBC URL uses the Docker DNS hostname `postgres` which resolves
@@ -208,6 +207,15 @@ services:
       #   openssl rand -base64 48
       # If this key is compromised, all active user sessions become invalid.
       - JWT_SECRET=${JWT_SECRET:?JWT Secret must be provided in .env}
+      # --- Bootstrap administrator ---
+      # Mandatory: without an administrator the installation cannot be maintained.
+      - ADMIN_EMAIL=${ADMIN_EMAIL:?ADMIN_EMAIL must be provided in .env}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD must be provided in .env}
+      # --- Operational tuning (defaults shown) ---
+      - APP_CONFIG_CACHE_TTL_SECONDS=${APP_CONFIG_CACHE_TTL_SECONDS:-30}
+      - ADMIN_ERROR_RETENTION_DAYS=${ADMIN_ERROR_RETENTION_DAYS:-30}
+      - ADMIN_ERROR_MAX_RESULTS=${ADMIN_ERROR_MAX_RESULTS:-100}
+      - ADMIN_ERROR_CLEANUP_CRON=${ADMIN_ERROR_CLEANUP_CRON:-0 30 3 * * ?}
 
       # --- Embedding Dimension ---
       # Must match the output dimension of the embedding model configured in
@@ -222,8 +230,8 @@ services:
       - AI_SERVICE_BASE_URL=http://ai-service:8000
 
       # --- Spring Boot Profile ---
-      # `dev`  : disables Flyway, enables detailed error responses, 24h JWT.
-      # `prod` : enables Flyway, short JWT lifetime, validate DDL.
+      # `dev`  : enables detailed error responses, 24h JWT.
+      # `prod` : short JWT lifetime, validate DDL.
       - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE:-dev}
 
       # --- Defense-in-Depth: Internal API Key ---
@@ -233,6 +241,10 @@ services:
       # requests with missing or mismatched keys (HTTP 401).
       # If left empty, both sides skip the check (convenient for local dev).
       - INTERNAL_API_KEY=${INTERNAL_API_KEY:-}
+
+      # Permanent account deletion. Enable only after the database and every backend and AI service
+      # replica run this release; requires INTERNAL_API_KEY.
+      - ACCOUNT_PURGE_ENABLED=${ACCOUNT_PURGE_ENABLED:-false}
 
       # --- CAPTCHA / Human Verification ---
       # Slider CAPTCHA settings consumed by CaptchaProperties in the backend.
@@ -315,17 +327,19 @@ services:
       dockerfile: Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-dev}
-    image: jobcopilot-ai-service
-    container_name: jobcopilot-ai
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-ai-service:${COMPOSE_IMAGE_TAG:-latest}
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-ai
     # --- DEVELOPMENT ONLY — REMOVE IN PRODUCTION ---
     # Uncomment the line below if you want to browse the FastAPI auto-generated
     # Swagger UI (http://localhost:8000/docs) during local development.
     # ports:
     #   - "8000:8000"
     env_file:
-      - .env
+      - ${JOBCOPILOT_AI_ENV_FILE:-.env}
     environment:
       # --- RabbitMQ Configuration (internal-network) ---
+      # One mode switch: outside dev the AI processes require the internal API key.
+      - ENV=${SPRING_PROFILES_ACTIVE:-dev}
       - RABBITMQ_HOST=${RABBITMQ_HOST:-rabbitmq}
       - RABBITMQ_PORT=${RABBITMQ_PORT:-5672}
       - RABBITMQ_USERNAME=${RABBITMQ_USERNAME:?RabbitMQ username is required}
@@ -384,6 +398,8 @@ services:
       # --- AI Model Artifact Storage ---
       # Model artifacts are stored in MinIO so ai-service and ai-worker can
       # share trained ranking models without baking them into the Docker image.
+      - MINIO_PROBE_TIMEOUT_SECONDS=${MINIO_PROBE_TIMEOUT_SECONDS:-3}
+      - MINIO_PROBE_CONNECT_TIMEOUT_SECONDS=${MINIO_PROBE_CONNECT_TIMEOUT_SECONDS:-2}
       - MINIO_ENDPOINT=${MINIO_ENDPOINT:-http://minio:9000}
       - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY:?MinIO access key is required}
       - MINIO_SECRET_KEY=${MINIO_SECRET_KEY:?MinIO secret key is required}
@@ -416,7 +432,7 @@ services:
         condition: service_healthy
     restart: on-failure
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health/live"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health/consumer"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -436,8 +452,9 @@ services:
   # ============================================================================
   redis:
     image: docker.io/library/redis:7-alpine
-    container_name: jobcopilot-redis
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Redis password is required}"]
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-redis
+    # The password is read from the environment so it never appears in the container arguments.
+    command: ["sh", "-c", "exec docker-entrypoint.sh redis-server --requirepass \"$$REDIS_PASSWORD\""]
     environment:
       - REDIS_PASSWORD=${REDIS_PASSWORD:?Redis password is required}
     volumes:
@@ -446,7 +463,7 @@ services:
       - internal-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_PASSWORD}\" ping | grep -q PONG"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$REDIS_PASSWORD\" redis-cli ping | grep -qx PONG"]
       interval: 10s
       timeout: 3s
       retries: 5
@@ -459,8 +476,11 @@ services:
   # by the incremental learning worker and loaded by ai-service.
   # ============================================================================
   minio:
-    image: quay.io/minio/minio:RELEASE.2024-01-16T16-07-38Z
-    container_name: jobcopilot-minio
+    # The upstream MinIO images were withdrawn from public registries.
+    image: cgr.dev/chainguard/minio@sha256:3eca1c5c75b305c0e37c68409620bfce0b3535927ff0fd948992b238e9edc7c1
+    # This image defaults to a non-root user, which cannot write volumes created as root.
+    user: "0:0"
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-minio
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       - MINIO_ROOT_USER=${MINIO_ACCESS_KEY:?MinIO root user is required}
@@ -503,12 +523,12 @@ services:
   #   - The Management UI (port 15672) is NOT exposed to the internet.
   #     Access it via SSH tunnel when needed:
   #       ssh -L 15672:localhost:15672 <your-host>
-  #   - Override default guest/guest credentials via RABBITMQ_USERNAME and
+  #   - There are no default credentials: set RABBITMQ_USERNAME and
   #     RABBITMQ_PASSWORD in .env.
   # ============================================================================
   rabbitmq:
     image: public.ecr.aws/docker/library/rabbitmq:3.13-management-alpine
-    container_name: jobcopilot-rabbitmq
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-rabbitmq
     # --- DEVELOPMENT ONLY — REMOVE IN PRODUCTION ---
     # Uncomment the lines below if you need direct host access to the AMQP
     # port (for local debugging tools) or the Management UI.
@@ -517,8 +537,8 @@ services:
     #   - "15672:15672" # Management UI (never expose to the internet)
     environment:
       # Default user created on first startup. Override in .env for security.
-      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME:-guest}
-      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:-guest}
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME:?RabbitMQ username is required}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:?RabbitMQ password is required}
       # Increase the maximum message size to 10 MB to accommodate large
       # embedding vectors and resume text summaries transmitted between
       # backend and ai-service.
@@ -531,7 +551,9 @@ services:
       - internal-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      # As the server user: run as root, an early check creates the Erlang cookie
+      # root-owned and the first start of a new volume exits.
+      test: ["CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics", "ping"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -560,12 +582,14 @@ services:
       dockerfile: Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-dev}
-    image: jobcopilot-ai-service
-    container_name: jobcopilot-ai-worker
+    image: ${COMPOSE_IMAGE_PREFIX:-}jobcopilot-ai-service:${COMPOSE_IMAGE_TAG:-latest}
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-ai-worker
     command: ["python", "-m", "app.worker_main"]
     env_file:
-      - .env
+      - ${JOBCOPILOT_AI_ENV_FILE:-.env}
     environment:
+      # One mode switch: outside dev the AI processes require the internal API key.
+      - ENV=${SPRING_PROFILES_ACTIVE:-dev}
       - RABBITMQ_HOST=${RABBITMQ_HOST:-rabbitmq}
       - RABBITMQ_PORT=${RABBITMQ_PORT:-5672}
       - RABBITMQ_USERNAME=${RABBITMQ_USERNAME:?RabbitMQ username is required}
@@ -593,7 +617,7 @@ services:
         condition: service_healthy
     restart: on-failure
     healthcheck:
-      test: ["CMD-SHELL", "python -c \"from pathlib import Path; import sys; sys.exit(0 if 'app.worker_main' in Path('/proc/1/cmdline').read_text() else 1)\""]
+      test: ["CMD", "python", "-m", "app.mq.supervisor", "ready"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -625,7 +649,7 @@ services:
 
   postgres:
     image: docker.io/ankane/pgvector:latest
-    container_name: jobcopilot-postgres
+    container_name: ${COMPOSE_CONTAINER_PREFIX:-jobcopilot}-postgres
     # --- DEVELOPMENT ONLY — REMOVE IN PRODUCTION ---
     # Uncomment the line below if you need to connect with a local database
     # GUI (e.g. pgAdmin, DBeaver) during development.
@@ -639,7 +663,7 @@ services:
       # Named volume for persistent database files.
       - postgres-data:/var/lib/postgresql/data
       # Initialization scripts executed on the FIRST container start only.
-      # Flyway (enabled in prod profile) handles schema migrations afterwards.
+      # The db-migrate service handles schema upgrades afterwards.
       - ./backend/app/src/main/resources/db/init.sql:/docker-entrypoint-initdb.d/templates/init.sql:ro
       - ./backend/app/src/main/resources/db/init-db.sh:/docker-entrypoint-initdb.d/init-db.sh:ro
     networks:
@@ -681,7 +705,7 @@ networks:
       com.docker.network.driver.mtu: 1500
     ipam:
       config:
-        - subnet: 172.21.0.0/16
+        - subnet: ${COMPOSE_PUBLIC_SUBNET:-172.21.0.0/16}
 
   internal-network:
     driver: bridge
@@ -689,7 +713,7 @@ networks:
       com.docker.network.driver.mtu: 1500
     ipam:
       config:
-        - subnet: 172.22.0.0/16
+        - subnet: ${COMPOSE_INTERNAL_SUBNET:-172.22.0.0/16}
 
   db-network:
     driver: bridge
@@ -697,7 +721,7 @@ networks:
       com.docker.network.driver.mtu: 1500
     ipam:
       config:
-        - subnet: 172.23.0.0/16
+        - subnet: ${COMPOSE_DB_SUBNET:-172.23.0.0/16}
 
 # =============================================================================
 # VOLUME CONFIGURATION

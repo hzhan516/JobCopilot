@@ -40,6 +40,9 @@ public abstract class AbstractIntegrationTest {
 
     @DynamicPropertySource
     static void configureDatasource(DynamicPropertyRegistry registry) {
+        // Account purge depends on tables and triggers that only the shipped migrations create.
+        registry.add("spring.flyway.enabled", () -> "true");
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
@@ -50,7 +53,7 @@ public abstract class AbstractIntegrationTest {
      * 自动配置容器运行时（Docker 或 Podman）
      * Auto-configure container runtime (Docker or Podman)
      */
-    private static void configureContainerRuntime() {
+    public static void configureContainerRuntime() {
         // 如果 DOCKER_HOST 已设置或 Docker socket 存在，无需额外配置
         // If DOCKER_HOST is already set or Docker socket exists, no extra config needed
         if (System.getenv("DOCKER_HOST") != null || Files.exists(Paths.get("/var/run/docker.sock"))) {

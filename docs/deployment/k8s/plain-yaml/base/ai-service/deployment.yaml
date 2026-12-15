@@ -25,6 +25,29 @@ spec:
         runAsNonRoot: true
         runAsUser: 1000
         fsGroup: 1000
+      initContainers:
+        # A pod that starts before its dependencies crashes and is restarted; wait instead.
+        - name: wait-for-dependencies
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              for target in jobcopilot-rabbitmq:5672 jobcopilot-redis:6379 jobcopilot-minio:9000; do
+                until nc -z -w 2 "${target%:*}" "${target#*:}"; do
+                  echo "waiting for $target"
+                  sleep 2
+                done
+              done
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      # Covers the preStop delay plus requests still waiting on a provider.
+      terminationGracePeriodSeconds: 45
       containers:
         - name: ai-service
           image: jobcopilot-ai-service:latest
@@ -35,22 +58,48 @@ spec:
             - secretRef:
                 name: jobcopilot-secrets
           env:
+            # Outside dev the AI processes refuse to run without the internal API key.
+            - name: ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: SPRING_PROFILES_ACTIVE
+            - name: RABBITMQ_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: RABBITMQ_HOST
+            - name: RABBITMQ_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: RABBITMQ_PORT
             - name: FILE_STORAGE_PATH
               value: "/app/uploads"
+          # The pod keeps serving while its endpoint is withdrawn; exiting at once turns rollouts into 503s.
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sh", "-c", "sleep 10"]
           ports:
             - name: http
               containerPort: 8000
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
           livenessProbe:
             httpGet:
-              path: /health
+              path: /health/live
               port: http
-            initialDelaySeconds: 60
             periodSeconds: 30
             timeoutSeconds: 10
             failureThreshold: 3
           readinessProbe:
             httpGet:
-              path: /health
+              path: /health/live
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10

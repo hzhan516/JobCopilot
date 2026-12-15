@@ -8,26 +8,38 @@ import time
 from datetime import datetime, timezone
 from typing import Any
 
+import httpx
 import pika
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.api.model_manager import get_model_manager, model_manager
 from app.config import (
+    AI_DLQ_QUEUE,
+    CONVERSATION_COMPACT_REQUEST_QUEUE,
+    CONVERSATION_COMPACT_RESULT_QUEUE,
     CONVERSATION_REQUEST_QUEUE,
+    CONVERSATION_RESULT_QUEUE,
     ENV,
     FEEDBACK_REQUEST_QUEUE,
     INTERNAL_API_KEY,
     JOB_PARSE_REQUEST_QUEUE,
+    JOB_PARSE_RESULT_QUEUE,
     JOB_RANK_REQUEST_QUEUE,
+    JOB_RANK_RESULT_QUEUE,
+    MINIO_ENDPOINT,
+    MINIO_PROBE_CONNECT_TIMEOUT_SECONDS,
+    MINIO_PROBE_TIMEOUT_SECONDS,
     RABBITMQ_HOST,
     RABBITMQ_PASSWORD,
     RABBITMQ_PORT,
     RABBITMQ_USERNAME,
     RESUME_PARSE_REQUEST_QUEUE,
+    RESUME_PARSE_RESULT_QUEUE,
 )
 from app.infrastructure.minio.client import get_minio_client
-from app.infrastructure.redis.client import get_redis_client
+from app.infrastructure.redis.client import RedisBuffer, get_redis_client
+from app.mq.dlq_retry import retry_dead_letters
 from app.worker.scheduler.trainer import get_trainer
 from app import main as app_main
 
@@ -45,6 +57,30 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/admin", tags=["admin"])
 
 START_TIME = time.time()
+MINIO_PROBE_TIMEOUT = httpx.Timeout(
+    MINIO_PROBE_TIMEOUT_SECONDS, connect=MINIO_PROBE_CONNECT_TIMEOUT_SECONDS
+)
+
+# The request queues an administrator may inspect, purge and retry.
+ADMIN_QUEUES = (
+    JOB_PARSE_REQUEST_QUEUE,
+    RESUME_PARSE_REQUEST_QUEUE,
+    CONVERSATION_REQUEST_QUEUE,
+    CONVERSATION_COMPACT_REQUEST_QUEUE,
+    JOB_RANK_REQUEST_QUEUE,
+    FEEDBACK_REQUEST_QUEUE,
+)
+
+# Results the backend rejected land in the dead-letter queue. They may be retried, never purged:
+# purging would drop answers that are still wanted.
+RESULT_QUEUES = (
+    JOB_PARSE_RESULT_QUEUE,
+    RESUME_PARSE_RESULT_QUEUE,
+    CONVERSATION_RESULT_QUEUE,
+    CONVERSATION_COMPACT_RESULT_QUEUE,
+    JOB_RANK_RESULT_QUEUE,
+)
+
 
 # ─── Security ───
 
@@ -76,20 +112,34 @@ async def admin_status():
         "uptime_seconds": time.time() - START_TIME,
         "model_version": meta.get("version") if meta else None,
         "model_trained_at": meta.get("trained_at") if meta else None,
-        "mq_connected": app_main._mq_is_connected,
+        "mq_connected": app_main.consumer.connected,
     }
+
+
+async def _minio_is_ready() -> bool:
+    if not MINIO_ENDPOINT:
+        logger.warning("MinIO readiness probe skipped: MINIO_ENDPOINT is not set")
+        return False
+    url = f"{MINIO_ENDPOINT.rstrip('/')}/minio/health/ready"
+    try:
+        async with httpx.AsyncClient(timeout=MINIO_PROBE_TIMEOUT) as client:
+            response = await client.get(url)
+    except (httpx.HTTPError, httpx.InvalidURL) as error:
+        logger.warning("MinIO readiness probe failed: %s", type(error).__name__)
+        return False
+    return response.is_success
+
+
+@router.get("/minio-health")
+async def minio_health(_=Depends(verify_internal_key)) -> dict[str, str]:
+    """Report MinIO readiness as observed from this service."""
+    return {"status": "ready" if await _minio_is_ready() else "unavailable"}
 
 
 @router.get("/queue-stats")
 async def queue_stats(_=Depends(verify_internal_key)):
-    """Return real message counts for the AI service RabbitMQ queues."""
-    queues = [
-        JOB_PARSE_REQUEST_QUEUE,
-        RESUME_PARSE_REQUEST_QUEUE,
-        CONVERSATION_REQUEST_QUEUE,
-        JOB_RANK_REQUEST_QUEUE,
-        FEEDBACK_REQUEST_QUEUE,
-    ]
+    """Return real message counts for the RabbitMQ queues an administrator can act on."""
+    queues = ADMIN_QUEUES + RESULT_QUEUES
     stats: dict[str, dict[str, Any]] = {}
 
     def _connect():
@@ -121,13 +171,13 @@ async def queue_stats(_=Depends(verify_internal_key)):
             except Exception:
                 stats[queue] = {"depth": "unavailable", "consumers": 0}
         await asyncio.get_event_loop().run_in_executor(None, connection.close)
-    except Exception as exc:
+    except Exception:
+        logger.warning("Queue statistics unavailable", exc_info=True)
         for queue in queues:
-            stats[queue] = {
-                "depth": "connection_error",
-                "consumers": 0,
-                "error": str(exc),
-            }
+            stats[queue] = {"depth": "connection_error", "consumers": 0}
+
+    for queue, stat in stats.items():
+        stat["purgeable"] = queue in ADMIN_QUEUES
 
     return {"queues": stats}
 
@@ -171,8 +221,9 @@ async def model_history(_=Depends(verify_internal_key)):
             )
         versions.sort(key=lambda v: v["last_modified"] or "", reverse=True)
         return {"versions": versions}
-    except Exception as exc:
-        return {"versions": [], "error": str(exc)}
+    except Exception:
+        logger.warning("Model history unavailable", exc_info=True)
+        return {"versions": [], "error": "unavailable"}
 
 
 # ─── Advanced (write, require internal key) ───
@@ -254,14 +305,7 @@ async def rollback_model(request: ModelRollbackRequest, _=Depends(verify_interna
 @router.post("/queue/purge/{queue_name}")
 async def purge_queue(queue_name: str, _=Depends(verify_internal_key)):
     """Purge all messages from an allowed AI service queue."""
-    allowed_queues = {
-        JOB_PARSE_REQUEST_QUEUE,
-        RESUME_PARSE_REQUEST_QUEUE,
-        CONVERSATION_REQUEST_QUEUE,
-        JOB_RANK_REQUEST_QUEUE,
-        FEEDBACK_REQUEST_QUEUE,
-    }
-    if queue_name not in allowed_queues:
+    if queue_name not in ADMIN_QUEUES:
         raise HTTPException(status_code=400, detail=f"Unknown queue: {queue_name}")
 
     def _connect():
@@ -294,52 +338,37 @@ async def purge_queue(queue_name: str, _=Depends(verify_internal_key)):
 
 @router.post("/queue/retry-dlq/{queue_name}")
 async def retry_dlq(queue_name: str, _=Depends(verify_internal_key)):
-    """Move messages from the dead-letter queue back to the original queue."""
-    dlq_name = f"{queue_name}.dlq"
-    retried = 0
+    """Requeue the shared dead-letter queue's messages that died in this queue."""
+    if queue_name not in ADMIN_QUEUES + RESULT_QUEUES:
+        raise HTTPException(status_code=400, detail=f"Unknown queue: {queue_name}")
 
-    def _connect():
-        return pika.BlockingConnection(
+    def _retry() -> dict[str, int]:
+        connection = pika.BlockingConnection(
             pika.ConnectionParameters(
                 host=RABBITMQ_HOST,
                 port=RABBITMQ_PORT,
                 credentials=pika.PlainCredentials(RABBITMQ_USERNAME, RABBITMQ_PASSWORD),
+                connection_attempts=1,
+                socket_timeout=3,
+                blocked_connection_timeout=10,
             )
         )
+        # Closing returns any still-unacknowledged message to the queue.
+        with connection:
+            return retry_dead_letters(connection.channel(), queue_name, AI_DLQ_QUEUE)
 
     try:
-        connection = await asyncio.get_event_loop().run_in_executor(None, _connect)
-        channel = await asyncio.get_event_loop().run_in_executor(
-            None, connection.channel
-        )
-
-        while True:
-            method, properties, body = await asyncio.get_event_loop().run_in_executor(
-                None,
-                lambda: channel.basic_get(queue=dlq_name, auto_ack=False),
-            )
-            if method is None:
-                break
-            await asyncio.get_event_loop().run_in_executor(
-                None,
-                lambda: channel.basic_publish(
-                    exchange="", routing_key=queue_name, body=body
-                ),
-            )
-            await asyncio.get_event_loop().run_in_executor(
-                None,
-                lambda: channel.basic_ack(delivery_tag=method.delivery_tag),
-            )
-            retried += 1
-
-        await asyncio.get_event_loop().run_in_executor(None, connection.close)
-        return {
-            "status": "completed",
-            "queue": queue_name,
-            "messages_retried": retried,
-        }
+        counts = await asyncio.to_thread(_retry)
     except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"DLQ retry failed: {exc}") from exc
+        logger.error("Dead-letter retry failed for %s", queue_name, exc_info=True)
+        raise HTTPException(status_code=500, detail="DLQ retry failed") from exc
+    logger.info("Dead-letter retry for %s: %s", queue_name, counts)
+    return {
+        "status": "completed",
+        "queue": queue_name,
+        "messages_retried": counts["requeued"],
+        **counts,
+    }
 
 
 @router.post("/cache/flush")
@@ -360,6 +389,18 @@ async def flush_cache(_=Depends(verify_internal_key)):
         raise HTTPException(
             status_code=500, detail=f"Cache flush failed: {exc}"
         ) from exc
+
+
+@router.delete("/feedback-samples/{user_id}")
+async def remove_feedback_samples(
+    user_id: str, _: bool = Depends(verify_internal_key)
+) -> dict[str, int]:
+    """Part of an account purge: drop the account's not yet trained samples."""
+    buffer = RedisBuffer()
+    try:
+        return {"removed": await buffer.remove_user(user_id)}
+    finally:
+        await buffer.redis.aclose()
 
 
 # ─── Config hot-reload ───

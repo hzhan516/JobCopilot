@@ -7,6 +7,7 @@ import io.jobcopilot.resumeassistant.domain.conversation.repository.Conversation
 import io.jobcopilot.resumeassistant.domain.job.repository.JobRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
 import io.jobcopilot.resumeassistant.domain.tracking.repository.ApplicationTrackingRepository;
+import io.jobcopilot.resumeassistant.domain.admin.repository.AiUsageRepository;
 import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -25,7 +26,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.Duration;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -38,6 +44,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("Admin System Facade Tests")
 class AdminSystemFacadeImplTest {
 
+    @Mock private AiUsageRepository aiUsageRepository;
     @Mock private UserRepository userRepository;
     @Mock private ResumeGroupRepository resumeGroupRepository;
     @Mock private JobRepository jobRepository;
@@ -58,7 +65,7 @@ class AdminSystemFacadeImplTest {
         when(resumeGroupRepository.count()).thenReturn(20L);
         when(jobRepository.count()).thenReturn(30L);
         when(conversationRepository.count()).thenReturn(40L);
-        when(auditLogRepository.countByActionContaining("ai")).thenReturn(50L);
+        when(aiUsageRepository.countAiRequests()).thenReturn(50L);
         when(applicationTrackingRepository.count()).thenReturn(60L);
 
         when(jdbcTemplate.queryForObject(eq("SELECT 1"), eq(Integer.class))).thenReturn(1);
@@ -97,7 +104,26 @@ class AdminSystemFacadeImplTest {
         assertThat(health.redis()).isTrue();
         assertThat(health.rabbitmq()).isTrue();
         assertThat(health.aiService()).isTrue();
-        assertThat(health.minio()).isTrue();
+    }
+
+    @Test
+    @DisplayName("A hanging dependency must not keep the others from being reported")
+    void shouldAnswerWithinADeadlineWhenADependencyHangs() {
+        CountDownLatch release = new CountDownLatch(1);
+        when(jdbcTemplate.queryForObject(eq("SELECT 1"), eq(Integer.class))).thenAnswer(call -> {
+            release.await(60, TimeUnit.SECONDS);
+            return 1;
+        });
+        try {
+            ComponentHealthResponse health = assertTimeoutPreemptively(Duration.ofSeconds(8), facade::getHealth);
+
+            assertThat(health.postgres()).isFalse();
+            assertThat(health.redis()).isTrue();
+            assertThat(health.rabbitmq()).isTrue();
+            assertThat(health.aiService()).isTrue();
+        } finally {
+            release.countDown();
+        }
     }
 
     @Test

@@ -203,8 +203,8 @@ class MatchingApplicationServiceTest {
     }
 
     @Test
-    @DisplayName("Should throw when match result not found for save")
-    void shouldThrowWhenMatchResultNotFoundForSave() {
+    @DisplayName("Should discard a ranking for a deleted match result")
+    void shouldDiscardRankingForDeletedMatchResult() {
         // Given
         SaveMatchResultCommand command = SaveMatchResultCommand.builder()
                 .matchId(MATCH_ID)
@@ -213,10 +213,11 @@ class MatchingApplicationServiceTest {
                 .build();
         when(jobMatchResultRepository.findById(MATCH_ID)).thenReturn(Optional.empty());
 
-        // When & Then
-        assertThatThrownBy(() -> matchingService.saveMatchResult(command))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Match result not found");
+        // When
+        matchingService.saveMatchResult(command);
+
+        // Then
+        verify(jobMatchResultRepository, never()).save(any());
     }
 
     @Test

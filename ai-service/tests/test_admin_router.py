@@ -238,30 +238,73 @@ def test_purge_queue_success(client):
         }
 
 
-def test_retry_dlq_success(client):
+def test_retry_dlq_reads_the_shared_dead_letter_queue(client):
+    result = {"scanned": 3, "requeued": 2, "skipped": 1, "failed": 0, "remaining": 0}
+    with patch("app.api.admin_router.pika.BlockingConnection"), patch(
+        "app.api.admin_router.retry_dead_letters", return_value=result
+    ) as retry:
+        response = client.post("/admin/queue/retry-dlq/ai.queue.conversation.compact")
+
+    assert response.json() == {
+        "status": "completed",
+        "queue": "ai.queue.conversation.compact",
+        "messages_retried": 2,
+        **result,
+    }
+    assert retry.call_args.args[1:] == (
+        "ai.queue.conversation.compact",
+        "ai.dlq.queue",
+    )
+
+
+def test_retry_dlq_unknown_queue_returns_400(client):
+    with patch("app.api.admin_router.pika.BlockingConnection") as connection:
+        response = client.post("/admin/queue/retry-dlq/ai.dlq.queue")
+
+    assert response.status_code == 400
+    connection.assert_not_called()
+
+
+RESULT_QUEUES = [
+    "backend.queue.job.parse",
+    "backend.queue.resume.parse",
+    "backend.queue.conversation",
+    "backend.queue.conversation.compact",
+    "backend.queue.job.rank",
+]
+
+
+@pytest.mark.parametrize("queue", RESULT_QUEUES)
+def test_results_the_backend_rejected_can_be_retried(client, queue):
+    result = {"scanned": 1, "requeued": 1, "skipped": 0, "failed": 0, "remaining": 0}
+    with patch("app.api.admin_router.pika.BlockingConnection"), patch(
+        "app.api.admin_router.retry_dead_letters", return_value=result
+    ) as retry:
+        response = client.post(f"/admin/queue/retry-dlq/{queue}")
+
+    assert response.status_code == 200
+    assert retry.call_args.args[1:] == (queue, "ai.dlq.queue")
+
+
+@pytest.mark.parametrize("queue", RESULT_QUEUES)
+def test_result_queues_cannot_be_purged(client, queue):
+    with patch("app.api.admin_router.pika.BlockingConnection") as connection:
+        response = client.post(f"/admin/queue/purge/{queue}")
+
+    assert response.status_code == 400
+    connection.assert_not_called()
+
+
+def test_queue_stats_lists_result_queues_as_not_purgeable(client):
     with patch("app.api.admin_router.pika.BlockingConnection") as mock_conn_cls:
-        connection = MagicMock()
-        channel = MagicMock()
-        connection.channel.return_value = channel
-        mock_conn_cls.return_value = connection
+        channel = mock_conn_cls.return_value.channel.return_value
+        channel.queue_declare.return_value.method.message_count = 0
+        channel.queue_declare.return_value.method.consumer_count = 1
 
-        method1 = MagicMock()
-        method1.delivery_tag = 1
-        method2 = MagicMock()
-        method2.delivery_tag = 2
-        channel.basic_get.side_effect = [
-            (method1, None, b"msg1"),
-            (method2, None, b"msg2"),
-            (None, None, None),
-        ]
+        queues = client.get("/admin/queue-stats").json()["queues"]
 
-        response = client.post("/admin/queue/retry-dlq/ai.queue.job.parse")
-        assert response.status_code == 200
-        data = response.json()
-        assert data["status"] == "completed"
-        assert data["messages_retried"] == 2
-        assert channel.basic_publish.call_count == 2
-        assert channel.basic_ack.call_count == 2
+    assert queues["ai.queue.job.parse"]["purgeable"] is True
+    assert [queues[name]["purgeable"] for name in RESULT_QUEUES] == [False] * 5
 
 
 def test_cache_flush_success(client, mock_admin_redis):
@@ -277,3 +320,26 @@ def test_cache_flush_success(client, mock_admin_redis):
     data = response.json()
     assert data["status"] == "flushed"
     assert data["keys_deleted"] == 3
+
+
+def test_queue_stats_does_not_leak_the_broker_error(client, monkeypatch):
+    def refuse(*args, **kwargs):
+        raise ConnectionError("cannot reach rabbit-internal-host:5672")
+
+    monkeypatch.setattr("app.api.admin_router.pika.BlockingConnection", refuse)
+
+    response = client.get("/admin/queue-stats")
+
+    assert "rabbit-internal-host" not in response.text
+    assert {q["depth"] for q in response.json()["queues"].values()} == {
+        "connection_error"
+    }
+
+
+def test_model_history_does_not_leak_the_storage_error(client, mock_admin_minio):
+    mock_admin_minio.list_objects.side_effect = RuntimeError("minio-internal-host")
+
+    response = client.get("/admin/model/history")
+
+    assert "minio-internal-host" not in response.text
+    assert response.json() == {"versions": [], "error": "unavailable"}

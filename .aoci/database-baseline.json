@@ -1,0 +1,271 @@
+{
+  "version": "database-evidence-baseline/v1",
+  "sources": [
+    {
+      "source_id": "jobcopilot-postgres",
+      "engine": "postgresql",
+      "database": "resume_assistant",
+      "namespaces": [
+        "public"
+      ],
+      "include_namespaces": [],
+      "exclude_namespaces": [],
+      "include_tables": [],
+      "exclude_tables": [],
+      "case_semantics": {
+        "identifier_case": "preserve_quoted_fold_unquoted_lower"
+      },
+      "evidence_version": "database-evidence/v1",
+      "source_snapshot_sha256": "01f8427e3cd2c9f0e96fd729b3a7d50c32a3b0813100d13c3a179539ff41c6ff",
+      "tables": [
+        {
+          "object_ref": "database://jobcopilot-postgres/public/application_trackings",
+          "table_evidence_sha256": "436c6b9bacff37b091db8feed7363ce3428653906f992ad1c65d930c30ccc764",
+          "component_hashes": {
+            "columns": "6eb99e888565e2e5f6407384fbdb52157e1d5d4db7cf0bf797b3dd4cf742cea0",
+            "primary_key": "82f0f283f3955faa6e367775e4c09d5eefd4ffd9acddc134435c7b2f4d79419b",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "f08814be9c98a668e5b5983c6593d45d16f6f6ce83f5bc3115b93aab70e67935",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/conversations",
+          "table_evidence_sha256": "c98ad635c8d76b88a32b130c9dee05fee28453c3fb8d2c05220a5f556a1a89f3",
+          "component_hashes": {
+            "columns": "87ebacc631a4d6d6b1eb8c220292cc34783ee68aca172a51b540c84ca1096d3c",
+            "primary_key": "a11be8a596813a0e8b2e698408e5ed3f2bb9e0fd0b832666b40abac6d0f906f4",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "fcd3190b5eb4cafada8c20f2f7d10b21069aa986bae7bb22b01c33bb460fb24c",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/dynamic_config",
+          "table_evidence_sha256": "94b4772f26f7d12313ff58e3d1fe463b1f8ecacec15fddcce4457812c0f54944",
+          "component_hashes": {
+            "columns": "a98666dc7636de1fa361c03817e581ce440c78868b4f8fbdbe6dc5eb18158ebc",
+            "primary_key": "8cd2d66360bef0aa00a3148ce736fca75acccd70f6f5a25f690f904d202dff5c",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "c1554ed467e86f20cc2508453e525a13978f209b6c176fa14f39dce843ad42c1",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "436848f7ee7ed586589eebea41709ac278195daff10bd8fad6a2dddb333ad26a",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/job_dataset",
+          "table_evidence_sha256": "4a41b897c6c800888b1f7555e9b28dd8a617ddf3fed9774f325bb15a378588dd",
+          "component_hashes": {
+            "columns": "2681bc0c5b9dead95d001f8615078f5a6c8bde2c1d48b8568a6664d81c506fa2",
+            "primary_key": "cb8e28168c9e72d3d076c8dee3fe8b3728d6462c408778b3ac9d02b69baa9c2f",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "f748500626f1fded14fdf09f712be8161b62ae97fa568658f3c3a9744a816691",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/job_match_results",
+          "table_evidence_sha256": "d0a6b8cab10158e5c38a12d81bb6874e8069b4e61c8a579840d81366a5b29a96",
+          "component_hashes": {
+            "columns": "c6d655c38f910e22a44df488962098a3a685611c7e865eca4a4af9cf107cb643",
+            "primary_key": "fef991bfec2ba27ddf179219b9ed65c7ea80a01182d181ac7ebbc3d086ccd4fe",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "6333983fed61bd26dd4dd57a9e88e5aebda7161986cc6d517612ee3891dd7849",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/job_matching_models",
+          "table_evidence_sha256": "551a543be28ae3d7a65f777c7cd391f30815653c268ba4e9dd7d77fc8216eae8",
+          "component_hashes": {
+            "columns": "6181a7c45fef5d11fb149bfdb0f3e4b7b9c0c803bb7554a79d25f14e5e63b2f0",
+            "primary_key": "25c5e259263a1977e28c40cfc30443c91b924c0dff312ffe92adec3fb2081832",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "eb7b52a2e0a8f345c1b0fa5abacf1a3905727b09cbdc326ae293803ececfb22d",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/job_scores",
+          "table_evidence_sha256": "716a706d128ae790f023b421019bfbdb4e4f00ef9201af0203d7e16f2dbcb127",
+          "component_hashes": {
+            "columns": "63ca18c9a8f96141d269431f78181e9707bb26574e814d86e4f26a83b9201772",
+            "primary_key": "1a054e391eac1ccebbe430bfef100ff2dc0de7ec0bf62580593ed54696118682",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "d2a70742adad86fa9bcdcfb659445ce04a4fab9d44f42d00f1359fb370906687",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/job_vectors",
+          "table_evidence_sha256": "c40f990ec82167c3c68eef705990b4ea4e6fd34e356eea9f8836f29384fea517",
+          "component_hashes": {
+            "columns": "a8aad2e6d9568217b98054f083fa91c282ae13eb124161aee9f8dd26657f06c7",
+            "primary_key": "dc35282fbdf9b2bac3c58aee63ef5a0bb5246fd526545329e3d1e1f21b438f9c",
+            "unique_constraints": "be87cc9908b03f36ee68afec2debff300d2b9acdd850f4041bf9e560352fe281",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "e714b794a315d186e10d9937cf35465d6cfd4b303af9bc587071418d7c43d891",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/jobs",
+          "table_evidence_sha256": "0aca0de5e5686d4fb2aed26d5d5df1981fa383ca6baac4ab30b695253c1fa0b5",
+          "component_hashes": {
+            "columns": "02aeddf24a3d85b33d1b2a518b3aca011da99194b07a79a1aeab7213511515c4",
+            "primary_key": "08efccd57b4ba1548fab75664005e6f7617ec29827b9f31eb7034c3427652591",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "fc5c31b74a678b419064fb063d07a8910c02efd02e48fbdce91720e26f275d02",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/messages",
+          "table_evidence_sha256": "a221033ec79113c8cf2893dc11b3fb2d815530dedc96e3e83285f1652ef94191",
+          "component_hashes": {
+            "columns": "1f0e9449ea884df4c7988be7d31aa18ce4d6990a1087884714550c98e84f015c",
+            "primary_key": "b9869d9e8d0ff3f82bdfc2645da8f44aeede2918ecb5659c6fe86592398df5c5",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "f8b06a8adb5734f026d91e463a40116f3f41d01d8fa1c39f469f7c07ea369d61",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/model_training_logs",
+          "table_evidence_sha256": "0a2d9863f54d59825f9b5bfb9c0f208b6a88c1f38e39530c22b07ff37a1d0898",
+          "component_hashes": {
+            "columns": "07a8040d36d8bbc9def6679047c41f06a5f05f1bbf5b630bcfd3e43301ee5c5a",
+            "primary_key": "ffda6c9c0389dd2f49628071f8fcddb5c3cfb5e0d971fc3a5b180c0d518bdedf",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "9285ae75997b4237a7029b769798e1d7591aa1691bca46fbc79dc47054b4e0ff",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/outbox_message",
+          "table_evidence_sha256": "d29610255d18f23c5a9125d6c6026a78064d205dc159826de306fbd69bc1d78a",
+          "component_hashes": {
+            "columns": "8fd02e634f319858026fa86db60d45ae3ec9747adc7b23bcf3e2f58e4458bbd8",
+            "primary_key": "8ae73ba2465d343627a6aad571c42856ec84c26480a5ff5a3ee47c8bb059ed9c",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "54aa3bdd0f43d558b8d9961460f58dcbf13a8a6b89823d8de28df411dafff2d5",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/resume_groups",
+          "table_evidence_sha256": "04a43465c44a4ed448c375443ed76484cc8d1ff6ef4560b11210573096247fc8",
+          "component_hashes": {
+            "columns": "1352b7ec4b49c9e54ff8323186ae3b3afeb396520b191373a016d325767c527e",
+            "primary_key": "1165ce1e502242ab595385ede4b0c932144fe7a33a2981e3bf05c715834c4665",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "7541756397f7662e20a9603f7498787255196c87cdf7fd06f70ee1f2ff7bd150",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "ac8daf759f5e0de7861c2b98a007bed3de777b356ce37365944d28a6545e41cd",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/resume_vectors",
+          "table_evidence_sha256": "e607c4e707b1a2d75691aa8da09932701bd7fa13ffff1c3c447a0ff6d5ba9d03",
+          "component_hashes": {
+            "columns": "48e13fd3ae3dbccc852fbc1b612639a9ca91314ce5e74b742e4a1e07c751fc39",
+            "primary_key": "7e3146236e9aa7f47aca3c4fe34c5ed2feea6388f319c87b83b6ec3e709a60cc",
+            "unique_constraints": "3315b287aca71fe99cc78e1fc2c9e309d00f94139dd418831dcbb0fcb488fd3a",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "4f7c293a6a68c007dc257498582c9de5ec309f06d44ffd9b91dfa4ded3e14b45",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/resume_versions",
+          "table_evidence_sha256": "95b9a98310892fca109295af81fa525538851ea5e39e3607bd0110d1accd9905",
+          "component_hashes": {
+            "columns": "bdd8e88d5a2f762e0fc612c093782888ddb653db1fc022aa0a422c282031fa80",
+            "primary_key": "c8c249b57d770f5be2bd592010a59400f032d161b210570c3b3bdcaa12203eab",
+            "unique_constraints": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "foreign_keys": "83348b9765a6dd7cad5ac179deaccb51a5ed3cce7ac946b1cfc3a4f6494b8476",
+            "checks": "a7be579b2586836db41ec24f9ae03f80fb3b93b76308d2cf690798980f862acc",
+            "indexes": "7f225f0e24332af2b8086a6b499f503a8b5803f03a46bd977c4c228b681b489d",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/user_credentials",
+          "table_evidence_sha256": "c5e83d1272c2698c00c35caec3a0f3398b06328c700e90d328d3a2e175382b64",
+          "component_hashes": {
+            "columns": "65b5c13c1786487110aed99bf50b65957d2f2ef300d246fbf1c9e3c922ccce49",
+            "primary_key": "2f9bcdddccfa9db6867f1ec99ec194b4d6602da7f0e4cd87bfd3776b5db42782",
+            "unique_constraints": "3f69763384fd01df7e016fcae49c531ae66b004cdfaf966bcfe8b30a5b5411a2",
+            "foreign_keys": "b1203c402d30356d532377cbeaea472dacc70b243f7dabfb1caad03a3904b1c1",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "7b98093e1c20c4759d49c15c1f37a70b79c2694df8c12cb3ea1b8c83296851db",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/user_oauth_bindings",
+          "table_evidence_sha256": "68344bd80553e04d8c4259c7a47987eb2d82e8d02da6d5cb10f4297e9f611140",
+          "component_hashes": {
+            "columns": "082458486bfdb368ee2638a12e9a49ad3300b34d87e2afcab9efe1ad1457f59b",
+            "primary_key": "06a7b4bdb7205b36d0b1e3c2cc295558bb37cf3157d774b0ffb848a2e64c2f18",
+            "unique_constraints": "7e61c08264136db96982660d19d0a3a26eaf10b4b6a6eb80a1b0e21cdceb50f2",
+            "foreign_keys": "8b561dd1015eaba705a736bd42a4dfb486d14b9fcc7888f6c972eb6278e9455a",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "76770a3281e9d3400ead415be2bb96c6ada80a4c216ee7f979bde36f913671b4",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/user_profiles",
+          "table_evidence_sha256": "4195df5fbb8fa83f155991a80b77179b9fd7e57baeabedba5cc6a25db3ec3d34",
+          "component_hashes": {
+            "columns": "43aa4f9215c42e389c1a100e9bb72a33f5617477e0bc02db936466f489b10738",
+            "primary_key": "46d03086d63b3d37e67be730be8d1e82b56bc36acb065d0a2e5587f94b142edb",
+            "unique_constraints": "735d30c54b6001a9b7e5161186d9f26c5999daeb9705489bf181f823692b1893",
+            "foreign_keys": "c644c82d914f3be5a6c47d8d6ff06107595c11050f07cc718767ddb05b3006a3",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "7004b0de72b267687ba0fd96b8adb42e12d2af165e59c2629166dbd0a29f81eb",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        },
+        {
+          "object_ref": "database://jobcopilot-postgres/public/users",
+          "table_evidence_sha256": "e1382956a31a842aa86b359081e303b242ce208f45e844f3604876c36390ca18",
+          "component_hashes": {
+            "columns": "b1e9d2e7db2efdf01161db336dd3899600cead44afc336bce09a909b43a8b825",
+            "primary_key": "d2c4cb3998067e6bae51e2cc9cb9ddda49a9cb2c527355b9f897165fefb59f07",
+            "unique_constraints": "868b240b35b8cd8b0d95c4d80900f34d3f91efc05a8cff76ba71ddfc00a0f4f9",
+            "foreign_keys": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "checks": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+            "indexes": "7f1eb6d0d94d01e538b1b5f1145b0c117fb42c821bfdac3b00a7eda2d84d9bd2",
+            "partition": "38e0b9de817f645c4bec37c0d4a3e58baecccb040f5718dc069a72c7385a0bed"
+          }
+        }
+      ]
+    }
+  ]
+}

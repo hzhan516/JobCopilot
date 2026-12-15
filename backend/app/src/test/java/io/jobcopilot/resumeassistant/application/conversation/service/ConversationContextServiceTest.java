@@ -21,7 +21,6 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 /**
@@ -80,27 +79,5 @@ class ConversationContextServiceTest {
         assertNotNull(captor.getValue().eventId());
         assertTrue(captor.getValue().messageHistory().isEmpty());
         assertTrue(captor.getValue().init());
-    }
-
-    @Test
-    @DisplayName("Should defer vector generation until after commit / 应将向量生成延迟到事务提交后")
-    void deferVectorGeneration_WhenTransactionActive_ShouldWaitForAfterCommit() {
-        TransactionSynchronizationManager.initSynchronization();
-        TransactionSynchronizationManager.setActualTransactionActive(true);
-
-        ConversationContextService service = new ConversationContextService(
-                resumeVersionRepository,
-                jobRepository,
-                aiMessagePublisherPort,
-                vectorGenerationPort
-        );
-        UUID versionId = UUID.randomUUID();
-
-        service.deferVectorGeneration(versionId, "# Resume");
-
-        verify(vectorGenerationPort, never()).generateAndSaveVector(versionId.toString(), "RESUME", "# Resume");
-        TransactionSynchronizationManager.getSynchronizations()
-                .forEach(synchronization -> synchronization.afterCommit());
-        verify(vectorGenerationPort).generateAndSaveVector(versionId.toString(), "RESUME", "# Resume");
     }
 }

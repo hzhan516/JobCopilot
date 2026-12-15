@@ -24,6 +24,14 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
             WITH required_columns(table_name, column_name) AS (
                 VALUES
                     ('dynamic_config', 'config_key'),
+                    ('dynamic_config', 'updated_by'),
+                    ('admin_audit_log', 'admin_user_id'),
+                    ('job_vectors', 'title'),
+                    ('job_vectors', 'description'),
+                    ('job_vectors', 'requirements'),
+                    ('job_vectors', 'raw_content'),
+                    ('job_vectors', 'source_file'),
+                    ('job_vectors', 'model_version'),
                     ('conversations', 'context_tokens'),
                     ('conversations', 'total_tokens_used'),
                     ('conversations', 'context_summary'),
@@ -40,12 +48,45 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
                     ('outbox_message', 'next_attempt_at'),
                     ('outbox_message', 'last_error_code'),
                     ('outbox_message', 'locked_at'),
-                    ('outbox_message', 'worker_id')
+                    ('outbox_message', 'worker_id'),
+                    ('admin_audit_log', 'details'),
+                    ('operational_error_events', 'attempt_id'),
+                    ('outbox_message', 'owner_user_id'),
+                    ('outbox_message', 'claim_id'),
+                    ('account_purge', 'progress_token_hash'),
+                    ('account_work', 'state'),
+                    ('stored_file', 'state'),
+                    ('retired_entity', 'entity_id'),
+                    ('retired_entity', 'user_id'),
+                    ('retired_entity', 'kind')
+            ), required_triggers(table_name, trigger_name) AS (
+                -- Without its fences a purge would not stop late writers.
+                SELECT name, 'trg_' || name || '_purge_fence' FROM unnest(ARRAY[
+                    'users', 'user_profiles', 'user_credentials', 'user_oauth_bindings', 'resume_groups',
+                    'resume_versions', 'resume_vectors', 'jobs', 'job_vectors', 'job_scores', 'job_match_results',
+                    'conversations', 'messages', 'application_trackings', 'account_work', 'stored_file',
+                    'job_dataset']) AS name
+                UNION ALL
+                -- Without these a purge would miss copies of what the user deleted earlier.
+                SELECT name, 'trg_' || name || '_retired' FROM unnest(ARRAY[
+                    'resume_groups', 'resume_versions', 'jobs', 'job_match_results', 'conversations']) AS name
+                UNION ALL VALUES ('outbox_message', 'trg_outbox_attribute')
             ), required_indexes(index_name) AS (
                 VALUES
                     ('idx_conversations_ai_reply_pending'),
                     ('idx_outbox_due'),
-                    ('idx_outbox_stale_processing')
+                    ('idx_outbox_stale_processing'),
+                    ('idx_operational_error_occurred'),
+                    ('uk_operational_error_attempt'),
+                    ('idx_audit_log_admin'),
+                    ('idx_audit_log_created'),
+                    ('idx_job_vectors_fts'),
+                    ('uk_account_purge_token')
+            ), history_references(table_name, column_name) AS (
+                -- A user's deletion must null these references instead of failing or removing history.
+                VALUES
+                    ('admin_audit_log', 'admin_user_id'),
+                    ('dynamic_config', 'updated_by')
             )
             SELECT 'column:' || required.table_name || '.' || required.column_name
             FROM required_columns required
@@ -61,6 +102,29 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
               ON actual.schemaname = 'public'
              AND actual.indexname = required.index_name
             WHERE actual.indexname IS NULL
+            UNION ALL
+            SELECT 'trigger:' || required.trigger_name
+            FROM required_triggers required
+            WHERE NOT EXISTS (
+                SELECT 1 FROM pg_trigger actual
+                WHERE actual.tgrelid = to_regclass('public.' || required.table_name)
+                  AND actual.tgname = required.trigger_name
+                  AND actual.tgenabled <> 'D'
+            )
+            UNION ALL
+            SELECT 'foreign-key:' || required.table_name || '.' || required.column_name
+            FROM history_references required
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM pg_constraint reference
+                JOIN pg_attribute referencing ON referencing.attrelid = reference.conrelid
+                 AND referencing.attnum = reference.conkey[1]
+                WHERE reference.conrelid = to_regclass('public.' || required.table_name)
+                  AND reference.confrelid = to_regclass('public.users')
+                  AND referencing.attname = required.column_name
+                  AND NOT referencing.attnotnull
+                  AND reference.confdeltype = 'n'
+            )
             ORDER BY 1
             """;
 

@@ -3,6 +3,8 @@
 
 # Docker/Podman Deployment Guide
 
+For all three deployment paths from one variable file, see [one-file deployment](one-file-deploy.md).
+
 ## Requirements
 
 - **Docker**: 20.10+ or **Podman**: 4.0+
@@ -218,30 +220,63 @@ Alternatively, if message loss is acceptable, use the same `reset-rabbitmq-queue
 
 ## Database Initialization vs. Migration
 
-The development environment disables Flyway (`spring.flyway.enabled=false` in `application-dev.yml`). Instead, PostgreSQL initialization relies on `docker-entrypoint-initdb.d`, which **only runs on the first database initialization** (when the data directory is empty).
+A new `postgres-data` volume is initialized from `backend/app/src/main/resources/db/init.sql`. Every later change is a Flyway migration in `db/migration/`, applied automatically in both profiles:
 
-### New Environment
+- **Compose**: the one-shot `db-migrate` service upgrades the database with the backend image before the backend starts. Rebuild the images when you update the code (`docker compose up -d --build`). A `db-migrate` that fails with `ClassNotFoundException` is running an image built before this step existed.
+- **Other installations** (Kubernetes, a locally started backend): the backend upgrades at startup. Replicas take turns through a database lock.
 
-When starting with a fresh `postgres-data` volume, all `.sql` files in `backend/app/src/main/resources/db/migration/` are executed alphabetically by `docker-entrypoint-initdb.d`. New tables (e.g., `outbox_message`) are created automatically.
+### Supported starting states
 
-### Existing Environment
+Back up the database (`pg_dump`) before an upgrade. The schema is recognized before anything is written:
 
-If the database has already been initialized, adding a new `.sql` file will **not** cause it to run automatically. You have two options:
+| Database | What happens |
+|----------|--------------|
+| Empty | All migrations run |
+| Migrated by Flyway (any version) | Pending migrations run |
+| Built from the current `init.sql`, or the one shipped before V33 | Adopted at the equivalent version |
+| Built from the `init.sql` that predates the admin tables, with or without the earlier `db-migrate` replay | Adopted at V24, then completed |
+| The same, but wrongly baselined at V32 by the earlier production default | Repaired forward by V33 |
 
-1. **Manual SQL execution** (recommended for dev environments with data):
-   ```bash
-   docker exec -i jobcopilot-postgres \
-     psql -U resume_user -d resume_assistant \
-     < backend/app/src/main/resources/db/migration/init_outbox_message.sql
-   ```
+`V34` adds [permanent account deletion](#permanent-account-deletion). Queued commands without a traceable owner are marked `DEAD` with their payload cleared, and commands that were being sent are retried but count as unverified for that account's purge.
 
-2. **Recreate the volume** (destroys all data):
-   ```bash
-   docker-compose down -v
-   docker-compose up -d
-   ```
+Anything else (a foreign or hand-changed schema, an older `init.sql` snapshot, a failed or newer migration history) is refused: the database stays unchanged and the backend does not become ready. The log lists how it differs from the closest known state. Reconcile those objects, or restore a backup made by a supported release, then start again. An upgrade interrupted between two migrations continues on the next start.
 
-> **Production Note**: Production uses `spring.flyway.enabled=true` (see `application-prod.yml`). Flyway applies pending migrations on startup automatically.
+### Settings from earlier releases
+
+Remove these lines from your private variable file; the backend, `db-migrate` and `scripts/deploy.py` refuse them:
+
+- `FLYWAY_BASELINE_ON_MIGRATE=true` and `FLYWAY_BASELINE_VERSION` (also with the `SPRING_` prefix).
+- `SPRING_FLYWAY_ENABLED=false` with the `prod` profile. With `dev` it is allowed and makes the backend only check that the database is current; `db-migrate` still upgrades under Compose.
+- `SPRING_FLYWAY_TARGET`, `SPRING_FLYWAY_TABLE`, `SPRING_FLYWAY_SCHEMAS`, `SPRING_FLYWAY_DEFAULT_SCHEMA` and `SPRING_FLYWAY_LOCATIONS`.
+
+## Permanent account deletion
+
+Self-service deletion and the administrator's **Delete permanently** are refused with `PURGE_UNAVAILABLE` until an operator enables them. An accepted request restricts the account at once and answers `202`; a background worker then removes its database rows, queued and dead-lettered messages, stored files and buffered feedback samples.
+
+### Enabling it
+
+1. Set `INTERNAL_API_KEY` (the backend refuses to start with the switch on and no key). Leave `ACCOUNT_PURGE_ENABLED=false`.
+2. Back up the database, then upgrade the database and **every** backend replica together. From `V34` a backend of an earlier release can no longer claim queued commands, and it cannot add data for an account being removed.
+3. Upgrade **every** `ai-service` and `ai-worker` replica. A new consumer pauses until the backend answers `/api/internal/ai/work`; an old consumer does not ask at all, so stop all of them.
+4. Check that no old container, process or one-off job is still running and that the backend is ready.
+5. Set `ACCOUNT_PURGE_ENABLED=true` and recreate the backend.
+
+To disable it, set the switch back to `false`. Accepted tasks still run to completion. Do not roll back to an earlier release while a task is unfinished.
+
+### What a task can report
+
+| State | Meaning | What to do |
+|-------|---------|------------|
+| `ACCEPTED`, `CLEANING` | Restricted; cleanup is queued or running | Wait |
+| `RETRY_WAIT` | Running work has not ended, or a cleanup step failed and will be retried | Check the backend log for the cause |
+| `NEEDS_VERIFICATION` | The outcome of a send, a consumer or an upload is unknown, retries are exhausted, or a file is shared with another account | See below |
+| `PURGED` | Every controlled copy was removed and checked | Nothing; the task record is kept for 90 days |
+
+A send or upload that may still be running never expires into success. Before recording evidence under **Admin → Users → Permanent deletions**, establish that the process in question can no longer act (for example, it was restarted or its container is gone). Time passing is not evidence.
+
+### What it does not reach
+
+Database and object-storage backups, logs, data already sent to a model provider, and models already trained from feedback are outside this cleanup. So are copies belonging to a conversation, resume or posting that was deleted **before** the upgrade to `V34`: nothing records whose they were, so inspect old dead letters and attachment folders yourself if that matters. Keep your own retention for them. Restoring a backup taken before a purge brings the data back.
 
 ## Troubleshooting
 

@@ -95,7 +95,7 @@ build/
 # ── Project Metadata ─────────────────────────
 /PROJECT_STRUCTURE.md
 /backend/PROJECT_STRUCTURE.md
-/AGENTS.md
+/.codegraph/
 
 # ── Notes / Docs drafts ──────────────────────
 /backend/notes/
@@ -109,3 +109,7 @@ build/
 
 # ── Uploads / Generated files ────────────────
 **/uploads/
+/admin-logging/
+# Private deployment variable files and the per-service files derived from them
+**/*.env
+**/*.env.d/

@@ -1,5 +1,7 @@
 package io.jobcopilot.resumeassistant.application.job.service;
 
+import io.jobcopilot.resumeassistant.api.user.facade.WorkPermitFacade;
+import io.jobcopilot.resumeassistant.domain.user.exception.AccountRestrictedException;
 import io.jobcopilot.resumeassistant.api.job.dto.request.JobScoreRequest;
 import io.jobcopilot.resumeassistant.api.job.dto.request.SubmitJobRequest;
 import io.jobcopilot.resumeassistant.api.job.dto.request.UpdateJobRequest;
@@ -50,6 +52,7 @@ public class JobApplicationService {
     private final JobAccessControl jobAccessControl;
     private final JobSubmissionService jobSubmissionService;
     private final JobResultTransactionService jobResultTxService;
+    private final WorkPermitFacade permits;
 
     /**
      * Submits a job. MQ publication happens outside the transaction
@@ -64,8 +67,8 @@ public class JobApplicationService {
                     job.getId(), job.getOriginalUrl(), job.isImageCheckEnabled(), request.screenshotBase64()));
         } catch (Exception e) {
             log.error("Failed to publish job processing request: {}", job.getId(), e);
-            job.markFailed("Failed to publish job processing request: " + e.getMessage());
-            jobRepository.save(job);
+            jobResultTxService.failSubmission(job.getId(),
+                    "Failed to publish job processing request: " + e.getMessage());
             throw new RuntimeException("Failed to submit job: " + e.getMessage(), e);
         }
         return io.jobcopilot.resumeassistant.application.job.mapper.JobResponseMapper.toResponse(job);
@@ -122,6 +125,17 @@ public class JobApplicationService {
      */
     public JobScoreResponse scoreJob(String jobId, UUID userId, JobScoreRequest request) {
         JobScoringContextLoader.ScoringContext ctx = scoringContextLoader.load(jobId, userId, request);
+        String permit = permits.begin(userId.toString(), request.resumeVersionId(), jobId, null)
+                .orElseThrow(() -> new AccountRestrictedException(null));
+        try {
+            return score(jobId, userId, request, ctx);
+        } finally {
+            permits.finish(permit);
+        }
+    }
+
+    private JobScoreResponse score(String jobId, UUID userId, JobScoreRequest request,
+                                   JobScoringContextLoader.ScoringContext ctx) {
         Float semanticMatch = vectorSimilarityService.calculate(request.resumeVersionId(), jobId);
         Map<String, Object> aiResponse = aiScoringPort.score(
                 jobId, request.resumeVersionId(), ctx.resume(), ctx.job(), semanticMatch);

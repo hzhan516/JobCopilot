@@ -218,6 +218,7 @@ redis_client_patcher.start()
 
 # Now safe to import app.main
 import app.main as main_module  # noqa: E402
+from app.mq import work_guard  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -236,10 +237,19 @@ def configure_test_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[None
     monkeypatch.setenv("LLM_EMBEDDING_MODEL_DIMENSION", "1536")
     monkeypatch.setenv("LLM_TEMPERATURE", "0")
 
-    monkeypatch.setattr(main_module, "_mq_started", False)
-    monkeypatch.setattr(main_module, "_mq_is_connected", True)
-    monkeypatch.setattr(main_module, "_start_mq_consumer_once", lambda: None)
-    monkeypatch.setattr(main_module, "initialize_mq", lambda: None)
+    # No test may reach a real backend: by default every account may be worked on.
+    monkeypatch.setattr(
+        work_guard,
+        "_send",
+        lambda method, path, payload=None: {
+            "granted": True,
+            "workId": "test-work",
+            "active": True,
+        },
+    )
+
+    monkeypatch.setattr(main_module.consumer, "connected", True)
+    monkeypatch.setattr(main_module.consumer, "start", lambda: None)
 
     # Suppress model_manager external calls during lifespan / outside of specific model tests
     # 屏蔽 model_manager 对 Redis/MinIO 的外部调用，避免 lifespan 触发真实连接
@@ -384,6 +394,7 @@ def mock_minio_registry(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
 def mock_redis_buffer(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
     buffer_mock = MagicMock()
     buffer_mock.drain = AsyncMock(return_value=[])
+    buffer_mock.size = AsyncMock(return_value=1000)
     buffer_mock.acquire_lock = AsyncMock(return_value=True)
     buffer_mock.append = AsyncMock(return_value=None)
     buffer_mock.broadcast_reload = AsyncMock(return_value=None)

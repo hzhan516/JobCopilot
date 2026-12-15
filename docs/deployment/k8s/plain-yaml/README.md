@@ -10,11 +10,10 @@ This directory provides raw Kubernetes YAML manifests with Kustomize overlays fo
 
 ```
 plain-yaml/
-├── kustomization.yaml          # Base kustomization
-├── base/                       # Base resources
+├── kustomization.yaml          # Default namespace wrapper around base/
+├── base/                       # Base resources and their kustomization
 │   ├── namespace.yaml
 │   ├── configmap.yaml
-│   ├── secrets-placeholder.yaml
 │   ├── network-policies.yaml
 │   ├── ingress.yaml
 │   ├── postgres/
@@ -32,32 +31,42 @@ plain-yaml/
 
 ## Quick Start
 
-### 1. Create Secrets
+Create the namespace first; the Secret and ConfigMap below live in it.
 
 ```bash
-# Generate from .env
-../scripts/generate-secrets.sh .env jobcopilot | kubectl apply -f -
-
-# Or create manually
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=your-secret \
-  --from-literal=POSTGRES_PASSWORD=your-password \
-  --from-literal=RABBITMQ_PASSWORD=your-rabbitmq-password \
-  --from-literal=REDIS_PASSWORD=your-redis-password \
-  --from-literal=MINIO_ACCESS_KEY=your-minio-access-key \
-  --from-literal=MINIO_SECRET_KEY=your-minio-secret-key \
-  --from-literal=INTERNAL_API_KEY=your-internal-api-key
+kubectl create namespace jobcopilot
 ```
 
-### 2. Deploy Base
+### 1. Create Secrets
+
+The automated path is [`scripts/deploy.py`](../../one-file-deploy.md). To create the Secret by hand from the same variable file:
+
+```bash
+# From the repository root. <variable-file> holds unquoted KEY=VALUE lines.
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|OPENAI_API_BASE|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
+```
+
+### 2. Create the database bootstrap ConfigMap
+
+PostgreSQL initializes an empty volume from this ConfigMap. Run from the repository root, using the namespace you deploy to.
+
+```bash
+kubectl create configmap jobcopilot-postgres-init \
+  --namespace=jobcopilot \
+  --from-file=init-db.sh=backend/app/src/main/resources/db/init-db.sh \
+  --from-file=init.sql=backend/app/src/main/resources/db/init.sql
+```
+
+### 3. Deploy Base
 
 ```bash
 # Apply all base resources
 kubectl apply -k .
 ```
 
-### 3. Deploy with Overlay
+### 4. Deploy with Overlay
 
 ```bash
 # Development
@@ -65,6 +74,28 @@ kubectl apply -k overlays/development/
 
 # Production
 kubectl apply -k overlays/production/
+```
+
+`kubectl apply` cannot see files inside running pods. If the backend keeps uploads on its pod disk (releases before this one), [migrate them first](../../upload-migration.md) or applying will destroy them.
+
+Overlays are separated by namespace only and keep the base resource names. Releases before this one prefixed production resources with `prod-`; applying the new overlay creates a second set next to them and does not adopt their data volumes. Both sets carry the same labels, so the new Services would balance traffic across the old and the empty new data stores. **Before applying**, back up the data and scale every `prod-` Deployment and StatefulSet to zero; keep their volumes until the migrated data is verified (see the volume upgrade section).
+
+Network policies admit ingress traffic only from pods labelled `app.kubernetes.io/name: traefik` in the `traefik` namespace, `traefik` in `kube-system` (k3s), or `ingress-nginx` in `ingress-nginx`. If your controller runs elsewhere, change `networkPolicy.ingressControllers` (Helm) or the peers in `base/network-policies.yaml`.
+
+The development overlay deploys to the `jobcopilot-kustomize` namespace with host `kustomize.jobcopilot.local`; create the Secret and ConfigMap there.
+
+Do not add a `namePrefix`: the application ConfigMap and the Nginx configuration embed short Service names that Kustomize does not rewrite.
+
+### Upgrading an existing data volume
+
+The `dev` profile runs no migrations, and PostgreSQL init scripts run only on an empty volume. Before rolling out a newer backend, apply the added tables from the repository root (safe to run again). The backend stays NotReady until they exist. Adjust the namespace and Pod name to your release or overlay. Create the `jobcopilot-postgres-init` ConfigMap from step 2 first.
+
+```bash
+for f in V25__admin_infrastructure.sql V30__operational_error_events.sql V32__user_deletion_keeps_history.sql; do
+  kubectl exec -i -n jobcopilot jobcopilot-postgres-0 -- \
+    sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+    < "backend/app/src/main/resources/db/migration/$f"
+done
 ```
 
 ## Customization
@@ -85,8 +116,6 @@ namespace: jobcopilot-my-env
 
 resources:
   - ../../base
-
-namePrefix: my-env-
 
 commonLabels:
   environment: my-env
@@ -129,8 +158,8 @@ For managed middleware mode, remove StatefulSet resources from the kustomization
 
 ```yaml
 resources:
-  - base/namespace.yaml
-  - base/configmap.yaml
+  - namespace.yaml
+  - configmap.yaml
   # ... other resources ...
   # Do NOT include postgres/, rabbitmq/, redis/ StatefulSets
 ```

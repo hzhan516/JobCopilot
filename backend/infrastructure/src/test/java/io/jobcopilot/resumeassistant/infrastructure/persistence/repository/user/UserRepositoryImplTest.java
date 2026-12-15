@@ -83,7 +83,7 @@ class UserRepositoryImplTest {
         // 给定
         // Given
         when(mapper.toJpaEntity(testUser)).thenReturn(testJpaEntity);
-        when(jpaRepository.save(testJpaEntity)).thenReturn(testJpaEntity);
+        when(jpaRepository.saveAndFlush(testJpaEntity)).thenReturn(testJpaEntity);
         when(mapper.toDomain(testJpaEntity)).thenReturn(testUser);
 
         // 当
@@ -94,7 +94,7 @@ class UserRepositoryImplTest {
         // Then
         assertThat(result).isEqualTo(testUser);
         verify(mapper).toJpaEntity(testUser);
-        verify(jpaRepository).save(testJpaEntity);
+        verify(jpaRepository).saveAndFlush(testJpaEntity);
         verify(mapper).toDomain(testJpaEntity);
     }
 
@@ -105,7 +105,7 @@ class UserRepositoryImplTest {
         // Given
         when(mapper.toJpaEntity(testUser)).thenReturn(testJpaEntity);
         when(jpaRepository.existsById(USER_ID)).thenReturn(false);
-        when(jpaRepository.save(testJpaEntity)).thenReturn(testJpaEntity);
+        when(jpaRepository.saveAndFlush(testJpaEntity)).thenReturn(testJpaEntity);
         when(mapper.toDomain(testJpaEntity)).thenReturn(testUser);
 
         // 当
@@ -126,7 +126,7 @@ class UserRepositoryImplTest {
         testJpaEntity.setVersion(7L);
         when(mapper.toJpaEntity(testUser)).thenReturn(testJpaEntity);
         when(jpaRepository.existsById(USER_ID)).thenReturn(true);
-        when(jpaRepository.save(testJpaEntity)).thenReturn(testJpaEntity);
+        when(jpaRepository.saveAndFlush(testJpaEntity)).thenReturn(testJpaEntity);
         when(mapper.toDomain(testJpaEntity)).thenReturn(testUser);
 
         // 当
@@ -145,7 +145,7 @@ class UserRepositoryImplTest {
         // 给定
         // Given
         when(mapper.toJpaEntity(any(User.class))).thenReturn(testJpaEntity);
-        when(jpaRepository.save(any())).thenReturn(testJpaEntity);
+        when(jpaRepository.saveAndFlush(any())).thenReturn(testJpaEntity);
         when(mapper.toDomain(any())).thenReturn(testUser);
 
         // 当

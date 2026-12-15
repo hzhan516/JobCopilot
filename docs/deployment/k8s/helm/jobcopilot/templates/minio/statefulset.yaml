@@ -21,6 +21,10 @@ spec:
       labels:
         app.kubernetes.io/component: minio
         {{- include "jobcopilot.selectorLabels" . | nindent 8 }}
+      {{- with .Values.minio.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       serviceAccountName: {{ include "jobcopilot.serviceAccountName" . }}-minio
       securityContext:
@@ -81,12 +85,12 @@ spec:
             capabilities:
               drop:
                 - ALL
-      {{- if and .Values.global.rootlessMode (eq .Values.minio.persistence.type "emptyDir") }}
+      {{- if or (not .Values.minio.persistence.enabled) (eq .Values.minio.persistence.type "emptyDir") }}
       volumes:
         - name: data
           emptyDir: {}
       {{- end }}
-  {{- if and (not .Values.global.rootlessMode) .Values.minio.persistence.enabled }}
+  {{- if and .Values.minio.persistence.enabled (ne .Values.minio.persistence.type "emptyDir") }}
   volumeClaimTemplates:
     - metadata:
         name: data

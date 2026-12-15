@@ -5,10 +5,14 @@ import io.jobcopilot.resumeassistant.domain.user.repository.UserRepository;
 import io.jobcopilot.resumeassistant.infrastructure.persistence.entity.user.UserJpaEntity;
 import io.jobcopilot.resumeassistant.infrastructure.persistence.mapper.UserPersistenceMapper;
 import io.jobcopilot.resumeassistant.types.common.PageResult;
+import io.jobcopilot.resumeassistant.types.enums.UserRole;
+import io.jobcopilot.resumeassistant.types.enums.UserStatus;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -31,7 +35,8 @@ public class UserRepositoryImpl implements UserRepository {
         if (!jpaRepository.existsById(user.getId())) {
             entity.setVersion(null);
         }
-        return mapper.toDomain(jpaRepository.save(entity));
+        // Flushed so the returned aggregate carries the new version the next request has to present.
+        return mapper.toDomain(jpaRepository.saveAndFlush(entity));
     }
 
     /**
@@ -69,5 +74,15 @@ public class UserRepositoryImpl implements UserRepository {
     @Override
     public long count() {
         return jpaRepository.count();
+    }
+
+    @Override
+    public void lockForAdminChange(Collection<UUID> accountIds) {
+        jpaRepository.lockAccountsAndActiveAdmins(accountIds);
+    }
+
+    @Override
+    public List<UUID> findActiveAdminIds() {
+        return jpaRepository.findIdsByRoleAndStatus(UserRole.ADMIN, UserStatus.ACTIVE);
     }
 }

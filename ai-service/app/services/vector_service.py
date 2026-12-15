@@ -6,6 +6,7 @@ from tenacity import (
     retry_if_exception_type,
 )
 
+from app.mq import work_guard
 from app.config import (
     LLM_EMBEDDING_MODEL,
     LLM_EMBEDDING_MODEL_DIMENSION,
@@ -74,6 +75,7 @@ def generate_embedding(text: str) -> list[float]:
     if _model_supports_dimensions(LLM_EMBEDDING_MODEL):
         kwargs["dimensions"] = LLM_EMBEDDING_MODEL_DIMENSION
 
+    work_guard.ensure_still_permitted()
     response = litellm.embedding(**kwargs)
 
     if not response.data:

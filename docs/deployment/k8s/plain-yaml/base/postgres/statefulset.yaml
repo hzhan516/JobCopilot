@@ -39,9 +39,15 @@ spec:
           imagePullPolicy: IfNotPresent
           env:
             - name: POSTGRES_DB
-              value: "resume_assistant"
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: POSTGRES_DB
             - name: POSTGRES_USER
-              value: "resume_user"
+              valueFrom:
+                secretKeyRef:
+                  name: jobcopilot-secrets
+                  key: POSTGRES_USER
             - name: POSTGRES_PASSWORD
               valueFrom:
                 secretKeyRef:
@@ -54,14 +60,14 @@ spec:
               containerPort: 5432
           livenessProbe:
             exec:
-              command: ["pg_isready", "-U", "resume_user", "-d", "resume_assistant"]
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
             initialDelaySeconds: 60
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 5
           readinessProbe:
             exec:
-              command: ["pg_isready", "-U", "resume_user", "-d", "resume_assistant"]
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 5
@@ -69,11 +75,35 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
+            - name: init-script
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+            - name: init-template
+              mountPath: /docker-entrypoint-initdb.d/templates
+              readOnly: true
           securityContext:
+            # With all capabilities dropped the image cannot switch users itself.
+            runAsUser: 999
+            runAsGroup: 999
             allowPrivilegeEscalation: false
             capabilities:
               drop:
                 - ALL
+      volumes:
+        # Created before install from backend/app/src/main/resources/db (see README).
+        - name: init-script
+          configMap:
+            name: jobcopilot-postgres-init
+            items:
+              - key: init-db.sh
+                path: init-db.sh
+                mode: 0755
+        - name: init-template
+          configMap:
+            name: jobcopilot-postgres-init
+            items:
+              - key: init.sql
+                path: init.sql
   volumeClaimTemplates:
     - metadata:
         name: data

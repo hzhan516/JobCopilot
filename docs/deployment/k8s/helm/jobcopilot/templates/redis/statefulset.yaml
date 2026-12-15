@@ -26,6 +26,10 @@ spec:
       labels:
         app.kubernetes.io/component: redis
         {{- include "jobcopilot.selectorLabels" . | nindent 8 }}
+      {{- with .Values.redis.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       serviceAccountName: {{ include "jobcopilot.serviceAccountName" . }}-redis
       securityContext:
@@ -70,38 +74,34 @@ spec:
           image: "{{ if .Values.redis.image.registry }}{{ .Values.redis.image.registry }}/{{ end }}{{ .Values.redis.image.repository }}:{{ .Values.redis.image.tag }}"
           imagePullPolicy: {{ .Values.redis.image.pullPolicy }}
           env:
-            {{- if .Values.redis.auth.enabled }}
             - name: REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ include "jobcopilot.secretName" . }}
                   key: REDIS_PASSWORD
-            {{- end }}
-          {{- if .Values.redis.auth.enabled }}
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "jobcopilot.secretName" . }}
+                  key: REDIS_PASSWORD
           command:
-            - /bin/sh
+            - sh
             - -c
-            - |
-              exec redis-server --requirepass "$REDIS_PASSWORD"
-          {{- end }}
+            - exec redis-server --requirepass "$REDIS_PASSWORD"
           ports:
             - name: redis
               containerPort: 6379
               protocol: TCP
           livenessProbe:
             exec:
-              command:
-                - redis-cli
-                - ping
+              command: ["sh", "-c", "redis-cli ping | grep -qx PONG"]
             initialDelaySeconds: 10
             periodSeconds: 10
             timeoutSeconds: 3
             failureThreshold: 5
           readinessProbe:
             exec:
-              command:
-                - redis-cli
-                - ping
+              command: ["sh", "-c", "redis-cli ping | grep -qx PONG"]
             initialDelaySeconds: 5
             periodSeconds: 10
             timeoutSeconds: 3

@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react';
+import { isAxiosError } from 'axios';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { z } from 'zod';
@@ -44,6 +45,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { toast } from 'sonner';
+import { DeleteAccountDialog } from '@/components/profile/DeleteAccountDialog';
+import { profileService } from '@/services/profileService';
+import { tokenStorage } from '@/services/tokenStorage';
 
 /**
  * Returns the browser's supported time zones or a curated fallback list.
@@ -110,6 +114,7 @@ export default function Profile() {
   const navigate = useNavigate();
   const { profile, loading, fetchProfile, updateProfile, updateAvatar } = useProfileStore();
   const { timeZone, updateTimeZone, resetTimeZone } = useTimeZone();
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   const profileSchema = useProfileSchema();
 
@@ -128,6 +133,11 @@ export default function Profile() {
     fetchProfile();
   }, [fetchProfile]);
 
+  const [deletionAvailable, setDeletionAvailable] = useState(false);
+  useEffect(() => {
+    profileService.deletionAvailable().then(setDeletionAvailable).catch(() => setDeletionAvailable(false));
+  }, []);
+
   // Sync form values when profile loads to avoid stale empty defaults
   // 资料加载完成后同步表单值，避免保留空的初始默认值
   // 表单值同步：profile 加载完成后回填，避免空默认值残留
@@ -142,6 +152,23 @@ export default function Profile() {
       });
     }
   }, [profile, form]);
+
+  const handleDeleteAccount = async (typedEmail: string) => {
+    try {
+      await profileService.deleteAccount(typedEmail);
+    } catch (error) {
+      // The request may have been accepted although its answer got lost.
+      const lost = isAxiosError(error) && !error.response;
+      if (!lost || !(await profileService.deletionProgress().catch(() => null))) {
+        toast.error(t('profile.deleteAccount.failed'));
+        return;
+      }
+    }
+    // Not logout(): its server call is refused for a closed account and its 401 handling would send the
+    // browser to the sign-in page. A full load also drops cached data and requests still in flight.
+    tokenStorage.clear();
+    window.location.assign('/account-deletion');
+  };
 
   const handleLogout = () => {
     logout();
@@ -412,6 +439,33 @@ export default function Profile() {
           </div>
         </CardContent>
       </Card>
+
+      {user?.role !== 'ADMIN' && (
+        <Card className="border-red-200">
+          <CardHeader>
+            <CardTitle className="text-lg text-red-600">{t('profile.deleteAccount.title')}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-gray-600">{t('profile.deleteAccount.warning')}</p>
+            {!deletionAvailable && (
+              <p className="text-sm text-muted-foreground">{t('profile.deleteAccount.unavailable')}</p>
+            )}
+            <Button
+              disabled={!deletionAvailable}
+              variant="destructive"
+              onClick={() => setDeleteOpen(true)}
+            >
+              {t('profile.deleteAccount.open')}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+      <DeleteAccountDialog
+        open={deleteOpen}
+        email={user?.email ?? ''}
+        onOpenChange={setDeleteOpen}
+        onConfirm={handleDeleteAccount}
+      />
 
       <div className="pt-4">
         <Button variant="destructive" onClick={handleLogout} className="w-full sm:w-auto">

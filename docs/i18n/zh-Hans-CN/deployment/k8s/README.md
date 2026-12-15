@@ -40,24 +40,22 @@
 
 ### 1. 准备密钥
 
-```bash
-# 从 .env 文件生成
-./scripts/generate-secrets.sh .env jobcopilot | kubectl apply -f -
+自动方式见 [`scripts/deploy.py`](../one-file-deploy.md)。也可以用同一份变量文件手工创建 Secret：
 
-# 或手动创建
-kubectl create secret generic jobcopilot-secrets \
-  --namespace=jobcopilot \
-  --from-literal=JWT_SECRET=$(openssl rand -base64 48) \
-  --from-literal=POSTGRES_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=RABBITMQ_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=REDIS_PASSWORD=$(openssl rand -base64 24) \
-  --from-literal=MINIO_ACCESS_KEY=$(openssl rand -hex 16) \
-  --from-literal=MINIO_SECRET_KEY=$(openssl rand -base64 32) \
-  --from-literal=INTERNAL_API_KEY=$(openssl rand -base64 32) \
-  --from-literal=GEMINI_API_KEY=your-gemini-key
+```bash
+kubectl create namespace jobcopilot
+```
+
+```bash
+# 在仓库根目录执行。<variable-file> 为不加引号的 KEY=VALUE 行。
+(umask 077; grep -E '^(ADMIN_EMAIL|ADMIN_PASSWORD|JWT_SECRET|INTERNAL_API_KEY|POSTGRES_DB|POSTGRES_USER|POSTGRES_PASSWORD|RABBITMQ_USERNAME|RABBITMQ_PASSWORD|REDIS_PASSWORD|MINIO_ACCESS_KEY|MINIO_SECRET_KEY|LLM_TEXT_MODEL|GEMINI_API_KEY|OPENAI_API_KEY|OPENAI_API_BASE|ANTHROPIC_API_KEY)=' <variable-file> > secret.env)
+kubectl create secret generic jobcopilot-secrets --namespace=jobcopilot --from-env-file=secret.env
+rm secret.env
 ```
 
 ### 2. 使用 Helm 部署（推荐）
+
+任何凭据都没有默认值。请先创建 Secret（见下文方式 2），或使用 [`scripts/deploy.py`](../one-file-deploy.md) 一步完成。之后的安装命令需带 `--set namespace.create=false --set secrets.existingSecret=jobcopilot-secrets`。
 
 ```bash
 # 自建模式（开发）
@@ -135,20 +133,17 @@ curl http://localhost:8000/health
 - **第二层**: 后端 <-> AI 服务 / AI Worker <-> RabbitMQ <-> Redis / MinIO
 - **第三层**: 后端 -> 仅 PostgreSQL
 
+外部 LLM 调用：AI 服务与 AI Worker **默认放行任意目的地的 TCP 443 出站**，否则默认拒绝出站策略会拦截所有模型供应商请求。可自定义：Helm `networkPolicy.llmEgress.ports` / `networkPolicy.llmEgress.cidrs`（`ports` 为空则关闭），或编辑 `plain-yaml/base/network-policies.yaml` 中的 443 规则（用 `ipBlock` 收窄、改端口或删除）。
+
 ---
 
 ## 存储建议
 
 ### 文件存储（后端 <-> AI 服务共享文件）
 
-Docker Compose 使用共享卷。在 K8s 中，**生产环境不要使用 ReadWriteMany PVC**。
+Docker Compose 使用命名卷。Kubernetes 通过 MinIO 适配器（`STORAGE_TYPE=minio`）保存上传文件：图表内置、使用 PersistentVolumeClaim 的 MinIO，或兼容 MinIO 的端点。模板不为 `local` 存储提供共享卷，后端也没有 `s3` 或 `oss` 适配器。
 
-| 选项 | 配置 | 推荐度 |
-|--------|-------|----------------|
-| **S3 / 兼容 S3** | `STORAGE_TYPE=s3` | **生产环境推荐** |
-| **MinIO** | `STORAGE_TYPE=minio` | 私有云 / 内网 |
-| **阿里云 OSS** | `STORAGE_TYPE=oss` | 阿里云环境 |
-| **ReadWriteMany PVC** | `STORAGE_TYPE=local` | 最后手段；需要 NFS/CephFS CSI |
+仍把上传文件存放在后端 Pod 磁盘上的安装，必须先[迁移](../upload-migration.md)才能升级。
 
 ---
 
@@ -175,7 +170,7 @@ k8s/
 │   ├── base/                          # Kustomize 基础资源
 │   │   ├── namespace.yaml
 │   │   ├── configmap.yaml
-│   │   ├── secrets-placeholder.yaml
+│   │   ├── kustomization.yaml
 │   │   ├── network-policies.yaml
 │   │   ├── ingress.yaml
 │   │   ├── postgres/

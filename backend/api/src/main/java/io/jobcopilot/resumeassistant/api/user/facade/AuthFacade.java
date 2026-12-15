@@ -15,6 +15,9 @@ public interface AuthFacade {
 
     AuthResult loginByEmail(LoginByEmailRequest request);
 
+    /** Admin portal login: email and password only, administrators only. */
+    AuthResult loginAdmin(LoginByEmailRequest request);
+
     AuthResult loginByGoogle(LoginByGoogleRequest request);
 
     /**

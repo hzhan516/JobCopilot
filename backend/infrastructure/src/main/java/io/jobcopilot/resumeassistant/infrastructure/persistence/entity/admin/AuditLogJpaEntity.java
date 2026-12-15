@@ -3,6 +3,7 @@ package io.jobcopilot.resumeassistant.infrastructure.persistence.entity.admin;
 import io.jobcopilot.resumeassistant.domain.admin.entity.AuditLog;
 import jakarta.persistence.*;
 import lombok.Getter;
+import org.hibernate.annotations.ColumnTransformer;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
@@ -17,7 +18,6 @@ import java.util.UUID;
 public class AuditLogJpaEntity {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     @Column(name = "admin_user_id", nullable = false)
@@ -32,6 +32,8 @@ public class AuditLogJpaEntity {
     @Column(name = "target_id", length = 255)
     private String targetId;
 
+    // The column is jsonb: store text as a JSON string and unwrap it on read.
+    @ColumnTransformer(read = "details #>> '{}'", write = "to_jsonb(?::text)")
     @Column(name = "details", columnDefinition = "jsonb")
     private String details;
 

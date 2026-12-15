@@ -1,5 +1,8 @@
 package io.jobcopilot.resumeassistant.application.resume.service;
 
+import org.springframework.transaction.support.TransactionOperations;
+import io.jobcopilot.resumeassistant.application.user.TrackedFileStore;
+import io.jobcopilot.resumeassistant.domain.shared.repository.StoredFileRepository;
 import io.jobcopilot.resumeassistant.application.resume.command.CreateVersionCommand;
 import io.jobcopilot.resumeassistant.application.resume.command.ResumeEditCommand;
 import io.jobcopilot.resumeassistant.application.resume.command.ResumeUploadCommand;
@@ -58,6 +61,9 @@ class ResumeApplicationServiceTest {
     private FileStorageService fileStorageService;
 
     @Mock
+    private StoredFileRepository storedFiles;
+
+    @Mock
     private DocumentFormatConverter documentFormatConverter;
 
     @Mock
@@ -80,8 +86,10 @@ class ResumeApplicationServiceTest {
         ResumeConverterService converterService = new ResumeConverterService(
                 fileStorageService, documentFormatConverter);
         ResumeUploadHandler uploadHandler = new ResumeUploadHandler(
-                groupRepository, versionRepository, fileStorageService, converterService,
-                vectorGenerationService, aiMessagePublisherPort);
+                groupRepository, versionRepository, fileStorageService,
+                new TrackedFileStore(storedFiles, fileStorageService), converterService,
+                vectorGenerationService, aiMessagePublisherPort,
+                TransactionOperations.withoutTransaction());
         ResumeParseResultHandler parseResultHandler = new ResumeParseResultHandler(
                 versionRepository, groupRepository, vectorGenerationService);
         ResumeVersionChainManager versionChainManager = new ResumeVersionChainManager(
@@ -89,7 +97,7 @@ class ResumeApplicationServiceTest {
         ResumeDownloadService downloadService = new ResumeDownloadService(
                 fileStorageService, documentFormatConverter);
         ResumeDeletionService deletionService = new ResumeDeletionService(
-                groupRepository, versionRepository, fileStorageService);
+                groupRepository, versionRepository, storedFiles);
         ResumeAccessControl accessControl = new ResumeAccessControl(groupRepository, versionRepository);
         resumeService = new ResumeApplicationService(
                 groupRepository, versionRepository, uploadHandler, vectorGenerationService,

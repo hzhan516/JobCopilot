@@ -39,6 +39,18 @@ describe('useAdminStore', () => {
     });
   });
 
+  it('forgets the last health result when it cannot be refreshed', async () => {
+    useAdminStore.setState({
+      health: { postgres: true, redis: true, rabbitmq: true, aiService: true, minio: true, minioStatus: 'ready' },
+    });
+    adminServiceMock.getStats.mockResolvedValue({});
+    adminServiceMock.getHealth.mockRejectedValue(new Error('network'));
+
+    await expect(useAdminStore.getState().fetchStats()).rejects.toThrow('network');
+
+    expect(useAdminStore.getState().health).toBeNull();
+  });
+
   it('fetches configs', async () => {
     const configs = [{ key: 'k', value: 'v', valueType: 'STRING' }];
     adminServiceMock.getConfigs.mockResolvedValueOnce(configs);
@@ -100,49 +112,25 @@ describe('useAdminStore', () => {
     expect(useAdminStore.getState().modelHistory).toEqual(history.versions);
   });
 
-  it('triggers retrain and refreshes model data', async () => {
-    const result = { status: 'completed', new_version: 'v2' };
-    adminServiceMock.triggerRetrain.mockResolvedValueOnce(result);
-    adminServiceMock.getModelInfo.mockResolvedValueOnce({ loaded: true, version: 'v2' });
-    adminServiceMock.getModelHistory.mockResolvedValueOnce({ versions: [] });
+  it.each([
+    ['triggerRetrain', () => useAdminStore.getState().triggerRetrain()],
+    ['rollbackModel', () => useAdminStore.getState().rollbackModel('v1')],
+    ['purgeQueue', () => useAdminStore.getState().purgeQueue('q1')],
+    ['retryDlq', () => useAdminStore.getState().retryDlq('q1')],
+  ] as const)('%s reports only the outcome of the operation itself', async (name, run) => {
+    adminServiceMock[name].mockResolvedValueOnce({ status: 'completed' });
 
-    const returned = await useAdminStore.getState().triggerRetrain();
+    await run();
 
-    expect(returned).toEqual(result);
-    expect(adminServiceMock.getModelInfo).toHaveBeenCalled();
-    expect(adminServiceMock.getModelHistory).toHaveBeenCalled();
+    expect(adminServiceMock[name]).toHaveBeenCalled();
+    expect(adminServiceMock.getModelInfo).not.toHaveBeenCalled();
+    expect(adminServiceMock.getQueueStats).not.toHaveBeenCalled();
   });
 
-  it('rolls back model and refreshes', async () => {
-    adminServiceMock.rollbackModel.mockResolvedValueOnce({});
-    adminServiceMock.getModelInfo.mockResolvedValueOnce({ loaded: true, version: 'v1' });
-    adminServiceMock.getModelHistory.mockResolvedValueOnce({ versions: [] });
+  it('treats an unreadable model history as a failure, not an empty list', async () => {
+    adminServiceMock.getModelHistory.mockResolvedValueOnce({ versions: [], error: 'unavailable' });
 
-    await useAdminStore.getState().rollbackModel('v1');
-
-    expect(adminServiceMock.rollbackModel).toHaveBeenCalledWith('v1');
-  });
-
-  it('purges queue and refreshes stats', async () => {
-    const result = { status: 'purged', queue: 'q1', messages_removed: 1 };
-    adminServiceMock.purgeQueue.mockResolvedValueOnce(result);
-    adminServiceMock.getQueueStats.mockResolvedValueOnce({ queues: {} });
-
-    const returned = await useAdminStore.getState().purgeQueue('q1');
-
-    expect(returned).toEqual(result);
-    expect(adminServiceMock.getQueueStats).toHaveBeenCalled();
-  });
-
-  it('retries dlq and refreshes stats', async () => {
-    const result = { status: 'completed', queue: 'q1', messages_retried: 1 };
-    adminServiceMock.retryDlq.mockResolvedValueOnce(result);
-    adminServiceMock.getQueueStats.mockResolvedValueOnce({ queues: {} });
-
-    const returned = await useAdminStore.getState().retryDlq('q1');
-
-    expect(returned).toEqual(result);
-    expect(adminServiceMock.getQueueStats).toHaveBeenCalled();
+    await expect(useAdminStore.getState().fetchModelHistory()).rejects.toThrow();
   });
 
   it('flushes AI cache', async () => {

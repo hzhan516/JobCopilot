@@ -27,4 +27,7 @@ public interface ConversationStreamPort {
      * @param errorMessage   错误信息 / Error message
      */
     void failReply(String conversationId, String errorMessage);
+
+    /** Forgets buffered reply text of a conversation whose account is being removed. */
+    void discard(String conversationId);
 }

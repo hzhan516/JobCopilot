@@ -28,6 +28,7 @@ spec:
       serviceAccountName: {{ include "jobcopilot.serviceAccountName" . }}-ai-worker
       securityContext:
         {{- toYaml .Values.aiWorker.podSecurityContext | nindent 8 }}
+      {{- include "jobcopilot.waitForDependencies" (dict "root" . "needs" (list "rabbitmq" "redis" "minio")) | nindent 6 }}
       containers:
         - name: ai-worker
           image: "{{ .Values.global.imageRegistry }}{{ .Values.aiWorker.image.repository }}:{{ .Values.aiWorker.image.tag }}"
@@ -40,8 +41,30 @@ spec:
             - secretRef:
                 name: {{ include "jobcopilot.secretName" . }}
           env:
+            # Outside dev the AI processes refuse to run without the internal API key.
+            - name: ENV
+              value: {{ .Values.backend.springProfilesActive | quote }}
+            {{- include "jobcopilot.brokerEnv" (dict "root" . "host" "RABBITMQ_HOST" "port" "RABBITMQ_PORT") | nindent 12 }}
             - name: FILE_STORAGE_PATH
               value: "/app/uploads"
+          startupProbe:
+            exec:
+              command: ["python", "-m", "app.mq.supervisor", "live"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            exec:
+              command: ["python", "-m", "app.mq.supervisor", "live"]
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["python", "-m", "app.mq.supervisor", "ready"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
           {{- with .Values.aiWorker.resources }}
           resources:
             {{- toYaml . | nindent 12 }}

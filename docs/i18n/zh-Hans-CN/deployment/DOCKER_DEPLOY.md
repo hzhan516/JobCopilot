@@ -3,6 +3,8 @@
 
 # Docker/Podman 部署指南
 
+用一份变量文件完成三种部署方式，见[单文件部署](one-file-deploy.md)。
+
 ## 环境要求
 
 - **Docker**: 20.10+ 或 **Podman**: 4.0+
@@ -186,6 +188,35 @@ docker-compose exec postgres pg_dump -U resume_user resume_assistant > backup.sq
 docker-compose exec -T postgres psql -U resume_user resume_assistant < backup.sql
 ```
 
+## 永久删除账号
+
+在运维人员启用之前，用户自助删除和管理员的**永久删除**都会以 `PURGE_UNAVAILABLE` 拒绝。请求被受理后账号立即受限并返回 `202`，随后由后台任务清除数据库记录、队列与死信消息、存储文件和缓冲中的反馈样本。
+
+### 启用步骤
+
+1. 设置 `INTERNAL_API_KEY`（开关打开但未设置密钥时后端拒绝启动），保持 `ACCOUNT_PURGE_ENABLED=false`。
+2. 备份数据库，然后将数据库和**全部**后端副本一起升级。从 `V34` 起，旧版本后端无法再认领待发送的命令，也无法为清除中的账号新增数据。
+3. 升级**全部** `ai-service` 和 `ai-worker` 副本。新版消费者在后端能响应 `/api/internal/ai/work` 之前会暂停；旧版消费者根本不会查询，必须全部停止。
+4. 确认没有旧容器、旧进程或一次性任务仍在运行，且后端已就绪。
+5. 设置 `ACCOUNT_PURGE_ENABLED=true` 并重建后端。
+
+停用时将开关改回 `false`。已受理的任务仍会执行完毕。有未完成任务时不要回滚到旧版本。
+
+### 任务状态
+
+| 状态 | 含义 | 处理方式 |
+|------|------|----------|
+| `ACCEPTED`、`CLEANING` | 账号已受限，清理排队或进行中 | 等待 |
+| `RETRY_WAIT` | 进行中的工作尚未结束，或某个清理步骤失败、稍后重试 | 查看后端日志中的原因 |
+| `NEEDS_VERIFICATION` | 某次发送、消费或上传结果不明，重试用尽，或某个文件与其他账号共用 | 见下文 |
+| `PURGED` | 所有受控副本均已删除并核对 | 无需处理；任务记录保留 90 天 |
+
+可能仍在进行的发送或上传绝不会因超时变为成功。在**管理后台 → 用户 → 永久删除任务**中填写核实依据之前，须确认相关进程已无法继续动作（例如已重启或容器已删除）。时间流逝不是依据。
+
+### 清理范围之外
+
+数据库和对象存储备份、日志、已发送给模型供应商的数据，以及已经用反馈训练出的模型，不在本次清理范围内，请按各自的保留策略处理。升级到 `V34` **之前**已删除的会话、简历或职位所遗留的副本同样不在范围内：没有记录能说明它们属于谁，如有需要请自行检查旧的死信消息和附件目录。恢复清除之前的备份会让数据重新出现。
+
 ## 故障排查
 
 ### 端口冲突
@@ -326,30 +357,32 @@ docker-compose up -d --build backend
 
 ## 数据库初始化与迁移
 
-开发环境禁用了 Flyway（`application-dev.yml` 中 `spring.flyway.enabled=false`）。数据库初始化依赖于 `docker-entrypoint-initdb.d`，该机制**仅在数据库首次初始化**（数据目录为空）时执行一次。
+全新的 `postgres-data` 卷由 `backend/app/src/main/resources/db/init.sql` 初始化。之后的所有变更都是 `db/migration/` 中的 Flyway 迁移，两个配置文件下都会自动执行：
 
-### 全新环境
+- **Compose**：一次性服务 `db-migrate` 在后端启动前，用后端镜像升级数据库。更新代码后请重新构建镜像（`docker compose up -d --build`）。`db-migrate` 报 `ClassNotFoundException` 说明用的是此步骤出现之前构建的镜像。
+- **其他安装方式**（Kubernetes、本地启动后端）：后端在启动时升级。多个副本通过数据库锁依次执行。
 
-使用全新的 `postgres-data` 卷启动时，`docker-entrypoint-initdb.d` 会按字母顺序执行 `backend/app/src/main/resources/db/migration/` 目录下的所有 `.sql` 文件。新增的数据表（如 `outbox_message`）会自动创建。
+### 支持的起始状态
 
-### 已有环境
+升级前请先备份数据库（`pg_dump`）。写入任何内容之前会先识别结构：
 
-如果数据库已经初始化过，新增 `.sql` 文件**不会**自动执行。有两种处理方式：
+| 数据库 | 处理方式 |
+|--------|----------|
+| 空库 | 执行全部迁移 |
+| 由 Flyway 迁移（任意版本） | 执行待处理的迁移 |
+| 由当前 `init.sql` 或 V33 之前发布的 `init.sql` 建立 | 按等价版本纳入管理 |
+| 由早于管理表的 `init.sql` 建立（无论是否跑过旧版 `db-migrate` 重放） | 按 V24 纳入，再补齐 |
+| 同上，但被旧版生产默认值误标为 V32 基线 | 由 V33 向前修复 |
 
-1. **手动执行 SQL**（推荐用于有数据的开发环境）：
-   ```bash
-   docker exec -i jobcopilot-postgres \
-     psql -U resume_user -d resume_assistant \
-     < backend/app/src/main/resources/db/migration/init_outbox_message.sql
-   ```
+其他情况（外来或手工改过的结构、更早的 `init.sql` 快照、失败或更新版本的迁移历史）一律拒绝：数据库保持原样，后端不会就绪。日志会列出它与最接近的已知状态的差异。请对齐这些对象，或恢复受支持版本做的备份，然后重新启动。在两个迁移之间中断的升级会在下次启动时继续。
 
-2. **重建数据卷**（会清空所有数据）：
-   ```bash
-   docker-compose down -v
-   docker-compose up -d
-   ```
+### 旧版本遗留的设置
 
-> **生产环境说明**：生产环境使用 `spring.flyway.enabled=true`（见 `application-prod.yml`）。Flyway 会在启动时自动应用待执行的迁移脚本，因此新增表会自动处理。
+请从私有变量文件中删除以下行；后端、`db-migrate` 和 `scripts/deploy.py` 都会拒绝它们：
+
+- `FLYWAY_BASELINE_ON_MIGRATE=true` 和 `FLYWAY_BASELINE_VERSION`（带 `SPRING_` 前缀的同样适用）。
+- `prod` 配置下的 `SPRING_FLYWAY_ENABLED=false`。`dev` 下允许，此时后端只检查数据库是否为最新；Compose 中的 `db-migrate` 仍会升级。
+- `SPRING_FLYWAY_TARGET`、`SPRING_FLYWAY_TABLE`、`SPRING_FLYWAY_SCHEMAS`、`SPRING_FLYWAY_DEFAULT_SCHEMA` 和 `SPRING_FLYWAY_LOCATIONS`。
 
 ## 注意事项
 

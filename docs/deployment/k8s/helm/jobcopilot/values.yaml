@@ -55,10 +55,14 @@ secrets:
   existingSecret: ""
   # If existingSecret is empty, the chart creates a Secret from the values below.
   # 如果 existingSecret 为空，Chart 会根据以下值创建 Secret。
-  jwtSecret: "change-this-to-a-long-random-secret-at-least-32-characters"
+  jwtSecret: ""
+  # No credential has a default. Either set existingSecret (scripts/deploy.py does) or fill in
+  # every value up to redisPassword plus the MinIO pair.
+  adminEmail: ""
+  adminPassword: ""
   internalApiKey: ""
-  postgresPassword: "resume_pass"
-  rabbitmqPassword: "guest"
+  postgresPassword: ""
+  rabbitmqPassword: ""
   redisPassword: ""
   geminiApiKey: ""
   openaiApiKey: ""
@@ -67,8 +71,8 @@ secrets:
   storage:
     s3AccessKey: ""
     s3SecretKey: ""
-    minioAccessKey: "minioadmin"
-    minioSecretKey: "minioadmin"
+    minioAccessKey: ""
+    minioSecretKey: ""
     ossAccessKeyId: ""
     ossAccessKeySecret: ""
   gcpCredentialsJson: ""
@@ -78,7 +82,9 @@ secrets:
 # ------------------------------------------------------------------------------
 ingress:
   enabled: true
-  className: nginx
+  # Traefik is the default. Set to nginx (or another class) to match your controller; the
+  # annotations below are read by ingress-nginx only and ignored by Traefik.
+  className: traefik
   annotations:
     nginx.ingress.kubernetes.io/proxy-body-size: "50m"
     nginx.ingress.kubernetes.io/proxy-read-timeout: "300"
@@ -93,6 +99,37 @@ ingress:
 # ------------------------------------------------------------------------------
 networkPolicy:
   enabled: true
+  # Only pods with this label, in this namespace, may reach the frontend and backend.
+  # Change it if your ingress controller runs elsewhere. kube-system covers k3s Traefik.
+  ingressControllers:
+    - namespace: traefik
+      name: traefik
+    - namespace: ingress-nginx
+      name: ingress-nginx
+    - namespace: kube-system
+      name: traefik
+  # Egress for the AI service and worker to external LLM providers. The default-deny egress
+  # policy would otherwise block every provider call. Default: TCP 443 to any destination.
+  # Customize the ports, restrict destinations with CIDRs, or set ports: [] to disable.
+  llmEgress:
+    ports: [443]
+    cidrs: []
+  # Egress to external services, used only with global.infraMode=managed. Each peers list takes
+  # NetworkPolicy peers: an ipBlock, or a namespaceSelector together with a podSelector. A policy
+  # matches the service's pod or address after NAT, so use the port the target really listens on.
+  # RabbitMQ and Redis ports come from backend.managed.
+  # 仅 managed 模式使用：外部服务的出口放行目标（CIDR，或命名空间加 Pod 标签）。
+  managed:
+    postgres:
+      peers: []
+      port: 5432
+    rabbitmq:
+      peers: []
+    redis:
+      peers: []
+    minio:
+      peers: []
+      port: 443
 
 # ------------------------------------------------------------------------------
 # Pod Disruption Budget / Pod 中断预算
@@ -168,7 +205,7 @@ rabbitmq:
     storageClassName: ""
     accessMode: ReadWriteOnce
   auth:
-    username: guest
+    username: jobcopilot
     maxMessageSize: 10485760
   podSecurityContext:
     fsGroup: 999
@@ -204,8 +241,6 @@ redis:
     size: 5Gi
     storageClassName: ""
     accessMode: ReadWriteOnce
-  auth:
-    enabled: false
   podSecurityContext:
     fsGroup: 999
     fsGroupChangePolicy: OnRootMismatch
@@ -223,10 +258,10 @@ redis:
 minio:
   enabled: true
   image:
-    registry: quay.io
-    repository: minio/minio
-    tag: RELEASE.2024-01-16T16-07-38Z
-    digest: ""
+    registry: cgr.dev
+    repository: chainguard/minio
+    tag: latest
+    digest: "sha256:3eca1c5c75b305c0e37c68409620bfce0b3535927ff0fd948992b238e9edc7c1"
     pullPolicy: IfNotPresent
   replicas: 1
   service:
@@ -290,8 +325,16 @@ backend:
         - ALL
   # Spring Boot profile / Spring Boot 配置文件
   springProfilesActive: dev
-  # Storage configuration / 存储配置
-  storageType: local
+  # Operational tuning (all optional; these are the defaults).
+  tuning:
+    configCacheTtlSeconds: 30        # max staleness of an admin config change on a replica that missed the notification
+    errorRetentionDays: 30           # how long failures stay in the admin console before the nightly cleanup deletes them
+    errorMaxResults: 100             # newest failures listed in the console
+    errorCleanupCron: "0 30 3 * * ?" # Spring cron for the cleanup
+  # Uploads live in MinIO (in-chart or aiService.minioEndpoint). local, s3 and oss are refused:
+  # the chart provides no shared volume and the backend has no s3 or oss adapter.
+  # 上传文件保存在 MinIO（图表内置或 aiService.minioEndpoint）。
+  storageType: minio
   # Managed middleware connection strings (used when global.infraMode=managed)
   # 托管中间件连接串（当 global.infraMode=managed 时使用）
   managed:
@@ -348,6 +391,8 @@ aiService:
   backendQueryTimeout: 5
   backendBatchUpsertTimeout: 30
   backendBatchSize: 100
+  minioProbeTimeoutSeconds: 3          # readiness probe the monitoring page relies on
+  minioProbeConnectTimeoutSeconds: 2
   minioEndpoint: ""
   minioModelBucket: "ai-models"
 

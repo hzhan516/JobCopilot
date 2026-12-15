@@ -319,3 +319,19 @@ export interface UpdateJobRequest {
   requirements: string[];
 }
 
+
+export type PurgeState = 'ACCEPTED' | 'CLEANING' | 'RETRY_WAIT' | 'NEEDS_VERIFICATION' | 'PURGED';
+
+export interface PurgeProgress {
+  state: PurgeState;
+  requestedAt: string;
+  completedAt: string | null;
+}
+
+export interface PurgeTask extends PurgeProgress {
+  userId: string;
+  origin: 'SELF' | 'ADMIN';
+  pendingReason: string | null;
+  openWork: number;
+  unresolvedWork: number;
+}
