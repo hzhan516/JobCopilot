@@ -76,6 +76,8 @@ kubectl apply -k overlays/development/
 kubectl apply -k overlays/production/
 ```
 
+`kubectl apply` 看不到執行中 Pod 裡的檔案。若後端把上傳檔案存放在 Pod 磁碟上（本版本之前的發行版），請[先遷移](../../upload-migration.md)，否則套用時會銷毀它們。
+
 各 overlay 僅以命名空間區分環境，保留 base 的資源名稱。先前版本為 production 資源加上 `prod-` 前綴；套用新 overlay 會在旁邊另建一套資源，不會接管舊資料卷。兩套資源的標籤相同，新的 Service 會把流量同時分給舊資料儲存與空的新資料儲存。**套用之前**請先備份資料，並將所有 `prod-` Deployment 與 StatefulSet 縮容到 0；遷移後的資料核對無誤前保留其資料卷（見資料卷升級章節）。
 
 網路政策只放行 `traefik` 命名空間中帶有 `app.kubernetes.io/name: traefik` 標籤的 Pod，`kube-system` 中的 `traefik`（k3s），或 `ingress-nginx` 命名空間中的 `ingress-nginx`。若控制器部署在別處，請修改 `networkPolicy.ingressControllers`（Helm）或 `base/network-policies.yaml` 中的來源項目。

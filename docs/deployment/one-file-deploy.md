@@ -34,6 +34,7 @@ Add `validate` in place of `up` to check the file and render the templates witho
 | `--image-prefix`, `--image-tag` | all | images to run; with `--build`, Compose builds them |
 | `--kubectl`, `--helm` | Helm, YAML | command to run, for example `"sudo -n kubectl"` |
 | `--values` | Compose, Helm | extra Compose override or Helm values file |
+| `--pause-traffic` | Helm, YAML | deploy without the ingress, to check a migration before users return |
 | `--secret-name` | Helm, YAML | Kubernetes Secret (default `jobcopilot-secrets`; the YAML manifests expect this name) |
 
 ## Variables
@@ -63,6 +64,35 @@ An API key is additionally required for the provider prefix of `LLM_TEXT_MODEL` 
 
 - **Compose**: the script writes `<variable-file>.d/` (owner-only) with a separate file for the backend and for the AI processes, so each container receives only what it reads. Keep it for `docker compose ... down`; it holds the same secrets as the variable file.
 - **Helm and YAML**: the script creates the namespace and one Secret with the canonical keys, then deploys with `secrets.existingSecret` (Helm) or the Secret reference in the manifests (YAML). Compose-only settings and in-network addresses are left out.
+
+## Which value wins
+
+| Setting | Compose | Helm and YAML |
+|---|---|---|
+| Runtime mode | `SPRING_PROFILES_ACTIVE` (default `dev`) sets the Spring profile and the AI processes' `ENV` | the same key; without it the chart or manifest value applies. A file that contradicts Helm values already set to something other than `dev` is refused |
+| Upload storage | a named volume (`STORAGE_TYPE=local`) | always MinIO. Any other `STORAGE_TYPE` is refused: the templates provide no shared volume, and the backend has no `s3` or `oss` adapter |
+| Broker address | the in-network service | the in-chart service, or `backend.managed.rabbitmqHost` and `rabbitmqPort`. A different `RABBITMQ_HOST` or `RABBITMQ_PORT` in the file is refused |
+
+Production (`prod`) requires `INTERNAL_API_KEY`, and leaves `JWT_ACCESS_EXPIRATION` at one hour unless you set it; a file that sets the 24-hour development lifetime is refused. A deploy that would take a running production installation back to development mode is refused unless the file says `SPRING_PROFILES_ACTIVE=dev`.
+
+## Managed services (Helm only)
+
+Set `global.infraMode=managed` in a values file. The chart then needs:
+
+- `backend.managed.postgresUrl`, `rabbitmqHost`, `rabbitmqPort`, `redisHost` and `redisPort`. Only plain AMQP on the default virtual host is supported: no TLS, `amqps` or custom virtual host.
+- `aiService.minioEndpoint`: a MinIO-compatible endpoint. It must keep its data.
+- `networkPolicy.managed.<service>.peers` for `postgres`, `rabbitmq`, `redis` and `minio`: a CIDR, or a namespace selector together with a pod selector.
+- `networkPolicy.managed.postgres.port` and `minio.port` when they differ from `5432` and `443`. A network policy matches the port the target really listens on, so an endpoint on `:9000` needs `minio.port: 9000`. With a wrong port the AI service waits for storage without logging an error and never becomes ready.
+
+The backend creates the upload bucket only when it starts. If the endpoint could not be reached then, readiness still succeeds but every upload fails: restart the backend once the endpoint is reachable.
+
+## Restarts
+
+A deploy restarts only the workloads that read a value that changed; a run without changes restarts nothing. The pending restarts are recorded on the Secret before any workload is changed. If a rollout fails or is interrupted, fix the cause and run the same command again: it finishes the recorded restarts and clears the record only after the new pods are ready.
+
+## Upgrading from releases that kept uploads on pod disks
+
+Earlier Kubernetes installations stored uploads in an `emptyDir`. `up` refuses to replace those pods until their files are moved: follow [Moving uploads off backend pod disks](upload-migration.md) **before** running `helm upgrade`, `kubectl apply` or a GitOps sync.
 
 ## What it refuses, and how to migrate
 

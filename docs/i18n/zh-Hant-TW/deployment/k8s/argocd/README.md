@@ -124,6 +124,8 @@ kubectl port-forward svc/argocd-server -n argocd 8080:443
 
 ## 同步策略
 
+> 若現有安裝的後端把上傳檔案存放在 Pod 磁碟上（本版本之前的發行版），**升級前**請關閉自動同步並[遷移上傳檔案](../../upload-migration.md)。同步無法檢查 Pod 內的檔案，會直接銷毀它們。
+
 ### 自動同步
 
 ```yaml

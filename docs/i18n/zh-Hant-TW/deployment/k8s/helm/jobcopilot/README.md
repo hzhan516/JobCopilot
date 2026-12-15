@@ -43,6 +43,8 @@ helm install jobcopilot . \
 
 ### 升級
 
+若執行中的後端把上傳檔案存放在 Pod 磁碟上（本版本之前的發行版），請[先遷移](../../../upload-migration.md)：`helm upgrade` 無法察覺，會直接銷毀這些檔案。[`scripts/deploy.py`](../../../one-file-deploy.md) 會在修改任何內容之前檢查。
+
 ```bash
 helm upgrade jobcopilot . \
   --namespace jobcopilot \
@@ -89,7 +91,7 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 | `networkPolicy.llmEgress.cidrs` | 將該出站限制在這些 CIDR | `[]`（任意） |
 | `backend.replicaCount` | 後端副本數 | `1` |
 | `backend.springProfilesActive` | Spring profile | `dev` |
-| `backend.storageType` | 檔案儲存：`local`、`s3`、`minio`、`oss` | `local` |
+| `backend.storageType` | 檔案儲存；Kubernetes 僅支援 `minio` | `minio` |
 | `aiService.replicaCount` | AI 服務副本數 | `1` |
 | `aiService.llmEmbeddingDimension` | 嵌入向量維度 | `1536` |
 | `aiWorker.enabled` | 部署後台 AI worker | `true` |

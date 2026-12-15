@@ -63,8 +63,8 @@
 |------|-----|
 | **用途** | 決定上傳的履歷檔案持續性儲存位置。 |
 | **預設值** | `local`（在 `docker-compose.yml` 中硬編碼） |
-| **有效取值** | `local`（Docker 卷）、`minio`（自托管 S3 相容）、`s3`、`oss` |
-| **安全說明** | `local` 將檔案儲存在命名 Docker 卷（`shared-storage`）中。對於多主機部署，請切換到 `minio` 或 `s3`，以便所有副本共享同一個物件儲存。 |
+| **有效取值** | `local`（Docker 卷）或 `minio`（相容 MinIO 的端點）。後端沒有 `s3`、`oss` 轉接器；Kubernetes 僅支援 `minio` |
+| **安全說明** | `local` 將檔案儲存在命名 Docker 卷（`shared-storage`）中。對於多主機部署，請切換到 `minio`，以便所有副本共享同一個物件儲存。 |
 | **常見錯誤** | 在未設定 `MINIO_ENDPOINT`、`MINIO_ACCESS_KEY` 和 `MINIO_SECRET_KEY` 的情況下將 `STORAGE_TYPE` 設為 `minio`，導致執行時檔案上傳失敗。 |
 
 ---
@@ -533,8 +533,8 @@ openssl rand -base64 32
 |------|-----|
 | **用途** | 決定後端使用哪種儲存後端儲存上傳的履歷檔案。 |
 | **預設值** | `minio`（Spring Boot 預設值）/ `local`（Docker Compose 硬編碼） |
-| **有效取值** | `minio`、`local`、`s3`、`oss` |
-| **安全說明** | `local` 將檔案儲存在 Docker 卷或本機檔案系統中。生產環境中使用多後端副本時，請使用 `minio` 或 `s3`，以便所有實例共享同一個物件儲存。 |
+| **有效取值** | `minio`、`local`。後端沒有 `s3`、`oss` 轉接器；Kubernetes 僅支援 `minio` |
+| **安全說明** | `local` 將檔案儲存在 Docker 卷或本機檔案系統中。生產環境中使用多後端副本時，請使用 `minio`，以便所有實例共享同一個物件儲存。 |
 | **常見錯誤** | <ul><li>在未配置 MinIO 端點和憑證的情況下設定 `STORAGE_TYPE=minio`。</li><li>在多副本部署中使用 `local`，導致上傳到一個副本的檔案對其他副本不可見。</li></ul> |
 
 ### MinIO 設定（`STORAGE_TYPE=minio` 時生效）
@@ -707,6 +707,8 @@ openssl rand -base64 32
 
 ### AWS S3 設定（`STORAGE_TYPE=s3` 時生效）
 
+> 尚未實作：後端沒有 `s3` 儲存轉接器，這些設定不起任何作用。
+
 ### `AWS_S3_REGION`
 
 | 欄位 | 值 |
@@ -818,6 +820,8 @@ openssl rand -base64 32
 | **常見錯誤** | 指定來自不同區域的金鑰，導致跨區域 KMS 呼叫和更高的延遲。 |
 
 ### 阿里雲 OSS 設定（`STORAGE_TYPE=oss` 時生效）
+
+> 尚未實作：後端沒有 `oss` 儲存轉接器，這些設定不起任何作用。
 
 ### `ALIYUN_OSS_ENDPOINT`
 

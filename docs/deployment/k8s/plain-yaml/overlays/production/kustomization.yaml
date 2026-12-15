@@ -20,6 +20,14 @@ commonLabels:
   environment: production
 
 patches:
+  # The one mode switch: the backend profile and the AI service ENV both read this key.
+  - target:
+      kind: ConfigMap
+      name: jobcopilot-config
+    patch: |
+      - op: replace
+        path: /data/SPRING_PROFILES_ACTIVE
+        value: prod
   - target:
       kind: Ingress
       name: jobcopilot

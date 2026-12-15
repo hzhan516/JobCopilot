@@ -35,6 +35,7 @@ python3 scripts/deploy.py up --mode yaml --env-file private.env \
 | `--kubectl`、`--helm` | Helm、YAML | 要執行的指令，例如 `"sudo -n kubectl"` |
 | `--values` | Compose、Helm | 額外的 Compose override 或 Helm values 檔 |
 | `--secret-name` | Helm、YAML | Kubernetes Secret 名稱（預設 `jobcopilot-secrets`；YAML 清單固定使用該名稱） |
+| `--pause-traffic` | Helm、YAML | 部署時不帶 ingress，用於在使用者回來之前核對遷移 |
 
 ## 變數
 
@@ -63,6 +64,35 @@ python3 scripts/deploy.py up --mode yaml --env-file private.env \
 
 - **Compose**：腳本寫出 `<變數檔>.d/`（僅擁有者可存取），後端與 AI 行程各一個檔案，每個容器只拿到它會讀取的變數。執行 `docker compose ... down` 時需要它；其中的機密與變數檔相同。
 - **Helm 與 YAML**：腳本建立命名空間和一個只含標準鍵名的 Secret，再以 `secrets.existingSecret`（Helm）或清單中的 Secret 參照（YAML）部署。僅 Compose 使用的設定和容器網路位址不會寫入。
+
+## 哪個值生效
+
+| 設定 | Compose | Helm 與 YAML |
+|---|---|---|
+| 執行模式 | `SPRING_PROFILES_ACTIVE`（預設 `dev`）同時決定 Spring profile 與 AI 行程的 `ENV` | 同一個鍵；未填寫時以 chart 或資訊清單中的值為準。若 Helm values 已設為非 `dev` 的值而檔案與之矛盾，則拒絕部署 |
+| 上傳檔案儲存 | 具名磁碟區（`STORAGE_TYPE=local`） | 固定為 MinIO。其他 `STORAGE_TYPE` 一律拒絕：範本不提供共享磁碟區，後端也沒有 `s3` 或 `oss` 轉接器 |
+| Broker 位址 | 網路內服務 | 圖表內建服務，或 `backend.managed.rabbitmqHost` 與 `rabbitmqPort`。檔案中不同的 `RABBITMQ_HOST`、`RABBITMQ_PORT` 會被拒絕 |
+
+正式模式（`prod`）必須提供 `INTERNAL_API_KEY`；`JWT_ACCESS_EXPIRATION` 未填時為一小時，填入開發模式的 24 小時有效期會被拒絕。會讓執行中的正式安裝退回開發模式的部署將被拒絕，除非檔案中寫明 `SPRING_PROFILES_ACTIVE=dev`。
+
+## 代管服務（僅 Helm）
+
+在 values 檔中設定 `global.infraMode=managed`。此時圖表還需要：
+
+- `backend.managed.postgresUrl`、`rabbitmqHost`、`rabbitmqPort`、`redisHost`、`redisPort`。僅支援預設虛擬主機上的明文 AMQP：不支援 TLS、`amqps` 與自訂虛擬主機。
+- `aiService.minioEndpoint`：相容 MinIO 的端點，且必須持久保存資料。
+- `postgres`、`rabbitmq`、`redis`、`minio` 各自的 `networkPolicy.managed.<service>.peers`：CIDR，或命名空間選擇器加 Pod 選擇器。
+- 當連接埠不是 `5432` 與 `443` 時，設定 `networkPolicy.managed.postgres.port` 與 `minio.port`。網路政策比對目標實際監聽的連接埠，`:9000` 的端點需要 `minio.port: 9000`。連接埠填錯時，AI 服務會一直等待儲存、不記錄任何錯誤，也不會變為就緒。
+
+後端僅在啟動時建立上傳儲存桶。若當時端點無法連線，就緒探針仍會通過，但所有上傳都會失敗：端點可連線後請重新啟動後端。
+
+## 重新啟動範圍
+
+部署僅重新啟動讀取到變更值的工作負載；沒有變更時不重新啟動任何東西。在修改任何工作負載之前，待完成的重新啟動會記錄在 Secret 上。若滾動更新失敗或被中斷，排除原因後再次執行同一條指令：它會完成記錄的重新啟動，且僅在新 Pod 就緒後清除記錄。
+
+## 從將上傳檔案存放於 Pod 磁碟的版本升級
+
+先前的 Kubernetes 安裝把上傳檔案存放在 `emptyDir` 中。在檔案遷出之前，`up` 會拒絕替換這些 Pod：請在執行 `helm upgrade`、`kubectl apply` 或 GitOps 同步**之前**，依[將上傳檔案從後端 Pod 磁碟遷出](upload-migration.md)操作。
 
 ## 拒絕條件與遷移方法
 

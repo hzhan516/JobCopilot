@@ -63,8 +63,8 @@ The following values are **not** defined in `.env.example` but are configurable 
 |-------|-------|
 | **Purpose** | Determines where uploaded resume files are persisted. |
 | **Default** | `local` (hardcoded in `docker-compose.yml`) |
-| **Valid values** | `local` (Docker volume), `minio` (self-hosted S3-compatible), `s3`, `oss` |
-| **Security notes** | `local` stores files in a named Docker volume (`shared-storage`). For multi-host deployments, switch to `minio` or `s3` so all replicas share the same object store. |
+| **Valid values** | `local` (Docker volume) or `minio` (MinIO-compatible endpoint). The backend has no `s3` or `oss` adapter; Kubernetes supports only `minio` |
+| **Security notes** | `local` stores files in a named Docker volume (`shared-storage`). For multi-host deployments, switch to `minio` so all replicas share the same object store. |
 | **Common mistakes** | Setting `STORAGE_TYPE=minio` without configuring `MINIO_ENDPOINT`, `MINIO_ACCESS_KEY`, and `MINIO_SECRET_KEY` causes file upload failures at runtime. |
 
 ---
@@ -531,8 +531,8 @@ If left empty, both the backend interceptor and the AI service middleware skip t
 |-------|-------|
 | **Purpose** | Determines which storage backend the backend uses for uploaded resume files. |
 | **Default** | `minio` (Spring Boot default) / `local` (Docker Compose hardcoded) |
-| **Valid values** | `minio`, `local`, `s3`, `oss` |
-| **Security notes** | `local` stores files in a Docker volume or local filesystem. For production with multiple backend replicas, use `minio` or `s3` so all instances share the same object store. |
+| **Valid values** | `minio`, `local`. The backend has no `s3` or `oss` adapter; Kubernetes supports only `minio` |
+| **Security notes** | `local` stores files in a Docker volume or local filesystem. For production with multiple backend replicas, use `minio` so all instances share the same object store. |
 | **Common mistakes** | <ul><li>Setting `STORAGE_TYPE=minio` without configuring the MinIO endpoint and credentials.</li><li>Using `local` in a multi-replica deployment, causing files uploaded to one replica to be invisible to others.</li></ul> |
 
 ### MinIO Settings (`STORAGE_TYPE=minio`)
@@ -705,6 +705,8 @@ These variables are consumed by the Python AI service and AI worker for incremen
 
 ### AWS S3 Settings (`STORAGE_TYPE=s3`)
 
+> Not implemented: the backend has no `s3` storage adapter, so these settings have no effect.
+
 ### `AWS_S3_REGION`
 
 | Field | Value |
@@ -816,6 +818,8 @@ These variables are consumed by the Python AI service and AI worker for incremen
 | **Common mistakes** | Specifying a key from a different region, causing cross-region KMS calls and higher latency. |
 
 ### Aliyun OSS Settings (`STORAGE_TYPE=oss`)
+
+> Not implemented: the backend has no `oss` storage adapter, so these settings have no effect.
 
 ### `ALIYUN_OSS_ENDPOINT`
 

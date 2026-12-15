@@ -42,6 +42,10 @@ spec:
             - secretRef:
                 name: {{ include "jobcopilot.secretName" . }}
           env:
+            # Outside dev the AI processes refuse to run without the internal API key.
+            - name: ENV
+              value: {{ .Values.backend.springProfilesActive | quote }}
+            {{- include "jobcopilot.brokerEnv" (dict "root" . "host" "RABBITMQ_HOST" "port" "RABBITMQ_PORT") | nindent 12 }}
             - name: FILE_STORAGE_PATH
               value: "/app/uploads"
             {{- if $gcpCreds }}

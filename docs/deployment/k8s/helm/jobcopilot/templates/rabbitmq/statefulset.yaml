@@ -26,6 +26,10 @@ spec:
       labels:
         app.kubernetes.io/component: rabbitmq
         {{- include "jobcopilot.selectorLabels" . | nindent 8 }}
+      {{- with .Values.rabbitmq.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       serviceAccountName: {{ include "jobcopilot.serviceAccountName" . }}-rabbitmq
       securityContext:

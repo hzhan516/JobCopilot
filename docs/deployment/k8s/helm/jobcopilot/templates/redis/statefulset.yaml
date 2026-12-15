@@ -26,6 +26,10 @@ spec:
       labels:
         app.kubernetes.io/component: redis
         {{- include "jobcopilot.selectorLabels" . | nindent 8 }}
+      {{- with .Values.redis.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       serviceAccountName: {{ include "jobcopilot.serviceAccountName" . }}-redis
       securityContext:

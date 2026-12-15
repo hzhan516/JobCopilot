@@ -141,14 +141,9 @@ curl http://localhost:8000/health
 
 ### 文件存储（后端 <-> AI 服务共享文件）
 
-Docker Compose 使用共享卷。在 K8s 中，**生产环境不要使用 ReadWriteMany PVC**。
+Docker Compose 使用命名卷。Kubernetes 通过 MinIO 适配器（`STORAGE_TYPE=minio`）保存上传文件：图表内置、使用 PersistentVolumeClaim 的 MinIO，或兼容 MinIO 的端点。模板不为 `local` 存储提供共享卷，后端也没有 `s3` 或 `oss` 适配器。
 
-| 选项 | 配置 | 推荐度 |
-|--------|-------|----------------|
-| **S3 / 兼容 S3** | `STORAGE_TYPE=s3` | **生产环境推荐** |
-| **MinIO** | `STORAGE_TYPE=minio` | 私有云 / 内网 |
-| **阿里云 OSS** | `STORAGE_TYPE=oss` | 阿里云环境 |
-| **ReadWriteMany PVC** | `STORAGE_TYPE=local` | 最后手段；需要 NFS/CephFS CSI |
+仍把上传文件存放在后端 Pod 磁盘上的安装，必须先[迁移](../upload-migration.md)才能升级。
 
 ---
 

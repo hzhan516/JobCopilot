@@ -87,12 +87,25 @@ spec:
                   key: RABBITMQ_PASSWORD
             - name: SPRING_DATASOURCE_URL
               value: "jdbc:postgresql://jobcopilot-postgres:5432/$(POSTGRES_DB)"
+            # From the ConfigMap, and explicit so that a Secret key cannot override them.
             - name: SPRING_PROFILES_ACTIVE
-              value: "dev"
-            - name: FILE_STORAGE_PATH
-              value: "/app/uploads"
-            - name: LOCAL_STORAGE_BASE_PATH
-              value: "/app/uploads"
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: SPRING_PROFILES_ACTIVE
+            # Literal so the upload guard can tell a new pod from an old one without entering it.
+            - name: STORAGE_TYPE
+              value: "minio"
+            - name: SPRING_RABBITMQ_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: SPRING_RABBITMQ_HOST
+            - name: SPRING_RABBITMQ_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: SPRING_RABBITMQ_PORT
           # The pod keeps serving while its endpoint is withdrawn; exiting at once turns rollouts into 502/504.
           lifecycle:
             preStop:
@@ -123,8 +136,6 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 3
           volumeMounts:
-            - name: uploads
-              mountPath: /app/uploads
             - name: logs
               mountPath: /app/backend/logs
           securityContext:
@@ -133,7 +144,5 @@ spec:
               drop:
                 - ALL
       volumes:
-        - name: uploads
-          emptyDir: {}
         - name: logs
           emptyDir: {}

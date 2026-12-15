@@ -29,6 +29,8 @@ data:
   SPRING_DATASOURCE_URL: {{ .Values.backend.managed.postgresUrl | quote }}
   SPRING_RABBITMQ_HOST: {{ .Values.backend.managed.rabbitmqHost | quote }}
   SPRING_RABBITMQ_PORT: {{ .Values.backend.managed.rabbitmqPort | quote }}
+  RABBITMQ_HOST: {{ .Values.backend.managed.rabbitmqHost | quote }}
+  RABBITMQ_PORT: {{ .Values.backend.managed.rabbitmqPort | quote }}
   REDIS_HOST: {{ .Values.backend.managed.redisHost | quote }}
   REDIS_PORT: {{ .Values.backend.managed.redisPort | quote }}
   AI_SERVICE_BASE_URL: {{ printf "http://%s-ai-service:8000" (include "jobcopilot.fullname" .) | quote }}
@@ -73,7 +75,9 @@ data:
   STORAGE_TYPE: {{ .Values.backend.storageType | quote }}
 
   # Model artifact storage / 模型产物存储
-  MINIO_ENDPOINT: {{ default (printf "http://%s-minio:9000" (include "jobcopilot.fullname" .)) .Values.aiService.minioEndpoint | quote }}
+  MINIO_ENDPOINT: {{ include "jobcopilot.minioEndpoint" . | quote }}
+  # Lets the AI service download presigned upload URLs from this host even when its address is private.
+  AI_ATTACHMENT_ALLOWED_HOSTS: {{ (urlParse (include "jobcopilot.minioEndpoint" .)).hostname | quote }}
   MINIO_MODEL_BUCKET: {{ .Values.aiService.minioModelBucket | quote }}
 
   # Search / 搜索

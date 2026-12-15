@@ -63,8 +63,8 @@
 |------|-----|
 | **用途** | 决定上传的简历文件持久化存储位置。 |
 | **默认值** | `local`（在 `docker-compose.yml` 中硬编码） |
-| **有效取值** | `local`（Docker 卷）、`minio`（自托管 S3 兼容）、`s3`、`oss` |
-| **安全说明** | `local` 将文件存储在命名 Docker 卷（`shared-storage`）中。对于多主机部署，请切换到 `minio` 或 `s3`，以便所有副本共享同一个对象存储。 |
+| **有效取值** | `local`（Docker 卷）或 `minio`（兼容 MinIO 的端点）。后端没有 `s3`、`oss` 适配器；Kubernetes 仅支持 `minio` |
+| **安全说明** | `local` 将文件存储在命名 Docker 卷（`shared-storage`）中。对于多主机部署，请切换到 `minio`，以便所有副本共享同一个对象存储。 |
 | **常见错误** | 在未配置 `MINIO_ENDPOINT`、`MINIO_ACCESS_KEY` 和 `MINIO_SECRET_KEY` 的情况下将 `STORAGE_TYPE` 设为 `minio`，导致运行时文件上传失败。 |
 
 ---
@@ -533,8 +533,8 @@ openssl rand -base64 32
 |------|-----|
 | **用途** | 决定后端使用哪种存储后端保存上传的简历文件。 |
 | **默认值** | `minio`（Spring Boot 默认值）/ `local`（Docker Compose 硬编码） |
-| **有效取值** | `minio`、`local`、`s3`、`oss` |
-| **安全说明** | `local` 将文件存储在 Docker 卷或本地文件系统中。生产环境中使用多后端副本时，请使用 `minio` 或 `s3`，以便所有实例共享同一个对象存储。 |
+| **有效取值** | `minio`、`local`。后端没有 `s3`、`oss` 适配器；Kubernetes 仅支持 `minio` |
+| **安全说明** | `local` 将文件存储在 Docker 卷或本地文件系统中。生产环境中使用多后端副本时，请使用 `minio`，以便所有实例共享同一个对象存储。 |
 | **常见错误** | <ul><li>在未配置 MinIO 端点和凭证的情况下设置 `STORAGE_TYPE=minio`。</li><li>在多副本部署中使用 `local`，导致上传到一个副本的文件对其他副本不可见。</li></ul> |
 
 ### MinIO 配置（`STORAGE_TYPE=minio` 时生效）
@@ -697,6 +697,8 @@ openssl rand -base64 32
 
 ### AWS S3 配置（`STORAGE_TYPE=s3` 时生效）
 
+> 尚未实现：后端没有 `s3` 存储适配器，这些设置不起任何作用。
+
 ### `AWS_S3_REGION`
 
 | 字段 | 值 |
@@ -808,6 +810,8 @@ openssl rand -base64 32
 | **常见错误** | 指定来自不同区域的密钥，导致跨区域 KMS 调用和更高的延迟。 |
 
 ### 阿里云 OSS 配置（`STORAGE_TYPE=oss` 时生效）
+
+> 尚未实现：后端没有 `oss` 存储适配器，这些设置不起任何作用。
 
 ### `ALIYUN_OSS_ENDPOINT`
 

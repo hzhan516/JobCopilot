@@ -11,6 +11,7 @@ JobCopilot is an AI career assistant: resume parsing and versioning, pgvector + 
 - `frontend/`: React 19, Vite, TypeScript SPA served by Nginx. See [frontend/AGENTS.md](frontend/AGENTS.md).
 - Infrastructure: PostgreSQL 15 + pgvector, RabbitMQ, Redis, MinIO, wired in `docker-compose.yml`.
 - Deployment: `scripts/deploy.py` deploys Compose, Helm and plain YAML from one private variable file and ships no default passwords. See [docs/deployment/one-file-deploy.md](docs/deployment/one-file-deploy.md).
+- Kubernetes keeps uploads in MinIO. `deploy.py` refuses to replace backend pods that still hold uploads on their own disk until `scripts/upload_migration.py` has copied and verified them; see [docs/deployment/upload-migration.md](docs/deployment/upload-migration.md). Deploys restart only the workloads that read a changed value: a new setting must be covered by `consumes()` in `deploy.py`.
 - MinIO uses a digest-pinned Chainguard image. When changing it, verify old data stays readable with `scripts/check-minio-volume-compat.sh` (needs the previous image).
 
 Further reading: [README.md](README.md), [docs/architecture/Architecture.md](docs/architecture/Architecture.md), ADRs in [docs/adr/](docs/adr/).

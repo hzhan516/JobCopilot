@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-11T04:05:18Z",
-  "updated_at": "2026-12-15T03:04:19Z",
+  "updated_at": "2026-12-15T07:34:24Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     ".env.example": {
       "role": "index",
-      "sha256": "79bc5ef59e0c7a3dc62d603519270ff8c9c906183cefac1937877544bc435c8f",
-      "size": 33194,
-      "normalized_sha256": "79bc5ef59e0c7a3dc62d603519270ff8c9c906183cefac1937877544bc435c8f"
+      "sha256": "04513597fac0a1d08744719cf37483b4fe39445e18b88051781fd17879727ab1",
+      "size": 33065,
+      "normalized_sha256": "04513597fac0a1d08744719cf37483b4fe39445e18b88051781fd17879727ab1"
     },
     ".gitattributes": {
       "role": "index",
@@ -197,9 +197,9 @@
     },
     "AGENTS.md": {
       "role": "index",
-      "sha256": "d1c5de5e74f509ad2492f67c289541a4554553fe8c96a70e1b4c5b058cad6e0e",
-      "size": 5701,
-      "normalized_sha256": "d1c5de5e74f509ad2492f67c289541a4554553fe8c96a70e1b4c5b058cad6e0e"
+      "sha256": "21f33efa5862d66b6aec6f4c837c8f5dcf4f6446f549abb592dd241dd73489c8",
+      "size": 6094,
+      "normalized_sha256": "21f33efa5862d66b6aec6f4c837c8f5dcf4f6446f549abb592dd241dd73489c8"
     },
     "CHANGELOG.md": {
       "role": "index",
@@ -729,6 +729,12 @@
       "size": 1109,
       "normalized_sha256": "eeb0ccaffce94f157c4df3fdc4beb2ee39d41e5601de584bd999e0aa8f0d6a4a"
     },
+    "ai-service/tests/test_internal_auth.py": {
+      "role": "observe",
+      "sha256": "61c7f53d266ad2b4c0cdfc8f8f0e0a660d52e3a8ec1aa7e223da262f528fc612",
+      "size": 3210,
+      "normalized_sha256": "61c7f53d266ad2b4c0cdfc8f8f0e0a660d52e3a8ec1aa7e223da262f528fc612"
+    },
     "ai-service/tests/test_logging_setup.py": {
       "role": "observe",
       "sha256": "0cecc789a3a8f2215177c455e889a91ea50fa1127528e90cd9b79fdc8d1dceb3",
@@ -773,9 +779,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "bce9816134ea7bd4b3480165d53c5504a9295ac5d496c38d66e7ebb206430a88",
-      "size": 377931,
-      "normalized_sha256": "bce9816134ea7bd4b3480165d53c5504a9295ac5d496c38d66e7ebb206430a88"
+      "sha256": "57f60b2a75fd89fa9252d2aecc95809d029ec0227e46aaff3a624c16d58bc2a1",
+      "size": 382595,
+      "normalized_sha256": "57f60b2a75fd89fa9252d2aecc95809d029ec0227e46aaff3a624c16d58bc2a1"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -4829,9 +4835,9 @@
     },
     "docker-compose.yml": {
       "role": "index",
-      "sha256": "6318fbe3cbb0e1b182d9de440b8d92ec7fc5edae0a29910ce379c020b6643ce8",
-      "size": 34888,
-      "normalized_sha256": "6318fbe3cbb0e1b182d9de440b8d92ec7fc5edae0a29910ce379c020b6643ce8"
+      "sha256": "8834986a81cf393e1dbc113596d6c9abfc642e71cb5d37750a13a3cdb9885ddb",
+      "size": 35142,
+      "normalized_sha256": "8834986a81cf393e1dbc113596d6c9abfc642e71cb5d37750a13a3cdb9885ddb"
     },
     "docs/BRANCHING_AND_COMMITS.md": {
       "role": "index",
@@ -4979,27 +4985,27 @@
     },
     "docs/deployment/env-setup.html": {
       "role": "index",
-      "sha256": "3e5119bf54d055e7a10ea22e8154751f954a0c24c26f8403c8c19d687e3d136b",
-      "size": 81753,
-      "normalized_sha256": "3e5119bf54d055e7a10ea22e8154751f954a0c24c26f8403c8c19d687e3d136b"
+      "sha256": "8ecd36f4461ababe4a228944d9b3c121fbe78b71d0eac2ed46e5c66c96697497",
+      "size": 82078,
+      "normalized_sha256": "8ecd36f4461ababe4a228944d9b3c121fbe78b71d0eac2ed46e5c66c96697497"
     },
     "docs/deployment/environment-variables.md": {
       "role": "index",
-      "sha256": "1f8e2f4900c6412c065298a8d0c2683dd182087a3ecaaf8dffaabd88e5261c46",
-      "size": 57459,
-      "normalized_sha256": "1f8e2f4900c6412c065298a8d0c2683dd182087a3ecaaf8dffaabd88e5261c46"
+      "sha256": "457a9d40d01400d6d8337587443779b9f8a9906a9be388d4ee07c103288dc6de",
+      "size": 57762,
+      "normalized_sha256": "457a9d40d01400d6d8337587443779b9f8a9906a9be388d4ee07c103288dc6de"
     },
     "docs/deployment/k8s/README.md": {
       "role": "index",
-      "sha256": "df18c1749756bec29abdcad46f9326f0e7a52193ee7051acb52d4b6cd697b42a",
-      "size": 9778,
-      "normalized_sha256": "df18c1749756bec29abdcad46f9326f0e7a52193ee7051acb52d4b6cd697b42a"
+      "sha256": "b1865ff8ac6ca392e58aca3309ac148090846b4e7f626f96272493077950e20e",
+      "size": 9738,
+      "normalized_sha256": "b1865ff8ac6ca392e58aca3309ac148090846b4e7f626f96272493077950e20e"
     },
     "docs/deployment/k8s/argocd/README.md": {
       "role": "index",
-      "sha256": "297d8fe8a760f5bb7d3e2e79917f852d3fe66c76e32e06ba938ac53d4c16975d",
-      "size": 4568,
-      "normalized_sha256": "297d8fe8a760f5bb7d3e2e79917f852d3fe66c76e32e06ba938ac53d4c16975d"
+      "sha256": "fd89b17622eaba7bab408dc8a2db3099ad74702bc8ea1f1c90ac770c64de5cdd",
+      "size": 4820,
+      "normalized_sha256": "fd89b17622eaba7bab408dc8a2db3099ad74702bc8ea1f1c90ac770c64de5cdd"
     },
     "docs/deployment/k8s/argocd/app-of-apps/jobcopilot-root.yaml": {
       "role": "index",
@@ -5039,21 +5045,21 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/README.md": {
       "role": "index",
-      "sha256": "5e76764a90ec0d3a6c4c97485a5a97bfff89624e3d7150c6c267d7ecf24c588c",
-      "size": 10860,
-      "normalized_sha256": "5e76764a90ec0d3a6c4c97485a5a97bfff89624e3d7150c6c267d7ecf24c588c"
+      "sha256": "b90d8eac86c2c0c143b573903761165a70668ca59a1dd9cdd01484b01603f721",
+      "size": 11148,
+      "normalized_sha256": "b90d8eac86c2c0c143b573903761165a70668ca59a1dd9cdd01484b01603f721"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/_helpers.tpl": {
       "role": "index",
-      "sha256": "437c3ee08842c2163b8db5c6bdf6023f6c625e6c29f418af6666720733d0a923",
-      "size": 5283,
-      "normalized_sha256": "437c3ee08842c2163b8db5c6bdf6023f6c625e6c29f418af6666720733d0a923"
+      "sha256": "4979cc32e37f2de4637342fe8a8c05a537f7caceccf48d5edb0cd738d45d940b",
+      "size": 6847,
+      "normalized_sha256": "4979cc32e37f2de4637342fe8a8c05a537f7caceccf48d5edb0cd738d45d940b"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/ai-service/deployment.yaml": {
       "role": "index",
-      "sha256": "bf6a9fb8e51e0ca0d003defae5027990e6941b9c815cb31111247f0adab17933",
-      "size": 4015,
-      "normalized_sha256": "bf6a9fb8e51e0ca0d003defae5027990e6941b9c815cb31111247f0adab17933"
+      "sha256": "627fdaca5dc9b441ac3e63f869a3a45a352f8468774a43d776d5c5ab178ac1c3",
+      "size": 4323,
+      "normalized_sha256": "627fdaca5dc9b441ac3e63f869a3a45a352f8468774a43d776d5c5ab178ac1c3"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/ai-service/hpa.yaml": {
       "role": "index",
@@ -5075,15 +5081,15 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/ai-worker/deployment.yaml": {
       "role": "index",
-      "sha256": "30fa8e4608a27a1b88a57e5010dbcf73bf7f097ff75206ad5f0fa354d86cc997",
-      "size": 3015,
-      "normalized_sha256": "30fa8e4608a27a1b88a57e5010dbcf73bf7f097ff75206ad5f0fa354d86cc997"
+      "sha256": "bf599c11a2bd16f881d4406d5d58e70e0c577d83be9404e22976d10e53c29d2c",
+      "size": 3323,
+      "normalized_sha256": "bf599c11a2bd16f881d4406d5d58e70e0c577d83be9404e22976d10e53c29d2c"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/backend/deployment.yaml": {
       "role": "index",
-      "sha256": "b8bb61e3ac890106c74bb031c87f2e51852b24124fcd9825f130a901e2ee1c9c",
-      "size": 4970,
-      "normalized_sha256": "b8bb61e3ac890106c74bb031c87f2e51852b24124fcd9825f130a901e2ee1c9c"
+      "sha256": "920790516885ad3be7b11a97f27791247fb4af96c8a36bd169cc6de899f33f80",
+      "size": 5035,
+      "normalized_sha256": "920790516885ad3be7b11a97f27791247fb4af96c8a36bd169cc6de899f33f80"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/backend/hpa.yaml": {
       "role": "index",
@@ -5105,9 +5111,9 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/configmap.yaml": {
       "role": "index",
-      "sha256": "5474e886bab631832c88b4d948a3182b6993171f6b7419bd1b075a1c6b8fa369",
-      "size": 4155,
-      "normalized_sha256": "5474e886bab631832c88b4d948a3182b6993171f6b7419bd1b075a1c6b8fa369"
+      "sha256": "4ac1af61c3f879432f13cbae197bfee26fc066841d2b47a7eaddba219bdd3167",
+      "size": 4430,
+      "normalized_sha256": "4ac1af61c3f879432f13cbae197bfee26fc066841d2b47a7eaddba219bdd3167"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/frontend/configmap-nginx.yaml": {
       "role": "index",
@@ -5141,9 +5147,9 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/minio/statefulset.yaml": {
       "role": "index",
-      "sha256": "ff276933c2b0a330903efc1e74979dbb56cacb8e2e97ff607fa16c1136c451f4",
-      "size": 4069,
-      "normalized_sha256": "ff276933c2b0a330903efc1e74979dbb56cacb8e2e97ff607fa16c1136c451f4"
+      "sha256": "7fe05425fa38242397514422aca24c0e658911f17427daea1f5e9b477b12e046",
+      "size": 4212,
+      "normalized_sha256": "7fe05425fa38242397514422aca24c0e658911f17427daea1f5e9b477b12e046"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/namespace.yaml": {
       "role": "index",
@@ -5153,9 +5159,9 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/network-policies.yaml": {
       "role": "index",
-      "sha256": "ad57f21b5d342f715e586d73176727a0fb2a9be4cf5ac6f752f4370041193831",
-      "size": 12950,
-      "normalized_sha256": "ad57f21b5d342f715e586d73176727a0fb2a9be4cf5ac6f752f4370041193831"
+      "sha256": "90b3abea103f71dff84fc90219396313e41385d76655288aad3eed5793991be0",
+      "size": 13787,
+      "normalized_sha256": "90b3abea103f71dff84fc90219396313e41385d76655288aad3eed5793991be0"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/pdb.yaml": {
       "role": "index",
@@ -5177,9 +5183,9 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/postgres/statefulset.yaml": {
       "role": "index",
-      "sha256": "2a654b767038f3a550469aeb57900e7897d23094fd271a54a41af1c52dda8095",
-      "size": 7005,
-      "normalized_sha256": "2a654b767038f3a550469aeb57900e7897d23094fd271a54a41af1c52dda8095"
+      "sha256": "483a8803d5b513b1d1561cdf22f838a667f5cafb1b039f9df2f6e0fc8d6e03d9",
+      "size": 7127,
+      "normalized_sha256": "483a8803d5b513b1d1561cdf22f838a667f5cafb1b039f9df2f6e0fc8d6e03d9"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/rabbitmq/service.yaml": {
       "role": "index",
@@ -5189,9 +5195,9 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/rabbitmq/statefulset.yaml": {
       "role": "index",
-      "sha256": "9978e015e65293881ed2a19e05eee0c26074fd1a63b3726ef68a9be5efbfbda5",
-      "size": 5706,
-      "normalized_sha256": "9978e015e65293881ed2a19e05eee0c26074fd1a63b3726ef68a9be5efbfbda5"
+      "sha256": "6886c3d6989321ca230fbdf4c6bdd1f4a33bac366d6e39d2edfae6be50193973",
+      "size": 5828,
+      "normalized_sha256": "6886c3d6989321ca230fbdf4c6bdd1f4a33bac366d6e39d2edfae6be50193973"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/rbac.yaml": {
       "role": "index",
@@ -5207,15 +5213,21 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/redis/statefulset.yaml": {
       "role": "index",
-      "sha256": "73ddf4e229e4adf017b6e0f5e24502e02d8ae62bdbdc5cd5c2bce55a9c8c193a",
-      "size": 5305,
-      "normalized_sha256": "73ddf4e229e4adf017b6e0f5e24502e02d8ae62bdbdc5cd5c2bce55a9c8c193a"
+      "sha256": "b4a54518e2df758b68b0720d353a5bb8c0ff3e535e938722b08cbf598555d644",
+      "size": 5424,
+      "normalized_sha256": "b4a54518e2df758b68b0720d353a5bb8c0ff3e535e938722b08cbf598555d644"
     },
     "docs/deployment/k8s/helm/jobcopilot/templates/serviceaccount.yaml": {
       "role": "index",
       "sha256": "489052e3ad3e34aaaf1e96ab556d6e5b0b05eac72e59273f8a2cb36673379d63",
       "size": 762,
       "normalized_sha256": "489052e3ad3e34aaaf1e96ab556d6e5b0b05eac72e59273f8a2cb36673379d63"
+    },
+    "docs/deployment/k8s/helm/jobcopilot/templates/validate.yaml": {
+      "role": "index",
+      "sha256": "8898efeb572f757e7a13d36f823907f588d6a61172b7632c4907a40007409bab",
+      "size": 2635,
+      "normalized_sha256": "8898efeb572f757e7a13d36f823907f588d6a61172b7632c4907a40007409bab"
     },
     "docs/deployment/k8s/helm/jobcopilot/values-minimal.yaml": {
       "role": "index",
@@ -5225,27 +5237,27 @@
     },
     "docs/deployment/k8s/helm/jobcopilot/values-production.yaml": {
       "role": "index",
-      "sha256": "d41b68fbf1e8239ebd17931256cca18ec191725c7e617113b9c6bdbc5b531852",
-      "size": 7323,
-      "normalized_sha256": "d41b68fbf1e8239ebd17931256cca18ec191725c7e617113b9c6bdbc5b531852"
+      "sha256": "8c2df0558fbd987f819fbe79f1a3ec8067f83b928e9cb5831d2870c825419fce",
+      "size": 7776,
+      "normalized_sha256": "8c2df0558fbd987f819fbe79f1a3ec8067f83b928e9cb5831d2870c825419fce"
     },
     "docs/deployment/k8s/helm/jobcopilot/values.yaml": {
       "role": "index",
-      "sha256": "ea505eaebbf8ac388b0f9b5fd0e815e89a8eab3159176887d670e0cf54a6434e",
-      "size": 13692,
-      "normalized_sha256": "ea505eaebbf8ac388b0f9b5fd0e815e89a8eab3159176887d670e0cf54a6434e"
+      "sha256": "09297b2237e4742c1f69a1bd61189346dc3e275a9aad8e028f13a2eda2b725de",
+      "size": 14525,
+      "normalized_sha256": "09297b2237e4742c1f69a1bd61189346dc3e275a9aad8e028f13a2eda2b725de"
     },
     "docs/deployment/k8s/plain-yaml/README.md": {
       "role": "index",
-      "sha256": "7e273e45d32faf79cbc960070fd4f533b19d6b44ba594523338bff1a7e468345",
-      "size": 6050,
-      "normalized_sha256": "7e273e45d32faf79cbc960070fd4f533b19d6b44ba594523338bff1a7e468345"
+      "sha256": "6683752d14bff4237a2a9a4374bc8b386a3a91be298652ce6a08daf5c3bbb06f",
+      "size": 6257,
+      "normalized_sha256": "6683752d14bff4237a2a9a4374bc8b386a3a91be298652ce6a08daf5c3bbb06f"
     },
     "docs/deployment/k8s/plain-yaml/base/ai-service/deployment.yaml": {
       "role": "index",
-      "sha256": "a2d9c43f995ef1acee1c13a0844b777187b435d7ccc56f6cfb1820ede364b5cf",
-      "size": 3169,
-      "normalized_sha256": "a2d9c43f995ef1acee1c13a0844b777187b435d7ccc56f6cfb1820ede364b5cf"
+      "sha256": "6a6d8687870924ee701acebafc819f37d6c1a5753e64de9630d9cfca25addfd4",
+      "size": 3768,
+      "normalized_sha256": "6a6d8687870924ee701acebafc819f37d6c1a5753e64de9630d9cfca25addfd4"
     },
     "docs/deployment/k8s/plain-yaml/base/ai-service/service.yaml": {
       "role": "index",
@@ -5255,15 +5267,15 @@
     },
     "docs/deployment/k8s/plain-yaml/base/ai-worker/deployment.yaml": {
       "role": "index",
-      "sha256": "7e6763be9f3351c7f76ff710d08543b62f2b7d15c662112c471a901464e12e82",
-      "size": 2849,
-      "normalized_sha256": "7e6763be9f3351c7f76ff710d08543b62f2b7d15c662112c471a901464e12e82"
+      "sha256": "6e4a9a8e1d7c4edf6bf4a5d7ec3242128c2743a4c1b9ef7a5e3e8e28726656ba",
+      "size": 3448,
+      "normalized_sha256": "6e4a9a8e1d7c4edf6bf4a5d7ec3242128c2743a4c1b9ef7a5e3e8e28726656ba"
     },
     "docs/deployment/k8s/plain-yaml/base/backend/deployment.yaml": {
       "role": "index",
-      "sha256": "9fbcbfcf945228e9ed9bc1082728851f854b43ed51a0e83dd98e84bf5bc280d3",
-      "size": 4586,
-      "normalized_sha256": "9fbcbfcf945228e9ed9bc1082728851f854b43ed51a0e83dd98e84bf5bc280d3"
+      "sha256": "0723737e14dd44445bb7082f4b14644033fe094ac6c0e7603c15a1a3fa4f5330",
+      "size": 5058,
+      "normalized_sha256": "0723737e14dd44445bb7082f4b14644033fe094ac6c0e7603c15a1a3fa4f5330"
     },
     "docs/deployment/k8s/plain-yaml/base/backend/service.yaml": {
       "role": "index",
@@ -5273,9 +5285,9 @@
     },
     "docs/deployment/k8s/plain-yaml/base/configmap.yaml": {
       "role": "index",
-      "sha256": "f4474cc4092bc8728af763432c6f854bff1419cf727c2e96450ca2dc1cbe7f72",
-      "size": 2075,
-      "normalized_sha256": "f4474cc4092bc8728af763432c6f854bff1419cf727c2e96450ca2dc1cbe7f72"
+      "sha256": "46e96ade75c5c175a5007f3f89915412080707ced0a4949e98f9b5ad347644bf",
+      "size": 2229,
+      "normalized_sha256": "46e96ade75c5c175a5007f3f89915412080707ced0a4949e98f9b5ad347644bf"
     },
     "docs/deployment/k8s/plain-yaml/base/frontend/configmap-nginx.yaml": {
       "role": "index",
@@ -5327,9 +5339,9 @@
     },
     "docs/deployment/k8s/plain-yaml/base/network-policies.yaml": {
       "role": "index",
-      "sha256": "2a3f0570be551bb2bc17de89f2d38e10689d6a6dbd74f345167e26b9fe049af4",
-      "size": 11749,
-      "normalized_sha256": "2a3f0570be551bb2bc17de89f2d38e10689d6a6dbd74f345167e26b9fe049af4"
+      "sha256": "0b8935c4b60b4e2ce495b75ce3bc7d2a058981e8cecc01dbb7866c4672a94ede",
+      "size": 12083,
+      "normalized_sha256": "0b8935c4b60b4e2ce495b75ce3bc7d2a058981e8cecc01dbb7866c4672a94ede"
     },
     "docs/deployment/k8s/plain-yaml/base/postgres/service.yaml": {
       "role": "index",
@@ -5381,9 +5393,9 @@
     },
     "docs/deployment/k8s/plain-yaml/overlays/production/kustomization.yaml": {
       "role": "index",
-      "sha256": "37aa2f4409e28fcc46ad3444cc0a5181d1ef176b3eaaab0f3b80f224522f6b89",
-      "size": 2217,
-      "normalized_sha256": "37aa2f4409e28fcc46ad3444cc0a5181d1ef176b3eaaab0f3b80f224522f6b89"
+      "sha256": "ba335f06f9885bb54b4628eeb022be34b34cb9742e6feea756fa33e251ddeb45",
+      "size": 2465,
+      "normalized_sha256": "ba335f06f9885bb54b4628eeb022be34b34cb9742e6feea756fa33e251ddeb45"
     },
     "docs/deployment/k8s/scripts/generate-secrets.sh": {
       "role": "index",
@@ -5399,9 +5411,15 @@
     },
     "docs/deployment/one-file-deploy.md": {
       "role": "index",
-      "sha256": "a2d1f2761033c585ae92433e7e547e7bf6cdc255ea2186d5458cb2c004abe9c6",
-      "size": 5828,
-      "normalized_sha256": "a2d1f2761033c585ae92433e7e547e7bf6cdc255ea2186d5458cb2c004abe9c6"
+      "sha256": "9f832cbbeb34bdd910a3f57bd66ba63d8276acdd4596563ff9b0f2724effa74c",
+      "size": 8740,
+      "normalized_sha256": "9f832cbbeb34bdd910a3f57bd66ba63d8276acdd4596563ff9b0f2724effa74c"
+    },
+    "docs/deployment/upload-migration.md": {
+      "role": "index",
+      "sha256": "cf4740eb7db0361d680aac94cbf4b63f2530204be952b260b6940e64fcb8bdfb",
+      "size": 8068,
+      "normalized_sha256": "cf4740eb7db0361d680aac94cbf4b63f2530204be952b260b6940e64fcb8bdfb"
     },
     "docs/i18n/zh-Hans-CN/BRANCHING_AND_COMMITS.md": {
       "role": "index",
@@ -5573,21 +5591,21 @@
     },
     "docs/i18n/zh-Hans-CN/deployment/environment-variables.md": {
       "role": "index",
-      "sha256": "a98055a29841e55307aeae137be145ddf2499efe89d8da6d6eb3a6028f1c019d",
-      "size": 53200,
-      "normalized_sha256": "a98055a29841e55307aeae137be145ddf2499efe89d8da6d6eb3a6028f1c019d"
+      "sha256": "010f4cc5a58b642ba2ca153632d6987657f037860cbb58483f936cb2d3441203",
+      "size": 53471,
+      "normalized_sha256": "010f4cc5a58b642ba2ca153632d6987657f037860cbb58483f936cb2d3441203"
     },
     "docs/i18n/zh-Hans-CN/deployment/k8s/README.md": {
       "role": "index",
-      "sha256": "829f91001cc6377bcce5052e8e95159baedc214946a3af109ea067f4af961288",
-      "size": 9677,
-      "normalized_sha256": "829f91001cc6377bcce5052e8e95159baedc214946a3af109ea067f4af961288"
+      "sha256": "a15f0dd44836593cb3215f7b20eb7521d4faeb42acc267c3aaa7031e4b2f382e",
+      "size": 9639,
+      "normalized_sha256": "a15f0dd44836593cb3215f7b20eb7521d4faeb42acc267c3aaa7031e4b2f382e"
     },
     "docs/i18n/zh-Hans-CN/deployment/k8s/argocd/README.md": {
       "role": "index",
-      "sha256": "84f24da9ea29b3a922f3e2906916c20dc44fff7d1a10febc1ee18c1cd442b429",
-      "size": 4517,
-      "normalized_sha256": "84f24da9ea29b3a922f3e2906916c20dc44fff7d1a10febc1ee18c1cd442b429"
+      "sha256": "6b2856f7bca2576e61cdb6adac4105e1633637f88484619b045a92268aedd623",
+      "size": 4765,
+      "normalized_sha256": "6b2856f7bca2576e61cdb6adac4105e1633637f88484619b045a92268aedd623"
     },
     "docs/i18n/zh-Hans-CN/deployment/k8s/helm/README.md": {
       "role": "index",
@@ -5597,21 +5615,27 @@
     },
     "docs/i18n/zh-Hans-CN/deployment/k8s/helm/jobcopilot/README.md": {
       "role": "index",
-      "sha256": "ccfba2122a76a6ea6f2c1970b9dc99630435debd8652fb638035d05ca147328c",
-      "size": 10793,
-      "normalized_sha256": "ccfba2122a76a6ea6f2c1970b9dc99630435debd8652fb638035d05ca147328c"
+      "sha256": "2f08e7e98907f827c4ff8d466a263f3731955f416551eb8a181e3f92017198e8",
+      "size": 11080,
+      "normalized_sha256": "2f08e7e98907f827c4ff8d466a263f3731955f416551eb8a181e3f92017198e8"
     },
     "docs/i18n/zh-Hans-CN/deployment/k8s/plain-yaml/README.md": {
       "role": "index",
-      "sha256": "4b420ece7b57e2f317e9bcf234d6c11c464d74f9bc2fc39ca765106ba50ab1b9",
-      "size": 5942,
-      "normalized_sha256": "4b420ece7b57e2f317e9bcf234d6c11c464d74f9bc2fc39ca765106ba50ab1b9"
+      "sha256": "c3b6e369c32db960bc6c22daf237d186f41218d34cd3174d65c20692181afde8",
+      "size": 6155,
+      "normalized_sha256": "c3b6e369c32db960bc6c22daf237d186f41218d34cd3174d65c20692181afde8"
     },
     "docs/i18n/zh-Hans-CN/deployment/one-file-deploy.md": {
       "role": "index",
-      "sha256": "640f39b0f04f56e9f517259636888040db84d23a33f8acf74f9bda0c670522f1",
-      "size": 5605,
-      "normalized_sha256": "640f39b0f04f56e9f517259636888040db84d23a33f8acf74f9bda0c670522f1"
+      "sha256": "21b9841498775a233272cc3204ea78e725dcd76bb40fb267ba7dce2251836199",
+      "size": 8378,
+      "normalized_sha256": "21b9841498775a233272cc3204ea78e725dcd76bb40fb267ba7dce2251836199"
+    },
+    "docs/i18n/zh-Hans-CN/deployment/upload-migration.md": {
+      "role": "index",
+      "sha256": "3a31c70216a93bfe107502854df701cf0d660b586bb328e4b287adc97d52dbdf",
+      "size": 7720,
+      "normalized_sha256": "3a31c70216a93bfe107502854df701cf0d660b586bb328e4b287adc97d52dbdf"
     },
     "docs/i18n/zh-Hans-CN/log/Logging_System.md": {
       "role": "index",
@@ -5795,21 +5819,21 @@
     },
     "docs/i18n/zh-Hant-TW/deployment/environment-variables.md": {
       "role": "index",
-      "sha256": "2cc7c7b6f97a7dddefbc8a5788ed4b66559891dc401374b8ed35e000fc16f6dc",
-      "size": 53902,
-      "normalized_sha256": "2cc7c7b6f97a7dddefbc8a5788ed4b66559891dc401374b8ed35e000fc16f6dc"
+      "sha256": "3839ff680c593b213e2244a801c9658d924519fc9800ae1726a2461fbbfbfbd3",
+      "size": 54173,
+      "normalized_sha256": "3839ff680c593b213e2244a801c9658d924519fc9800ae1726a2461fbbfbfbd3"
     },
     "docs/i18n/zh-Hant-TW/deployment/k8s/README.md": {
       "role": "index",
-      "sha256": "a7c1b29df3fb4e601f24d5d9683a7886d73f3514dcd96ce6475da9d79aed7530",
-      "size": 9683,
-      "normalized_sha256": "a7c1b29df3fb4e601f24d5d9683a7886d73f3514dcd96ce6475da9d79aed7530"
+      "sha256": "041c3072774e3b3318767381899dfd6badf2d7ada0b1a23b8ad003e4f6430ed2",
+      "size": 9657,
+      "normalized_sha256": "041c3072774e3b3318767381899dfd6badf2d7ada0b1a23b8ad003e4f6430ed2"
     },
     "docs/i18n/zh-Hant-TW/deployment/k8s/argocd/README.md": {
       "role": "index",
-      "sha256": "69af530a9a10a01c54a7910115102af9f23984036631b0ab1dd78dc172e4095c",
-      "size": 4532,
-      "normalized_sha256": "69af530a9a10a01c54a7910115102af9f23984036631b0ab1dd78dc172e4095c"
+      "sha256": "4cf5952d76df6f32ad11902320777da251ea5619143e539baca6193858441141",
+      "size": 4783,
+      "normalized_sha256": "4cf5952d76df6f32ad11902320777da251ea5619143e539baca6193858441141"
     },
     "docs/i18n/zh-Hant-TW/deployment/k8s/helm/README.md": {
       "role": "index",
@@ -5819,21 +5843,27 @@
     },
     "docs/i18n/zh-Hant-TW/deployment/k8s/helm/jobcopilot/README.md": {
       "role": "index",
-      "sha256": "05c2cfb044c04977d7441159c278e77752cd83dea0d96663b2a367382de472a9",
-      "size": 10871,
-      "normalized_sha256": "05c2cfb044c04977d7441159c278e77752cd83dea0d96663b2a367382de472a9"
+      "sha256": "53533dfc8f2b4e3e1b1f3ebd62d2c7a56de9ec71002b0d9bdbe19f4c95c588d7",
+      "size": 11161,
+      "normalized_sha256": "53533dfc8f2b4e3e1b1f3ebd62d2c7a56de9ec71002b0d9bdbe19f4c95c588d7"
     },
     "docs/i18n/zh-Hant-TW/deployment/k8s/plain-yaml/README.md": {
       "role": "index",
-      "sha256": "e1e8375be167bcc39263e6ed98a3f4bab3e4045e580592091f55a93f7667b188",
-      "size": 5981,
-      "normalized_sha256": "e1e8375be167bcc39263e6ed98a3f4bab3e4045e580592091f55a93f7667b188"
+      "sha256": "d4c3746acfdde9c9d97e7d0936e890e4af65139858fa0c82b31e96fe4c51bd7e",
+      "size": 6197,
+      "normalized_sha256": "d4c3746acfdde9c9d97e7d0936e890e4af65139858fa0c82b31e96fe4c51bd7e"
     },
     "docs/i18n/zh-Hant-TW/deployment/one-file-deploy.md": {
       "role": "index",
-      "sha256": "e3c26092bde84fce181dea02f2d0236d5311039f0b788d85b30d92a35beddef0",
-      "size": 5602,
-      "normalized_sha256": "e3c26092bde84fce181dea02f2d0236d5311039f0b788d85b30d92a35beddef0"
+      "sha256": "05361f097f9c37afa21e6dba7358c9ceec5e0591be29e826cea2f238248c5667",
+      "size": 8444,
+      "normalized_sha256": "05361f097f9c37afa21e6dba7358c9ceec5e0591be29e826cea2f238248c5667"
+    },
+    "docs/i18n/zh-Hant-TW/deployment/upload-migration.md": {
+      "role": "index",
+      "sha256": "68ba48385cc7023cb868d22e99d9017b3e5b4bb3ad241b37ce8bb592081f8573",
+      "size": 7759,
+      "normalized_sha256": "68ba48385cc7023cb868d22e99d9017b3e5b4bb3ad241b37ce8bb592081f8573"
     },
     "docs/i18n/zh-Hant-TW/log/Logging_System.md": {
       "role": "index",
@@ -7313,9 +7343,9 @@
     },
     "scripts/deploy.py": {
       "role": "index",
-      "sha256": "67d15dc2f39e2f75fdd00dfb91a6ced0ec166de0c8a378cd6d5c092bb20c4bc5",
-      "size": 27220,
-      "normalized_sha256": "67d15dc2f39e2f75fdd00dfb91a6ced0ec166de0c8a378cd6d5c092bb20c4bc5"
+      "sha256": "fd5e92ad78227f5a8cf627a0aa0749a8e9bb3b6e3b2cf02a688eb6a2ea74fc4a",
+      "size": 44306,
+      "normalized_sha256": "fd5e92ad78227f5a8cf627a0aa0749a8e9bb3b6e3b2cf02a688eb6a2ea74fc4a"
     },
     "scripts/generate-env-setup.py": {
       "role": "index",
@@ -7343,15 +7373,27 @@
     },
     "scripts/test_deploy.py": {
       "role": "observe",
-      "sha256": "d97b7a2beaf5230c773022aa3e82992926c36bba48ffbed742915cb9dc16602d",
-      "size": 20749,
-      "normalized_sha256": "d97b7a2beaf5230c773022aa3e82992926c36bba48ffbed742915cb9dc16602d"
+      "sha256": "cb0febcb915b676b1798ee9a26427e4af645f1340056d5e4a8a963191a6d20aa",
+      "size": 33160,
+      "normalized_sha256": "cb0febcb915b676b1798ee9a26427e4af645f1340056d5e4a8a963191a6d20aa"
     },
     "scripts/test_deploy_templates.py": {
       "role": "observe",
-      "sha256": "9a15b139282187462d2d94d771a589fb9c4af907c43351ef0d3bf8d7a83d8639",
-      "size": 12771,
-      "normalized_sha256": "9a15b139282187462d2d94d771a589fb9c4af907c43351ef0d3bf8d7a83d8639"
+      "sha256": "7779cc37bbcc3076ff0009874b53d7ad8921b077b4c5bc25ffcc44c7648774c6",
+      "size": 20828,
+      "normalized_sha256": "7779cc37bbcc3076ff0009874b53d7ad8921b077b4c5bc25ffcc44c7648774c6"
+    },
+    "scripts/test_deploy_upload_migration.py": {
+      "role": "observe",
+      "sha256": "f362288c6b6c460ddbfa205978d11d16498ecf6031389a9ca33df7db7327c06a",
+      "size": 18252,
+      "normalized_sha256": "f362288c6b6c460ddbfa205978d11d16498ecf6031389a9ca33df7db7327c06a"
+    },
+    "scripts/upload_migration.py": {
+      "role": "index",
+      "sha256": "e96f7db1eebfce978bb19e07d027f1af3431890a456408085eb100577259ef47",
+      "size": 29708,
+      "normalized_sha256": "e96f7db1eebfce978bb19e07d027f1af3431890a456408085eb100577259ef47"
     }
   },
   "managed_scope": {

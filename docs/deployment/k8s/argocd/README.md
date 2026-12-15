@@ -124,6 +124,8 @@ Never store plain secrets in Git. Options:
 
 ## Syncing Strategies
 
+> **Before upgrading** an installation whose backend keeps uploads on its pod disk (releases before this one), turn automatic sync off and [migrate the uploads](../../upload-migration.md). A sync cannot check files inside pods and would destroy them.
+
 ### Automatic Sync
 
 ```yaml

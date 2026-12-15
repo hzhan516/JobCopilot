@@ -182,6 +182,165 @@ class ClusterTemplatesTest(unittest.TestCase):
         self.assertLessEqual(hosts, services)
 
 
+def documents_of(text: str) -> list:
+    return re.split(r"^---$", text, flags=re.M)
+
+
+def find_workload(text: str, component: str) -> str:
+    for document in documents_of(text):
+        if re.search(r"^kind: (Deployment|StatefulSet)$", document, re.M) and re.search(
+            rf"^  name: \S*{component}$", document, re.M
+        ):
+            return document
+    raise AssertionError(f"no workload {component}")
+
+
+def policy(text: str, suffix: str) -> str:
+    for document in documents_of(text):
+        if "kind: NetworkPolicy" in document and re.search(rf"^  name: \S*{suffix}$", document, re.M):
+            return document
+    raise AssertionError(f"no network policy {suffix}")
+
+
+def helm_values(*args: str) -> subprocess.CompletedProcess:
+    return helm("--set", "secrets.existingSecret=jobcopilot-secrets", *args)
+
+
+def spec_block(document: str, key: str) -> str:
+    """One key of a policy spec; renderers order the keys differently."""
+    return re.split(r"^  (?=[a-zA-Z])", document.split(f"\n  {key}:\n", 1)[1], flags=re.M)[0]
+
+
+def env_entry(workload: str, name: str) -> str:
+    """The text of one explicit env entry, which wins over every envFrom source."""
+    found = re.search(rf"- name: {name}\n((?:\s+(?!- ).*\n)+)", workload)
+    return found[1] if found else ""
+
+
+PRODUCTION = ["-f", str(CHART / "values-production.yaml")]
+AI_WORKLOADS = ("ai-service", "ai-worker")
+
+
+class ModeTemplatesTest(unittest.TestCase):
+    def test_helm_gives_every_process_the_same_explicit_mode(self) -> None:
+        for mode in ("dev", "prod"):
+            text = helm_values("--set", f"backend.springProfilesActive={mode}").stdout
+            with self.subTest(mode=mode):
+                backend = env_entry(find_workload(text, "backend"), "SPRING_PROFILES_ACTIVE")
+                self.assertIn(mode, backend)
+                for name in AI_WORKLOADS:
+                    self.assertIn(mode, env_entry(find_workload(text, name), "ENV"))
+
+    def test_plain_yaml_reads_the_mode_from_one_configmap_key(self) -> None:
+        for overlay, mode in (("development", "dev"), ("production", "prod")):
+            text = kustomize_rendered(PLAIN / "overlays" / overlay)
+            with self.subTest(overlay=overlay):
+                self.assertRegex(text, rf'SPRING_PROFILES_ACTIVE: "?{mode}"?\n')
+                for component, name in (("backend", "SPRING_PROFILES_ACTIVE"),
+                                        ("ai-service", "ENV"), ("ai-worker", "ENV")):
+                    entry = env_entry(find_workload(text, component), name)
+                    self.assertIn("configMapKeyRef", entry, component)
+                    self.assertIn("key: SPRING_PROFILES_ACTIVE", entry, component)
+
+
+class StorageTemplatesTest(unittest.TestCase):
+    def rendered(self) -> dict:
+        return {"helm": helm_rendered(), "yaml": kustomize_rendered(PLAIN / "overlays/production")}
+
+    def test_clusters_store_uploads_in_minio_and_mount_no_temporary_upload_directory(self) -> None:
+        for path, text in self.rendered().items():
+            with self.subTest(path=path):
+                backend = find_workload(text, "backend")
+                self.assertTrue(env_entry(backend, "STORAGE_TYPE"), "Secret values could override it")
+                self.assertRegex(text, r'STORAGE_TYPE: "?minio"?\n')
+                self.assertNotIn("/app/uploads", backend)
+                self.assertRegex(text, r'AI_ATTACHMENT_ALLOWED_HOSTS: "?\S*minio"?\n')
+
+    def test_the_backend_may_reach_minio_and_nothing_else_new(self) -> None:
+        for path, text in self.rendered().items():
+            with self.subTest(path=path):
+                egress = spec_block(policy(text, "backend-ingress"), "egress")
+                rules = re.split(r"^  - ", egress, flags=re.M)
+                self.assertTrue([r for r in rules if "component: minio" in r and "port: 9000" in r])
+                ingress = spec_block(policy(text, "minio-ingress"), "ingress")
+                self.assertIn("component: backend", ingress)
+                self.assertNotIn("component: frontend", ingress)
+
+    def test_storage_the_backend_cannot_keep_is_refused_by_the_chart(self) -> None:
+        refused = {
+            "s3 has no adapter": ["--set", "backend.storageType=s3"],
+            "local has no shared volume": ["--set", "backend.storageType=local"],
+            "temporary object store in production": [
+                "--set", "backend.springProfilesActive=prod", "--set", "minio.persistence.type=emptyDir"],
+        }
+        for reason, args in refused.items():
+            with self.subTest(reason=reason):
+                result = helm_values(*args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertRegex(result.stderr, "storage|persist")
+
+    def test_the_storage_type_is_readable_without_entering_a_pod(self) -> None:
+        for path, text in self.rendered().items():
+            with self.subTest(path=path):
+                backend = find_workload(text, "backend")
+                self.assertRegex(backend, r'name: STORAGE_TYPE\n\s+value: "?minio"?\n')
+
+    def test_an_external_endpoint_needs_managed_mode_so_the_backend_can_reach_it(self) -> None:
+        result = helm_values("--set", "aiService.minioEndpoint=https://store.example.test")
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("managed", result.stderr)
+
+    def test_every_minio_data_mount_has_a_volume(self) -> None:
+        for args in ([], ["-f", str(CHART / "values-minimal.yaml")],
+                     ["--set", "global.rootlessMode=true"]):
+            with self.subTest(args=args):
+                minio = find_workload(helm_values(*args).stdout, "minio")
+                self.assertRegex(minio, r"(volumeClaimTemplates:|volumes:)[\s\S]*name: data")
+
+
+class ManagedBrokerTemplatesTest(unittest.TestCase):
+    SETTINGS = [*PRODUCTION, "--set", "backend.managed.rabbitmqHost=mq.example.test",
+                "--set", "backend.managed.rabbitmqPort=5680"]
+
+    def test_java_and_python_get_the_same_address_and_non_default_port(self) -> None:
+        text = helm_values(*self.SETTINGS).stdout
+        for component, prefix in (("backend", "SPRING_RABBITMQ"), ("ai-service", "RABBITMQ"),
+                                  ("ai-worker", "RABBITMQ")):
+            with self.subTest(component=component):
+                workload = find_workload(text, component)
+                self.assertIn("mq.example.test", env_entry(workload, f"{prefix}_HOST"))
+                self.assertIn("5680", env_entry(workload, f"{prefix}_PORT"))
+
+    def test_only_the_clients_may_leave_for_the_broker_on_its_port(self) -> None:
+        text = helm_values(*self.SETTINGS).stdout
+        for suffix in ("backend-ingress", "ai-service-ingress", "ai-worker-egress"):
+            with self.subTest(policy=suffix):
+                self.assertRegex(policy(text, suffix), r"cidr: \S+\n\s+ports:\n\s+- protocol: TCP\n\s+port: 5680")
+        self.assertNotIn("5680", policy(text, "frontend-ingress"))
+        self.assertNotIn("0.0.0.0/0", text)
+
+    def test_managed_mode_waits_for_no_in_chart_dependency(self) -> None:
+        text = helm_values(*self.SETTINGS, "--set", "postgres.enabled=true",
+                           "--set", "rabbitmq.enabled=true").stdout
+
+        self.assertNotIn("wait-for-dependencies", text)
+
+    def test_unsupported_or_open_ended_broker_settings_are_refused(self) -> None:
+        refused = (
+            ["--set", "backend.managed.rabbitmqHost=amqps://mq.example.test"],
+            ["--set", "backend.managed.rabbitmqPort=5671"],
+            ["--set", "backend.managed.rabbitmqHost="],
+            ["--set", "networkPolicy.managed.rabbitmq.peers=null"],
+            ["--set", "networkPolicy.managed.rabbitmq.peers[0].ipBlock.cidr=0.0.0.0/0"],
+        )
+        for override in refused:
+            with self.subTest(override=override):
+                result = helm_values(*self.SETTINGS, *override)
+                self.assertNotEqual(result.returncode, 0, "rendered")
+                self.assertRegex(result.stderr.lower(), "rabbitmq")
+
+
 class ChartContractTest(unittest.TestCase):
     def test_a_chart_managed_secret_requires_every_credential(self) -> None:
         result = helm("--set", "secrets.adminEmail=a@example.test",

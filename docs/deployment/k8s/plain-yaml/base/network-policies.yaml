@@ -212,6 +212,13 @@ spec:
       ports:
         - protocol: TCP
           port: 8000
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: minio
+      ports:
+        - protocol: TCP
+          port: 9000
 
 ---
 # AI service accepts backend REST calls and reaches MQ, cache, backend, and MinIO.
@@ -434,6 +441,13 @@ spec:
     - Ingress
     - Egress
   ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: backend
+      ports:
+        - protocol: TCP
+          port: 9000
     - from:
         - podSelector:
             matchLabels:

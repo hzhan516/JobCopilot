@@ -41,7 +41,9 @@ data:
   CAPTCHA_TOKEN_EXPIRY: "300"
   CAPTCHA_TRACK_WIDTH: "300"
   CAPTCHA_MAX_ATTEMPTS: "5"
-  STORAGE_TYPE: "local"
+  STORAGE_TYPE: "minio"
+  # Lets the AI service download presigned upload URLs from this host even when its address is private.
+  AI_ATTACHMENT_ALLOWED_HOSTS: "jobcopilot-minio"
   MINIO_ENDPOINT: "http://jobcopilot-minio:9000"
   MINIO_MODEL_BUCKET: "ai-models"
   SEARCH_MAX_LIMIT: "100"

@@ -43,6 +43,8 @@ helm install jobcopilot . \
 
 ### Upgrade
 
+If the running backend keeps uploads on its pod disk (releases before this one), [migrate them first](../../../upload-migration.md): `helm upgrade` cannot detect this and would destroy them. [`scripts/deploy.py`](../../../one-file-deploy.md) checks before it changes anything.
+
 ```bash
 helm upgrade jobcopilot . \
   --namespace jobcopilot \
@@ -87,7 +89,7 @@ kubectl delete pvc -n jobcopilot -l app.kubernetes.io/name=jobcopilot
 | `networkPolicy.llmEgress.cidrs` | Restrict that egress to these CIDRs | `[]` (any) |
 | `backend.replicaCount` | Backend replicas | `1` |
 | `backend.springProfilesActive` | Spring profile | `dev` |
-| `backend.storageType` | File storage: `local`, `s3`, `minio`, `oss` | `local` |
+| `backend.storageType` | File storage; only `minio` is supported in Kubernetes | `minio` |
 | `aiService.replicaCount` | AI service replicas | `1` |
 | `aiService.llmEmbeddingDimension` | Embedding vector dimension | `1536` |
 | `aiWorker.enabled` | Deploy background AI worker | `true` |

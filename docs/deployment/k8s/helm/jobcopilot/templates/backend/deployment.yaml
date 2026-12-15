@@ -73,10 +73,10 @@ spec:
 {{- end }}
             - name: SPRING_PROFILES_ACTIVE
               value: {{ .Values.backend.springProfilesActive | quote }}
-            - name: FILE_STORAGE_PATH
-              value: "/app/uploads"
-            - name: LOCAL_STORAGE_BASE_PATH
-              value: "/app/uploads"
+            # Explicit so that a Secret key cannot switch uploads back to a temporary directory.
+            - name: STORAGE_TYPE
+              value: {{ .Values.backend.storageType | quote }}
+            {{- include "jobcopilot.brokerEnv" (dict "root" . "host" "SPRING_RABBITMQ_HOST" "port" "SPRING_RABBITMQ_PORT") | nindent 12 }}
           # The pod keeps serving while its endpoint is withdrawn; exiting at once turns rollouts into 502/504.
           lifecycle:
             preStop:
@@ -112,15 +112,11 @@ spec:
             {{- toYaml . | nindent 12 }}
           {{- end }}
           volumeMounts:
-            - name: uploads
-              mountPath: /app/uploads
             - name: logs
               mountPath: /app/backend/logs
           securityContext:
             {{- toYaml .Values.backend.securityContext | nindent 12 }}
       volumes:
-        - name: uploads
-          emptyDir: {}
         - name: logs
           emptyDir: {}
       {{- with .Values.global.imagePullSecrets }}

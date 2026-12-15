@@ -57,6 +57,22 @@ spec:
             - secretRef:
                 name: jobcopilot-secrets
           env:
+            # Outside dev the AI processes refuse to run without the internal API key.
+            - name: ENV
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: SPRING_PROFILES_ACTIVE
+            - name: RABBITMQ_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: RABBITMQ_HOST
+            - name: RABBITMQ_PORT
+              valueFrom:
+                configMapKeyRef:
+                  name: jobcopilot-config
+                  key: RABBITMQ_PORT
             - name: FILE_STORAGE_PATH
               value: "/app/uploads"
           startupProbe:

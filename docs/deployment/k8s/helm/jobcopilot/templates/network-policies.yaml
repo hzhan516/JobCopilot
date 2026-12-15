@@ -183,6 +183,15 @@ spec:
         - protocol: TCP
           port: 8000
 
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: minio
+              {{- include "jobcopilot.selectorLabels" . | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 9000
+    {{- include "jobcopilot.managedEgress" (dict "root" . "needs" (list "postgres" "rabbitmq" "redis" "minio")) | nindent 4 }}
 ---
 # AI service accepts backend REST calls and reaches MQ, cache, backend, and MinIO.
 apiVersion: networking.k8s.io/v1
@@ -251,6 +260,7 @@ spec:
           port: 9000
     {{- include "jobcopilot.llmEgressRule" . | nindent 4 }}
 
+    {{- include "jobcopilot.managedEgress" (dict "root" . "needs" (list "rabbitmq" "redis" "minio")) | nindent 4 }}
 ---
 # AI worker has no public ingress; it consumes queues and writes model artifacts.
 apiVersion: networking.k8s.io/v1
@@ -309,6 +319,7 @@ spec:
           port: 8080
     {{- include "jobcopilot.llmEgressRule" . | nindent 4 }}
 
+    {{- include "jobcopilot.managedEgress" (dict "root" . "needs" (list "rabbitmq" "redis" "minio")) | nindent 4 }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -426,6 +437,14 @@ spec:
     - Ingress
     - Egress
   ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: backend
+              {{- include "jobcopilot.selectorLabels" . | nindent 14 }}
+      ports:
+        - protocol: TCP
+          port: 9000
     - from:
         - podSelector:
             matchLabels:

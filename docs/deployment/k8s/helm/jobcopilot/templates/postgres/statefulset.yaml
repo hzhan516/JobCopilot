@@ -26,6 +26,10 @@ spec:
       labels:
         app.kubernetes.io/component: postgres
         {{- include "jobcopilot.selectorLabels" . | nindent 8 }}
+      {{- with .Values.postgres.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       serviceAccountName: {{ include "jobcopilot.serviceAccountName" . }}-postgres
       securityContext:

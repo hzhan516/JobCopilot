@@ -4,6 +4,7 @@ import contextlib
 import io
 import argparse
 import json
+import re
 import os
 import stat
 import subprocess
@@ -15,6 +16,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import deploy  # noqa: E402
+import upload_migration  # noqa: E402
 
 SPECIAL = "p@ss $(id) `x` \"q\" \\b # ;&|"
 
@@ -39,6 +41,15 @@ def valid_env(**overrides: str) -> dict:
     }
     env.update(overrides)
     return env
+
+
+def compose_services(env: dict) -> dict:
+    args = argparse.Namespace(project="modecheck", image_prefix="localhost/", image_tag="", values=[])
+    with tempfile.TemporaryDirectory() as directory:
+        command, process = deploy.compose_environment(args, env, Path(directory))
+        rendered = subprocess.run(command + ["config", "--format", "json"],
+                                  env=process, capture_output=True, text=True, check=True).stdout
+    return json.loads(rendered)["services"]
 
 
 class EnvFileTest(unittest.TestCase):
@@ -180,6 +191,90 @@ class DatabaseUpgradeSettingsTest(unittest.TestCase):
         upgrade_keys = {key: value for key, value in example.items() if "FLYWAY" in key}
 
         self.assertEqual(deploy.validate(valid_env(SPRING_PROFILES_ACTIVE="prod", **upgrade_keys)), [])
+
+
+
+class RuntimeModeTest(unittest.TestCase):
+    """SPRING_PROFILES_ACTIVE is the one source of the dev or production mode."""
+
+    def problems(self, **overrides: str) -> str:
+        return " ".join(deploy.validate(valid_env(**overrides)))
+
+    def test_an_ai_mode_that_contradicts_the_backend_profile_is_refused(self) -> None:
+        for overrides in ({"SPRING_PROFILES_ACTIVE": "prod", "ENV": "dev"},
+                          {"SPRING_PROFILES_ACTIVE": "dev", "ENV": "prod"},
+                          {"SPRING_PROFILES_ACTIVE": "", "ENV": "prod"}):
+            with self.subTest(overrides=overrides):
+                self.assertIn("ENV", self.problems(**overrides))
+
+    def test_a_matching_or_absent_ai_mode_is_accepted(self) -> None:
+        for overrides in ({"SPRING_PROFILES_ACTIVE": "prod", "ENV": "prod"},
+                          {"SPRING_PROFILES_ACTIVE": "prod"}, {"ENV": "dev"}):
+            with self.subTest(overrides=overrides):
+                self.assertEqual(self.problems(**overrides), "")
+
+    def test_production_refuses_the_development_token_lifetime(self) -> None:
+        text = self.problems(SPRING_PROFILES_ACTIVE="prod", JWT_ACCESS_EXPIRATION="86400000")
+
+        self.assertIn("JWT_ACCESS_EXPIRATION", text)
+        self.assertEqual(self.problems(JWT_ACCESS_EXPIRATION="86400000"), "")
+        self.assertEqual(self.problems(SPRING_PROFILES_ACTIVE="prod", JWT_ACCESS_EXPIRATION="900000"), "")
+
+    def test_the_example_file_keeps_the_production_token_lifetime(self) -> None:
+        example = deploy.read_env(deploy.REPO / ".env.example")
+
+        self.assertNotIn("JWT_ACCESS_EXPIRATION", example)
+
+    def test_compose_gives_the_ai_processes_the_backend_mode(self) -> None:
+        for profile in ("prod", "dev"):
+            with self.subTest(profile=profile):
+                services = compose_services(valid_env(SPRING_PROFILES_ACTIVE=profile))
+                for name in ("ai-service", "ai-worker"):
+                    self.assertEqual(services[name]["environment"]["ENV"], profile)
+
+
+class BrokerSettingsTest(unittest.TestCase):
+    """Only plain AMQP on the default virtual host is supported."""
+
+    def test_unsupported_broker_settings_are_refused(self) -> None:
+        unsupported = (
+            {"SPRING_RABBITMQ_SSL_ENABLED": "true"},
+            {"SPRING_RABBITMQ_VIRTUAL_HOST": "tenant"},
+            {"RABBITMQ_VHOST": "tenant"},
+            {"SPRING_RABBITMQ_ADDRESSES": "amqps://user:secret-pw@host"},
+            {"RABBITMQ_URL": "amqp://host"},
+            {"RABBITMQ_HOST": "amqps://mq.example.test"},
+            {"RABBITMQ_HOST": "mq.example.test:5672"},
+            {"RABBITMQ_PORT": "5671"},
+            {"RABBITMQ_PORT": "0"},
+            {"RABBITMQ_PORT": "70000"},
+            {"RABBITMQ_PORT": "amqp"},
+            {"RABBITMQ_HOST": "a.example.test", "SPRING_RABBITMQ_HOST": "b.example.test"},
+            {"RABBITMQ_PORT": "5672", "SPRING_RABBITMQ_PORT": "5673"},
+        )
+        for overrides in unsupported:
+            with self.subTest(overrides=overrides):
+                text = " ".join(deploy.validate(valid_env(**overrides)))
+                self.assertIn("RABBITMQ", text)
+                self.assertNotIn("secret-pw", text)
+
+    def test_a_plain_broker_on_another_port_is_accepted(self) -> None:
+        env = valid_env(RABBITMQ_HOST="mq.example.test", RABBITMQ_PORT="5680",
+                        SPRING_RABBITMQ_VIRTUAL_HOST="/", SPRING_RABBITMQ_SSL_ENABLED="false")
+
+        self.assertEqual(deploy.validate(env), [])
+
+
+class StorageSettingsTest(unittest.TestCase):
+    def test_storage_without_an_adapter_is_refused(self) -> None:
+        for value in ("s3", "oss", "ftp"):
+            with self.subTest(value=value):
+                self.assertIn("STORAGE_TYPE", " ".join(deploy.validate(valid_env(STORAGE_TYPE=value))))
+
+    def test_uploads_and_models_need_separate_buckets(self) -> None:
+        env = valid_env(MINIO_BUCKET_NAME="shared", MINIO_MODEL_BUCKET="shared")
+
+        self.assertIn("MINIO_BUCKET_NAME", " ".join(deploy.validate(env)))
 
 
 class ComposeFilesTest(unittest.TestCase):
@@ -329,6 +424,12 @@ class ClientSideInstallationTest(unittest.TestCase):
                 self.assertIn("--server-side", only)
 
 
+def ensure(cluster: deploy.Cluster, env: dict, name: str, previous, rotated: bool,
+           owed: set = frozenset()) -> None:
+    found, current = cluster.check_secret(env, name, previous, rotated)
+    cluster.write_secret(env, name, found, current, "salt", set(owed))
+
+
 class SecretMigrationTest(unittest.TestCase):
     def test_redis_authentication_can_be_added_to_an_older_installation(self) -> None:
         current = deploy.secret_data(valid_env())
@@ -340,41 +441,50 @@ class SecretMigrationTest(unittest.TestCase):
         cluster = FakeCluster({}, volumes="persistentvolumeclaim/data")
 
         with self.assertRaises(deploy.DeployError):
-            cluster.ensure_secret(valid_env(), "jobcopilot-secrets", None, False)
+            ensure(cluster, valid_env(), "jobcopilot-secrets", None, False)
         self.assertEqual(cluster.applied, [])
 
     def test_credentials_are_carried_over_from_a_named_previous_secret(self) -> None:
         old = (deploy.secret_data(valid_env()), {})
         cluster = FakeCluster({"old": old}, volumes="persistentvolumeclaim/data")
 
-        cluster.ensure_secret(valid_env(), "jobcopilot-secrets", "old", False)
+        ensure(cluster, valid_env(), "jobcopilot-secrets", "old", False)
         self.assertEqual(len(cluster.applied), 1)
 
         other = valid_env(POSTGRES_PASSWORD="different-value-123")
         with self.assertRaises(deploy.DeployError):
-            cluster.ensure_secret(other, "jobcopilot-secrets", "old", False)
+            ensure(cluster, other, "jobcopilot-secrets", "old", False)
 
     def test_a_secret_owned_by_a_helm_release_is_not_taken_over(self) -> None:
         owned = (deploy.secret_data(valid_env()), {"app.kubernetes.io/managed-by": "Helm"})
         cluster = FakeCluster({"jc-secrets": owned})
 
         with self.assertRaises(deploy.DeployError):
-            cluster.ensure_secret(valid_env(), "jc-secrets", None, False)
+            ensure(cluster, valid_env(), "jc-secrets", None, False)
 
-    def test_a_restart_owed_by_a_failed_deploy_is_still_done(self) -> None:
-        data = deploy.secret_data(valid_env())
-        cluster = FakeCluster({"s": (data, {}, {deploy.RESTART_PENDING: "true"})})
+    def annotations(self, cluster: FakeCluster) -> dict:
+        return json.loads(cluster.applied[0])["metadata"]["annotations"]
 
-        self.assertTrue(cluster.ensure_secret(valid_env(), "s", None, False))
-
-    def test_changing_an_installed_secret_records_the_owed_restart(self) -> None:
+    def test_an_owed_restart_is_recorded_with_the_new_values(self) -> None:
         cluster = FakeCluster({"s": (deploy.secret_data(valid_env()), {})})
-        cluster.ensure_secret(valid_env(GEMINI_API_KEY="another-key"), "s", None, False)
-        fresh = FakeCluster({})
-        fresh.ensure_secret(valid_env(), "s", None, False)
 
-        owed = [json.loads(c.applied[0])["metadata"]["annotations"] for c in (cluster, fresh)]
-        self.assertEqual([deploy.RESTART_PENDING in a for a in owed], [True, False])
+        ensure(cluster, valid_env(GEMINI_API_KEY="another-key"), "s", None, False, {"ai-service"})
+
+        self.assertEqual(self.annotations(cluster)[deploy.RESTART_PENDING], "ai-service")
+
+    def test_a_rerun_without_changes_writes_nothing(self) -> None:
+        installed = json.loads(deploy.secret_manifest(valid_env(), "ns", "s", {deploy.CONFIG_SALT: "salt"}))
+        cluster = FakeCluster({"s": (deploy.decode_secret(installed), {},
+                                     installed["metadata"]["annotations"])})
+
+        ensure(cluster, valid_env(), "s", None, False)
+
+        self.assertEqual(cluster.applied, [])
+
+    def test_a_restart_recorded_by_the_previous_release_stays_owed(self) -> None:
+        owed = deploy.pending_restarts({deploy.RESTART_PENDING: "true"})
+
+        self.assertEqual(owed, {"backend", "ai-service", "ai-worker"})
 
     def test_removing_an_optional_key_updates_the_secret(self) -> None:
         before = valid_env(SMTP_USERNAME="mailer")
@@ -382,7 +492,7 @@ class SecretMigrationTest(unittest.TestCase):
         cluster = FakeCluster({"s": (deploy.decode_secret(installed), {},
                                      installed["metadata"]["annotations"])})
 
-        self.assertTrue(cluster.ensure_secret(valid_env(), "s", None, False))
+        ensure(cluster, valid_env(), "s", None, False)
         applied = json.loads(cluster.applied[0])
         # Server-side apply only prunes keys it tracks, which stringData keys are not.
         self.assertNotIn("stringData", applied)
@@ -411,6 +521,138 @@ class ComposeDataTest(unittest.TestCase):
 
     def test_the_ai_service_keeps_the_environment_mode(self) -> None:
         self.assertEqual(deploy.service_env("ai", valid_env(ENV="prod"))["ENV"], "prod")
+
+
+class ClusterSettingsTest(unittest.TestCase):
+    """What the private file says must be what the cluster runs, or nothing is changed."""
+
+    RENDERED = {"SPRING_PROFILES_ACTIVE": "dev", "RABBITMQ_HOST": "jc-rabbitmq", "RABBITMQ_PORT": "5672"}
+
+    def test_compose_only_keys_never_override_cluster_values(self) -> None:
+        env = valid_env(ENV="", RABBITMQ_HOST="rabbitmq", RABBITMQ_PORT="5672",
+                        SPRING_RABBITMQ_HOST="", STORAGE_TYPE="")
+        data = deploy.secret_data(valid_env(STORAGE_TYPE="local", ENV="dev", SPRING_RABBITMQ_HOST="h",
+                                            SPRING_RABBITMQ_PORT="1", SPRING_PROFILES_ACTIVE="dev"))
+
+        self.assertEqual(deploy.cluster_mode(env, self.RENDERED), "dev")
+        for key in ("STORAGE_TYPE", "ENV", "SPRING_RABBITMQ_HOST", "SPRING_RABBITMQ_PORT",
+                    "SPRING_PROFILES_ACTIVE"):
+            self.assertNotIn(key, data)
+
+    def test_the_stated_profile_reaches_the_cluster(self) -> None:
+        self.assertEqual(deploy.cluster_mode(valid_env(SPRING_PROFILES_ACTIVE="prod"), self.RENDERED), "prod")
+        production = {**self.RENDERED, "SPRING_PROFILES_ACTIVE": "prod"}
+        self.assertEqual(deploy.cluster_mode(valid_env(), production), "prod")
+
+    def test_contradicting_sources_are_refused(self) -> None:
+        production = {**self.RENDERED, "SPRING_PROFILES_ACTIVE": "prod"}
+        refused = (
+            (valid_env(SPRING_PROFILES_ACTIVE="dev"), production, "SPRING_PROFILES_ACTIVE"),
+            (valid_env(ENV="dev"), production, "ENV"),
+            (valid_env(JWT_ACCESS_EXPIRATION="86400000"), production, "JWT_ACCESS_EXPIRATION"),
+            (valid_env(STORAGE_TYPE="local"), self.RENDERED, "STORAGE_TYPE"),
+            (valid_env(RABBITMQ_HOST="mq.example.test"), self.RENDERED, "RABBITMQ_HOST"),
+            (valid_env(RABBITMQ_PORT="5680"), self.RENDERED, "RABBITMQ_PORT"),
+        )
+        for env, rendered, key in refused:
+            with self.subTest(key=key), self.assertRaisesRegex(deploy.DeployError, key):
+                deploy.cluster_mode(env, rendered)
+
+
+def values(secret: dict = None, config: dict = None) -> dict:
+    return {"secret": {**deploy.secret_data(valid_env()), **(secret or {})},
+            "config": {"LLM_TEXT_MODEL": "gemini/a", "SPRING_PROFILES_ACTIVE": "dev", **(config or {})}}
+
+
+class TargetedRestartTest(unittest.TestCase):
+    ALL = ("backend", "ai-service", "ai-worker", "frontend", "postgres", "rabbitmq", "redis", "minio")
+
+    def stamps(self, live: dict, desired: dict, pending=(), annotated=None) -> dict:
+        workloads = [deploy.Workload("Deployment", f"jc-{name}", name, (annotated or {}).get(name))
+                     for name in self.ALL]
+        return deploy.restart_stamps(workloads, "salt", live, desired, set(pending))
+
+    def restarted(self, **desired) -> set:
+        return set(self.stamps(values(), values(**desired)))
+
+    def test_only_the_consumers_of_a_changed_key_are_restarted(self) -> None:
+        self.assertEqual(self.restarted(secret={"GEMINI_API_KEY": "new"}), {"ai-service", "ai-worker"})
+        self.assertEqual(self.restarted(secret={"JWT_SECRET": "k" * 40}), {"backend"})
+        self.assertEqual(self.restarted(config={"LLM_TEXT_MODEL": "gemini/b"}), {"ai-service", "ai-worker"})
+        self.assertEqual(self.restarted(config={"SPRING_PROFILES_ACTIVE": "prod"}),
+                         {"backend", "ai-service", "ai-worker"})
+        self.assertEqual(self.restarted(secret={"REDIS_PASSWORD": "rotated"}),
+                         {"backend", "ai-service", "ai-worker", "redis"})
+
+    def test_every_documented_secret_setting_restarts_some_workload(self) -> None:
+        keys = re.findall(r"^#? ?([A-Z][A-Z0-9_]+)=", (Path(__file__).resolve().parents[1] / ".env.example").read_text(), re.M)
+        secret = deploy.secret_data({key: "x" for key in keys})
+
+        orphans = [k for k in secret if not any(deploy.consumes(c, k) for c in deploy.COMPONENT_VALUES)]
+
+        self.assertEqual(orphans, [])
+
+    def test_no_change_restarts_nothing_and_keeps_earlier_stamps(self) -> None:
+        self.assertEqual(self.stamps(values(), values()), {})
+        first = self.stamps(values(), values(secret={"GEMINI_API_KEY": "new"}))
+
+        changed = values(secret={"GEMINI_API_KEY": "new"})
+        self.assertEqual(self.stamps(changed, changed, annotated=first), first)
+
+    def test_an_owed_restart_is_repeated_until_it_succeeds(self) -> None:
+        desired = values(secret={"GEMINI_API_KEY": "new"})
+
+        self.assertEqual(set(self.stamps(desired, desired, pending={"ai-worker"})), {"ai-worker"})
+
+    def test_a_stamp_does_not_reveal_the_values_it_covers(self) -> None:
+        stamp = self.stamps(values(), values(secret={"JWT_SECRET": "k" * 40}))["backend"]
+
+        self.assertRegex(stamp, r"^[0-9a-f]{32}$")
+        workloads = [deploy.Workload("Deployment", "jc-backend", "backend", None)]
+        other = deploy.restart_stamps(workloads, "other salt", values(),
+                                      values(secret={"JWT_SECRET": "k" * 40}), set())
+        self.assertNotEqual(stamp, other["backend"])
+
+
+class ProtectedUpgradeTest(unittest.TestCase):
+    def test_pod_local_uploads_stop_the_deploy_before_anything_is_changed(self) -> None:
+        calls = []
+
+        class Recording(deploy.Cluster):
+            def kubectl(self, *args, **kwargs) -> str:
+                calls.append(args)
+                if args[:2] == ("get", "pods"):
+                    return json.dumps({"items": [{
+                        "metadata": {"name": "old-backend", "uid": "1"}, "status": {"phase": "Running"},
+                        "spec": {"containers": [{"image": "old", "env": [
+                            {"name": "STORAGE_TYPE", "value": "local"}]}]}}]})
+                return ""
+
+        args = deploy.build_parser().parse_args(
+            ["up", "--mode", "helm", "--env-file", "unused", "--image-tag", "new"])
+        with mock.patch.object(deploy, "Cluster", Recording), \
+                mock.patch.object(deploy, "render_desired", return_value=values()["config"]), \
+                mock.patch.object(upload_migration.ClusterPods, "_run_in", return_value=b"/app/uploads/resumes"), \
+                mock.patch.object(deploy, "run", side_effect=AssertionError("must not deploy")):
+            with self.assertRaisesRegex(deploy.DeployError, "upload_migration"):
+                deploy.deploy_cluster(args, valid_env(), "dev")
+
+        self.assertEqual({call[0] for call in calls}, {"get"})
+
+
+class ClusterOverrideTest(unittest.TestCase):
+    def test_the_compose_attachment_host_does_not_override_the_templates(self) -> None:
+        data = deploy.secret_data(valid_env(AI_ATTACHMENT_ALLOWED_HOSTS="minio"))
+
+        self.assertNotIn("AI_ATTACHMENT_ALLOWED_HOSTS", data)
+
+    def test_a_running_production_installation_is_not_turned_into_development(self) -> None:
+        with self.assertRaisesRegex(deploy.DeployError, "production"):
+            deploy.check_downgrade({}, "dev", {"SPRING_PROFILES_ACTIVE": "prod"})
+
+        deploy.check_downgrade({"SPRING_PROFILES_ACTIVE": "dev"}, "dev", {"SPRING_PROFILES_ACTIVE": "prod"})
+        deploy.check_downgrade({}, "prod", {"SPRING_PROFILES_ACTIVE": "prod"})
+        deploy.check_downgrade({}, "dev", {})
 
 
 class CommandLineTest(unittest.TestCase):

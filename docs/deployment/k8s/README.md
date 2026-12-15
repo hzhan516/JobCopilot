@@ -141,14 +141,9 @@ External LLM calls: the AI service and AI worker are allowed egress on **TCP 443
 
 ### File Storage (backend <-> ai-service shared files)
 
-Docker Compose uses a shared volume. In K8s, **do not use ReadWriteMany PVC** for production.
+Docker Compose uses a named volume. Kubernetes stores uploads through the MinIO adapter (`STORAGE_TYPE=minio`): the in-chart MinIO on a PersistentVolumeClaim, or a MinIO-compatible endpoint. The templates provide no shared volume for `local` storage, and the backend has no `s3` or `oss` adapter.
 
-| Option | Setup | Recommendation |
-|--------|-------|----------------|
-| **S3 / Compatible** | `STORAGE_TYPE=s3` | **Production recommended** |
-| **MinIO** | `STORAGE_TYPE=minio` | On-premise / private cloud |
-| **Aliyun OSS** | `STORAGE_TYPE=oss` | Alibaba Cloud environments |
-| **ReadWriteMany PVC** | `STORAGE_TYPE=local` | Last resort; requires NFS/CephFS CSI |
+An installation that still keeps uploads on backend pod disks must be [migrated](../upload-migration.md) before any upgrade.
 
 ---
 

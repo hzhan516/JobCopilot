@@ -179,7 +179,7 @@ connections. External services are not waited for. Call with (dict "root" . "nee
 {{- $ports := dict "postgres" 5432 "rabbitmq" 5672 "redis" 6379 "minio" 9000 -}}
 {{- $targets := list -}}
 {{- range .needs -}}
-{{- if (index $root.Values .).enabled -}}
+{{- if and (eq $root.Values.global.infraMode "embedded") (index $root.Values .).enabled -}}
 {{- $targets = append $targets (printf "%s-%s:%d" (include "jobcopilot.fullname" $root) . (int (index $ports .))) -}}
 {{- end -}}
 {{- end -}}
@@ -207,3 +207,44 @@ initContainers:
           - ALL
 {{- end -}}
 {{- end }}
+
+{{/*
+Upload and model object store: the in-chart MinIO unless an endpoint is named.
+*/}}
+{{- define "jobcopilot.minioEndpoint" -}}
+{{- default (printf "http://%s-minio:9000" (include "jobcopilot.fullname" .)) .Values.aiService.minioEndpoint -}}
+{{- end -}}
+
+{{/*
+Broker address for every client, from one source. Call with (dict "root" . "host" "X_HOST" "port" "X_PORT").
+*/}}
+{{- define "jobcopilot.brokerEnv" -}}
+{{- $root := .root -}}
+{{- $host := printf "%s-rabbitmq" (include "jobcopilot.fullname" $root) -}}
+{{- $port := "5672" -}}
+{{- if eq $root.Values.global.infraMode "managed" -}}
+{{- $host = $root.Values.backend.managed.rabbitmqHost -}}
+{{- $port = toString $root.Values.backend.managed.rabbitmqPort -}}
+{{- end -}}
+- name: {{ .host }}
+  value: {{ $host | quote }}
+- name: {{ .port }}
+  value: {{ $port | quote }}
+{{- end -}}
+
+{{/*
+Egress to managed services, only in managed mode. Call with (dict "root" . "needs" (list ...)).
+*/}}
+{{- define "jobcopilot.managedEgress" -}}
+{{- $root := .root -}}
+{{- if eq $root.Values.global.infraMode "managed" -}}
+{{- $ports := dict "postgres" $root.Values.networkPolicy.managed.postgres.port "rabbitmq" $root.Values.backend.managed.rabbitmqPort "redis" $root.Values.backend.managed.redisPort "minio" $root.Values.networkPolicy.managed.minio.port -}}
+{{- range .needs }}
+- to:
+    {{- toYaml (index $root.Values.networkPolicy.managed .).peers | nindent 4 }}
+  ports:
+    - protocol: TCP
+      port: {{ int (index $ports .) }}
+{{- end -}}
+{{- end -}}
+{{- end -}}

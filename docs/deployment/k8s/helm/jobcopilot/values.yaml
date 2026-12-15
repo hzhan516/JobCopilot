@@ -114,6 +114,22 @@ networkPolicy:
   llmEgress:
     ports: [443]
     cidrs: []
+  # Egress to external services, used only with global.infraMode=managed. Each peers list takes
+  # NetworkPolicy peers: an ipBlock, or a namespaceSelector together with a podSelector. A policy
+  # matches the service's pod or address after NAT, so use the port the target really listens on.
+  # RabbitMQ and Redis ports come from backend.managed.
+  # 仅 managed 模式使用：外部服务的出口放行目标（CIDR，或命名空间加 Pod 标签）。
+  managed:
+    postgres:
+      peers: []
+      port: 5432
+    rabbitmq:
+      peers: []
+    redis:
+      peers: []
+    minio:
+      peers: []
+      port: 443
 
 # ------------------------------------------------------------------------------
 # Pod Disruption Budget / Pod 中断预算
@@ -315,8 +331,10 @@ backend:
     errorRetentionDays: 30           # how long failures stay in the admin console before the nightly cleanup deletes them
     errorMaxResults: 100             # newest failures listed in the console
     errorCleanupCron: "0 30 3 * * ?" # Spring cron for the cleanup
-  # Storage configuration / 存储配置
-  storageType: local
+  # Uploads live in MinIO (in-chart or aiService.minioEndpoint). local, s3 and oss are refused:
+  # the chart provides no shared volume and the backend has no s3 or oss adapter.
+  # 上传文件保存在 MinIO（图表内置或 aiService.minioEndpoint）。
+  storageType: minio
   # Managed middleware connection strings (used when global.infraMode=managed)
   # 托管中间件连接串（当 global.infraMode=managed 时使用）
   managed:
