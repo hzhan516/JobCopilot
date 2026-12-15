@@ -17,7 +17,11 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 /**
  * File storage implementation using the local filesystem.
@@ -29,6 +33,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "storage", name = "type", havingValue = "local")
 public class LocalFileStorageService implements FileStorageService {
+
+    private static final int DATE_DEPTH = 3;
+    private static final Pattern DATE_DIRECTORY = Pattern.compile("\\d{4}/\\d{2}/\\d{2}");
 
     private final StorageProperties storageProperties;
 
@@ -53,7 +60,7 @@ public class LocalFileStorageService implements FileStorageService {
             throw new StorageException("storage.upload.failed", new IllegalArgumentException("inputStream cannot be null"));
         }
         try {
-            Path targetPath = resolvePath(objectKey);
+            Path targetPath = withinBase(basePath, objectKey);
             Files.createDirectories(targetPath.getParent());
             Files.copy(inputStream, targetPath, StandardCopyOption.REPLACE_EXISTING);
             log.info("File uploaded to local storage: {}", targetPath);
@@ -96,7 +103,14 @@ public class LocalFileStorageService implements FileStorageService {
     @Override
     public boolean exists(String objectKey) {
         Path filePath = resolvePath(objectKey);
-        return Files.exists(filePath) && Files.isRegularFile(filePath);
+        if (Files.notExists(filePath)) {
+            return false;
+        }
+        if (!Files.exists(filePath)) {
+            // Neither present nor provably absent, for example without permission to look.
+            throw new StorageException("storage.check.failed", new IOException("Cannot inspect a stored file"));
+        }
+        return Files.isRegularFile(filePath);
     }
 
     @Override
@@ -116,28 +130,69 @@ public class LocalFileStorageService implements FileStorageService {
         return String.format("%s/%s?expiry=%s", urlPrefix, objectKey, expiryTime.toEpochMilli());
     }
 
+    /** The key is the complete, stable location; only files of earlier releases need to be searched for. */
     private Path resolvePath(String objectKey) {
-        // Sanitize objectKey to prevent directory traversal attacks
-        // 清理 objectKey 防止目录遍历攻击
+        Path current = withinBase(basePath, objectKey);
+        if (Files.exists(current) || !storageProperties.getLocal().isDateSubdirectory()) {
+            return current;
+        }
+        List<Path> dated = datedDirectories().stream()
+                .map(directory -> withinBase(directory, objectKey))
+                .filter(Files::exists)
+                .toList();
+        if (dated.size() > 1) {
+            throw new StorageException("storage.invalid.path",
+                    new IllegalStateException("Several dated files match one key"));
+        }
+        return dated.isEmpty() ? current : dated.getFirst();
+    }
+
+    private Path withinBase(Path directory, String objectKey) {
         if (objectKey == null || objectKey.isBlank()) {
-            throw new StorageException("storage.invalid.path", new IllegalArgumentException("objectKey cannot be null or blank"));
+            throw new StorageException("storage.invalid.path",
+                    new IllegalArgumentException("objectKey cannot be null or blank"));
         }
-        String sanitizedKey = objectKey.replaceAll("[:*?\"<>|]", "_");
-
-        StorageProperties.Local local = storageProperties.getLocal();
-        Path resolved;
-        if (local.isDateSubdirectory()) {
-            java.time.LocalDate now = java.time.LocalDate.now();
-            String datePath = String.format("%d/%02d/%02d", now.getYear(), now.getMonthValue(), now.getDayOfMonth());
-            resolved = basePath.resolve(datePath).resolve(sanitizedKey).normalize();
-        } else {
-            resolved = basePath.resolve(sanitizedKey).normalize();
-        }
-
-        if (!resolved.startsWith(basePath)) {
-            throw new StorageException("storage.invalid.path", new IllegalArgumentException("Resolved path escapes base directory: " + objectKey));
+        Path resolved = directory.resolve(objectKey.replaceAll("[:*?\"<>|]", "_")).normalize();
+        if (!resolved.startsWith(basePath) || resolved.equals(basePath)) {
+            throw new StorageException("storage.invalid.path",
+                    new IllegalArgumentException("Resolved path escapes base directory: " + objectKey));
         }
         return resolved;
+    }
+
+    /** The yyyy/MM/dd directories earlier releases wrote into. */
+    private List<Path> datedDirectories() {
+        try (Stream<Path> paths = Files.find(basePath, DATE_DEPTH, (path, attributes) -> attributes.isDirectory()
+                && DATE_DIRECTORY.matcher(basePath.relativize(path).toString().replace('\\', '/')).matches())) {
+            return paths.toList();
+        } catch (IOException e) {
+            throw new StorageException("storage.check.failed", e);
+        }
+    }
+
+    @Override
+    public List<String> list(String prefix) {
+        List<Path> roots = new ArrayList<>();
+        roots.add(basePath);
+        if (storageProperties.getLocal().isDateSubdirectory()) {
+            roots.addAll(datedDirectories());
+        }
+        return roots.stream().flatMap(root -> filesBelow(root, prefix)).distinct().toList();
+    }
+
+    private Stream<String> filesBelow(Path root, String prefix) {
+        Path directory = withinBase(root, prefix);
+        if (Files.notExists(directory)) {
+            return Stream.empty();
+        }
+        try (Stream<Path> paths = Files.walk(directory)) {
+            return paths.filter(Files::isRegularFile)
+                    .map(path -> root.relativize(path).toString().replace('\\', '/'))
+                    .toList()
+                    .stream();
+        } catch (IOException e) {
+            throw new StorageException("storage.check.failed", e);
+        }
     }
 
     public Path getAbsolutePath(String objectKey) {

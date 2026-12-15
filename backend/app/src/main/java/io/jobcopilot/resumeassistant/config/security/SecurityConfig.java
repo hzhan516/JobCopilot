@@ -1,6 +1,7 @@
 package io.jobcopilot.resumeassistant.config.security;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpMethod;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -35,6 +36,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/v1/auth/**").permitAll()
                             .requestMatchers("/v1/version").permitAll()
+                            // The account cannot sign in any more; a secret cookie identifies its one task.
+                            .requestMatchers(HttpMethod.GET, "/v1/profile/account/progress").permitAll()
+                            // Authenticated by the shared service key inside the controller.
+                            .requestMatchers("/internal/ai/**").permitAll()
                             .requestMatchers("/actuator/health", "/actuator/health/liveness",
                                     "/actuator/health/readiness", "/actuator/info").permitAll()
                             .requestMatchers("/actuator/**").hasRole("ADMIN")

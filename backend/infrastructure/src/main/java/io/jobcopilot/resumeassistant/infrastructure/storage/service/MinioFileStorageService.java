@@ -3,6 +3,9 @@ package io.jobcopilot.resumeassistant.infrastructure.storage.service;
 import io.jobcopilot.resumeassistant.domain.shared.exception.StorageException;
 import io.jobcopilot.resumeassistant.domain.shared.service.FileStorageService;
 import io.jobcopilot.resumeassistant.infrastructure.storage.config.StorageProperties;
+import io.minio.ListObjectsArgs;
+import io.minio.Result;
+import io.minio.messages.Item;
 import io.minio.*;
 import io.minio.errors.ErrorResponseException;
 import io.minio.http.Method;
@@ -14,6 +17,8 @@ import org.springframework.stereotype.Service;
 
 import java.io.InputStream;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -141,6 +146,25 @@ public class MinioFileStorageService implements FileStorageService {
             throw new StorageException("storage.check.failed", e);
         } catch (Exception e) {
             log.error("Failed to check file existence in MinIO: {}", objectKey, e);
+            throw new StorageException("storage.check.failed", e);
+        }
+    }
+
+    @Override
+    public List<String> list(String prefix) {
+        try {
+            var results = minioClient.listObjects(ListObjectsArgs.builder()
+                    .bucket(storageProperties.getMinio().getBucketName())
+                    .prefix(prefix)
+                    .recursive(true)
+                    .build());
+            List<String> keys = new ArrayList<>();
+            for (Result<Item> result : results) {
+                keys.add(result.get().objectName());
+            }
+            return keys;
+        } catch (Exception e) {
+            log.error("Failed to list objects in MinIO: {}", prefix, e);
             throw new StorageException("storage.check.failed", e);
         }
     }

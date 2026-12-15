@@ -578,7 +578,7 @@
       "inputLabel": "输入你的邮箱",
       "confirm": "永久删除",
       "failed": "删除失败，请检查输入的邮箱后重试。",
-      "done": "你的账号已删除。",
+      "done": "删除请求已受理。",
       "unavailable": "永久删除的清理流程正在验证中，账号删除功能暂不可用。你的账号和数据未发生任何变化。"
     }
   },
@@ -657,7 +657,13 @@
         "title": "恢复用户",
         "warning": "{{email}} 将恢复为停用状态。如需恢复访问，请随后启用该账号。",
         "confirm": "恢复"
-      }
+      },
+      "purgeDialog": {
+        "title": "永久删除",
+        "warning": "不可撤销：{{email}} 及其全部数据将被清除，无法恢复。",
+        "confirm": "永久删除"
+      },
+      "purging": "正在清除"
     },
     "common": {
       "title": "管理后台",
@@ -762,6 +768,38 @@
       "size": "大小",
       "created": "创建时间",
       "action": "操作"
+    },
+    "purges": {
+      "title": "永久删除任务",
+      "refresh": "刷新",
+      "work": "未结束任务：{{open}}（结果不明：{{unresolved}}）",
+      "verify": "填写核实依据",
+      "verifyWarning": "仅当确认相关发送者、消费者或上传已无法继续动作时才可确认。时间流逝不是依据。",
+      "evidenceLabel": "核实依据",
+      "confirm": "确认并继续"
     }
+  },
+  "purgeState": {
+    "ACCEPTED": "已受理",
+    "CLEANING": "清理中",
+    "RETRY_WAIT": "等待重试",
+    "NEEDS_VERIFICATION": "待核实",
+    "PURGED": "已清除"
+  },
+  "purgeReason": {
+    "UNRESOLVED_WORK": "存在结果不明的任务",
+    "WORK_IN_FLIGHT": "等待进行中的任务结束",
+    "CLEANUP_FAILED": "某个清理步骤失败",
+    "RETRIES_EXHAUSTED": "重试次数已用完",
+    "FILE_SHARED_WITH_ANOTHER_ACCOUNT": "某个文件同时被其他账号引用"
+  },
+  "accountDeletion": {
+    "title": "账号删除",
+    "loading": "正在查询进度…",
+    "notFound": "此浏览器没有可查询的账号删除任务。",
+    "pending": "账号已关闭，数据正在清除；可能需要一段时间，或等待管理员核实。",
+    "done": "账号及其数据已清除。",
+    "failed": "无法查询进度，稍后自动重试。",
+    "backToLogin": "返回登录"
   }
 }

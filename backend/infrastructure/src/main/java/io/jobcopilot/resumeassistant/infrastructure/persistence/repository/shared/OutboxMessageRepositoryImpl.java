@@ -35,6 +35,22 @@ public class OutboxMessageRepositoryImpl implements OutboxMessageRepository {
     }
 
     @Override
+    public boolean tryClaim(String id, String claimId, String workerId, LocalDateTime now) {
+        return jpaRepository.tryClaim(id, claimId, workerId, now) == 1;
+    }
+
+    @Override
+    public boolean finishClaim(OutboxMessage message, String claimId) {
+        return jpaRepository.finishClaim(message.getId(), claimId, message.getStatus(), message.getSentAt(),
+                message.getNextAttemptAt(), message.getLastErrorCode(), message.getPayload()) == 1;
+    }
+
+    @Override
+    public void postpone(String id, LocalDateTime nextAttemptAt) {
+        jpaRepository.postpone(id, nextAttemptAt);
+    }
+
+    @Override
     public List<OutboxMessage> findDueForDelivery(LocalDateTime now, int limit) {
         return jpaRepository.findDueForDelivery(now, PageRequest.of(0, limit)).stream()
                 .map(mapper::toDomain)

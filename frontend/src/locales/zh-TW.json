@@ -578,7 +578,7 @@
       "inputLabel": "輸入你的信箱",
       "confirm": "永久刪除",
       "failed": "刪除失敗，請檢查輸入的信箱後重試。",
-      "done": "你的帳號已刪除。",
+      "done": "刪除請求已受理。",
       "unavailable": "永久刪除的清理流程正在驗證中，帳號刪除功能暫時無法使用。你的帳號和資料未有任何變更。"
     }
   },
@@ -657,7 +657,13 @@
         "title": "還原使用者",
         "warning": "{{email}} 將還原為停用狀態。如需恢復存取，請隨後啟用該帳號。",
         "confirm": "還原"
-      }
+      },
+      "purgeDialog": {
+        "title": "永久刪除",
+        "warning": "無法復原：{{email}} 及其全部資料將被清除。",
+        "confirm": "永久刪除"
+      },
+      "purging": "正在清除"
     },
     "common": {
       "title": "管理後台",
@@ -762,6 +768,38 @@
       "size": "大小",
       "created": "建立時間",
       "action": "操作"
+    },
+    "purges": {
+      "title": "永久刪除工作",
+      "refresh": "重新整理",
+      "work": "未結束工作：{{open}}（結果不明：{{unresolved}}）",
+      "verify": "填寫查核依據",
+      "verifyWarning": "僅當確認相關傳送者、消費者或上傳已無法繼續動作時才可確認。時間經過不是依據。",
+      "evidenceLabel": "查核依據",
+      "confirm": "確認並繼續"
     }
+  },
+  "purgeState": {
+    "ACCEPTED": "已受理",
+    "CLEANING": "清理中",
+    "RETRY_WAIT": "等待重試",
+    "NEEDS_VERIFICATION": "待查核",
+    "PURGED": "已清除"
+  },
+  "purgeReason": {
+    "UNRESOLVED_WORK": "存在結果不明的工作",
+    "WORK_IN_FLIGHT": "等待進行中的工作結束",
+    "CLEANUP_FAILED": "某個清理步驟失敗",
+    "RETRIES_EXHAUSTED": "重試次數已用完",
+    "FILE_SHARED_WITH_ANOTHER_ACCOUNT": "某個檔案同時被其他帳號引用"
+  },
+  "accountDeletion": {
+    "title": "帳號刪除",
+    "loading": "正在查詢進度…",
+    "notFound": "此瀏覽器沒有可查詢的帳號刪除工作。",
+    "pending": "帳號已關閉，資料正在清除；可能需要一段時間，或等待管理員查核。",
+    "done": "帳號及其資料已清除。",
+    "failed": "無法查詢進度，稍後自動重試。",
+    "backToLogin": "返回登入"
   }
 }

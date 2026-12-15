@@ -483,7 +483,7 @@ The following parameters control the AI worker's incremental job training loop.
 openssl rand -base64 32
 ```
 
-If left empty, both the backend interceptor and the AI service middleware skip the check. This is convenient for local development but **must not** be used in production.
+If left empty, both the backend interceptor and the AI service middleware skip the check. This is convenient for local development but **must not** be used in production: with `SPRING_PROFILES_ACTIVE=prod` the backend refuses to start without the key.
 
 ## K. JWT Token Lifetime
 

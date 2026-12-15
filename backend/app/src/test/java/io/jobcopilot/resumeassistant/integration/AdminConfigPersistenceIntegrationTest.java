@@ -33,6 +33,7 @@ class AdminConfigPersistenceIntegrationTest extends AbstractIntegrationTest {
     @DisplayName("Update and reset persist text values into jsonb columns with an audit trail")
     void updateAndResetPersist() {
         UUID admin = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO users (id, email) VALUES (?, ?)", admin, admin + "@example.com");
         assertThat(facade.getConfig(KEY).value()).isEqualTo("INFO");
 
         facade.updateConfig(KEY, "DEBUG", admin);

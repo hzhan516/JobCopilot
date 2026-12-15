@@ -81,7 +81,7 @@ class SchemaUpgradeEntryPointTest {
         }
 
         assertThat(jdbc(url).queryForList("SELECT version FROM flyway_schema_history", String.class))
-                .hasSize(33).containsAll(List.of("1", "33"));
+                .hasSize(34).containsAll(List.of("1", "34"));
     }
 
     private static JdbcTemplate jdbc(String url) {

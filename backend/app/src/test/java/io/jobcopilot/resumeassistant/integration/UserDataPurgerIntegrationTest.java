@@ -35,11 +35,6 @@ class UserDataPurgerIntegrationTest extends AbstractIntegrationTest {
     void skipGeneratedForeignKeys() {
         // The generated test schema adds foreign keys production does not have; rows are inserted loosely.
         jdbc.execute("SET LOCAL session_replication_role = replica");
-        // Hibernate cannot generate the vector tables in this environment; only the referencing columns matter.
-        jdbc.execute("CREATE TABLE IF NOT EXISTS resume_vectors (id VARCHAR(64) PRIMARY KEY, "
-                + "resume_version_id VARCHAR(64) NOT NULL)");
-        jdbc.execute("CREATE TABLE IF NOT EXISTS job_vectors (id VARCHAR(64) PRIMARY KEY, "
-                + "job_id VARCHAR(64) NOT NULL)");
         // Enum check constraints are irrelevant here; dropping them is rolled back with the test transaction.
         jdbc.queryForList("SELECT conrelid::regclass::text AS tbl, conname FROM pg_constraint "
                         + "WHERE contype = 'c' AND connamespace = 'public'::regnamespace")
@@ -47,15 +42,17 @@ class UserDataPurgerIntegrationTest extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Removes everything the user owns, returns the file keys, and leaves other users untouched")
+    @DisplayName("Removes everything the user owns, reports the file keys, and leaves other users untouched")
     void removesOnlyTheUsersData() {
         seed(doomed);
         seed(bystander);
 
-        List<String> keys = purger.purge(doomed);
+        List<String> keys = purger.resumeFileKeys(doomed);
+        assertThat(purger.identifiers(doomed)).contains(doomed.toString(), "job-" + doomed, "conv-" + doomed,
+                versionId(doomed.toString())).doesNotContain("job-" + bystander);
+        purger.purge(doomed);
 
-        assertThat(keys).containsExactlyInAnyOrder("resumes/" + doomed + "/cv.pdf",
-                "conversations/conv-" + doomed + "/file.png");
+        assertThat(keys).containsExactly("resumes/" + doomed + "/cv.pdf");
         for (String table : USER_OWNED_TABLES) {
             assertThat(countFor(table, doomed)).as(table + " rows of the deleted user").isZero();
             assertThat(countFor(table, bystander)).as(table + " rows of the other user").isEqualTo(1);
@@ -82,7 +79,7 @@ class UserDataPurgerIntegrationTest extends AbstractIntegrationTest {
                 "status", "ACTIVE"));
         insert("user_profiles", Map.of("user_id", u));
         insert("user_credentials", Map.of("user_id", u, "credential_type", "PASSWORD"));
-        insert("user_oauth_bindings", Map.of("user_id", u, "provider", "GOOGLE"));
+        insert("user_oauth_bindings", Map.of("user_id", u, "provider", "GOOGLE", "provider_user_id", u));
         insert("resume_groups", Map.of("id", groupId(u), "user_id", u));
         insert("resume_versions", Map.of("id", versionId(u), "group_id", groupId(u),
                 "storage_path", "resumes/" + u + "/cv.pdf"));

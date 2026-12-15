@@ -63,7 +63,7 @@ class FlywayMigrationCompatibilityTest {
         upgrade(database);
 
         assertConverged(database);
-        assertThat(history(database)).startsWith("1 SQL").endsWith("33 SQL").hasSize(33);
+        assertThat(history(database)).startsWith("1 SQL").endsWith("34 SQL").hasSize(34);
         assertSecondStartChangesNothing(database);
     }
 
@@ -78,13 +78,38 @@ class FlywayMigrationCompatibilityTest {
         upgrade(database);
 
         assertConverged(database);
-        assertThat(history(database)).endsWith("33 SQL").hasSize(33);
+        assertThat(history(database)).endsWith("34 SQL").hasSize(34);
         assertSampleUserKept(database);
         assertSecondStartChangesNothing(database);
     }
 
+    @Test
+    @DisplayName("Upgrading to the purge schema quarantines unattributable commands and doubts claimed ones")
+    void queuedCommandsAreClassifiedByThePurgeUpgrade() throws Exception {
+        DataSource database = freshDatabase();
+        flyway(database, 33).migrate();
+        insertSampleUser(database);
+        String insert = "INSERT INTO outbox_message (id, exchange, routing_key, payload, status) "
+                + "VALUES ('%s', 'x', 'y', '%s', '%s')";
+        runSql(database, insert.formatted("claimed", "{\"userId\":\"" + USER_ID + "\"}", "PROCESSING"));
+        runSql(database, insert.formatted("orphan", "{\"jobId\":\"gone\"}", "PENDING"));
+        runSql(database, insert.formatted("broken", "not json", "FAILED"));
+
+        upgrade(database);
+        upgrade(database);
+
+        assertThat(new JdbcTemplate(database).queryForList(
+                "SELECT id || ':' || status || ':' || coalesce(owner_user_id, '-') || ':' || (payload = '{}') "
+                        + "FROM outbox_message ORDER BY id", String.class))
+                .containsExactly("broken:DEAD:-:true", "claimed:FAILED:" + USER_ID + ":false", "orphan:DEAD:-:true");
+        assertThat(new JdbcTemplate(database).queryForList(
+                "SELECT user_id || ':' || kind || ':' || state FROM account_work", String.class))
+                .containsExactly(USER_ID + ":SEND:UNCERTAIN");
+        assertSampleUserKept(database);
+    }
+
     @ParameterizedTest(name = "{0} is adopted at V{1}")
-    @CsvSource({"db/fixtures/base-init.sql,24", "db/fixtures/review-init.sql,32", "db/init.sql,33"})
+    @CsvSource({"db/fixtures/base-init.sql,24", "db/fixtures/review-init.sql,32", "db/init.sql,34"})
     @DisplayName("A database built from init.sql is recognized and keeps its records")
     void initSqlDatabaseUpgrades(String script, int level) throws Exception {
         DataSource database = freshDatabase();
@@ -94,7 +119,7 @@ class FlywayMigrationCompatibilityTest {
         upgrade(database);
 
         assertConverged(database);
-        assertThat(history(database)).startsWith(level + " BASELINE").hasSize(34 - level);
+        assertThat(history(database)).startsWith(level + " BASELINE").hasSize(35 - level);
         assertSampleUserKept(database);
         assertSecondStartChangesNothing(database);
     }
@@ -111,7 +136,7 @@ class FlywayMigrationCompatibilityTest {
         upgrade(database);
 
         assertConverged(database);
-        assertThat(history(database)).containsExactly("32 BASELINE", "33 SQL");
+        assertThat(history(database)).containsExactly("32 BASELINE", "33 SQL", "34 SQL");
         assertSampleUserKept(database);
         assertSecondStartChangesNothing(database);
     }
@@ -124,7 +149,7 @@ class FlywayMigrationCompatibilityTest {
 
         new SchemaUpgrader(configured(database), 768).upgrade();
 
-        assertThat(history(database)).containsExactly("33 BASELINE");
+        assertThat(history(database)).containsExactly("34 BASELINE");
     }
 
     @ParameterizedTest(name = "restored copy of {0}")
@@ -172,7 +197,7 @@ class FlywayMigrationCompatibilityTest {
         }
 
         assertConverged(database);
-        assertThat(history(database)).startsWith("24 BASELINE").hasSize(10).doesNotHaveDuplicates();
+        assertThat(history(database)).startsWith("24 BASELINE").hasSize(11).doesNotHaveDuplicates();
     }
 
     @Test
@@ -361,7 +386,7 @@ class FlywayMigrationCompatibilityTest {
     private static void assertConverged(DataSource database) throws Exception {
         try (Connection connection = database.getConnection()) {
             assertThat(SchemaCatalog.read(connection, DIMENSION))
-                    .isEqualTo(KnownSchemas.load().states().get("f33"));
+                    .isEqualTo(KnownSchemas.load().states().get("f34"));
         }
         assertThat(configured(database).info().pending()).isEmpty();
     }

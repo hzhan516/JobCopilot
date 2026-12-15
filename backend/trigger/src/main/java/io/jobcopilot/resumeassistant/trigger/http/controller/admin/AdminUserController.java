@@ -13,6 +13,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 
 @RestController
 @RequestMapping("/api/admin/v1/users")
@@ -62,11 +64,11 @@ public class AdminUserController {
     }
 
     @PostMapping("/{id}/purge")
-    public ApiResponse<Void> purgeUser(@PathVariable UUID id, @CurrentUser UUID adminUserId,
+    public ResponseEntity<ApiResponse<Void>> purgeUser(@PathVariable UUID id, @CurrentUser UUID adminUserId,
                                        @RequestBody PurgeUserRequest request) {
         adminUserFacade.purgeUser(
                 id, adminUserId, request.password(), request.expectedVersion(), request.intent());
-        return ApiResponse.success(null);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(ApiResponse.success(null));
     }
 
     /**

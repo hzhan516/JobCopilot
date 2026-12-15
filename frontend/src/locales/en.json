@@ -578,7 +578,7 @@
       "inputLabel": "Type your email address",
       "confirm": "Delete permanently",
       "failed": "Could not delete the account. Check the email you typed and try again.",
-      "done": "Your account has been deleted.",
+      "done": "Your deletion request was accepted.",
       "unavailable": "Deleting your account is temporarily unavailable while its cleanup is being verified. Your account and data are unchanged."
     }
   },
@@ -657,7 +657,13 @@
         "title": "Restore user",
         "warning": "{{email}} will be restored as suspended. Activate the account afterwards to give access back.",
         "confirm": "Restore"
-      }
+      },
+      "purgeDialog": {
+        "title": "Delete permanently",
+        "warning": "Irreversible: {{email}} and all of its data will be removed. This cannot be restored.",
+        "confirm": "Delete permanently"
+      },
+      "purging": "Being removed"
     },
     "common": {
       "title": "Admin",
@@ -762,6 +768,38 @@
       "size": "Size",
       "created": "Created",
       "action": "Action"
+    },
+    "purges": {
+      "title": "Permanent deletions",
+      "refresh": "Refresh",
+      "work": "Open work: {{open}} (unresolved: {{unresolved}})",
+      "verify": "Record evidence",
+      "verifyWarning": "Confirm only after you have established that the senders, consumers or uploads in question can no longer act. Time passing is not evidence.",
+      "evidenceLabel": "Evidence",
+      "confirm": "Confirm and continue"
     }
+  },
+  "purgeState": {
+    "ACCEPTED": "Accepted",
+    "CLEANING": "Removing data",
+    "RETRY_WAIT": "Waiting to retry",
+    "NEEDS_VERIFICATION": "Needs verification",
+    "PURGED": "Removed"
+  },
+  "purgeReason": {
+    "UNRESOLVED_WORK": "Work whose outcome is unknown",
+    "WORK_IN_FLIGHT": "Waiting for running work to end",
+    "CLEANUP_FAILED": "A cleanup step failed",
+    "RETRIES_EXHAUSTED": "Retries exhausted",
+    "FILE_SHARED_WITH_ANOTHER_ACCOUNT": "A file is also referenced by another account"
+  },
+  "accountDeletion": {
+    "title": "Account deletion",
+    "loading": "Checking progress…",
+    "notFound": "This browser has no account deletion to follow.",
+    "pending": "Your account is closed. Its data is being removed; this can take a while or wait for an operator to verify it.",
+    "done": "Your account and its data have been removed.",
+    "failed": "Could not check the progress. Trying again shortly.",
+    "backToLogin": "Back to sign in"
   }
 }

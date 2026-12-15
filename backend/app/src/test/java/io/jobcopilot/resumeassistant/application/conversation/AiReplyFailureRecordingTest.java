@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.application.conversation;
 
+import io.jobcopilot.resumeassistant.domain.user.repository.AccountPurgeRepository;
 import io.jobcopilot.resumeassistant.application.conversation.scheduler.AiReplyTimeoutScheduler;
 import io.jobcopilot.resumeassistant.application.conversation.service.ConversationMessageService;
 import io.jobcopilot.resumeassistant.domain.admin.entity.OperationalError;
@@ -31,6 +32,8 @@ class AiReplyFailureRecordingTest {
     private ConversationRepository conversationRepository;
     @Mock
     private OperationalErrorRepository errorRepository;
+    @Mock
+    private AccountPurgeRepository purges;
     @InjectMocks
     private ConversationMessageService messageService;
     @InjectMocks

@@ -242,6 +242,10 @@ services:
       # If left empty, both sides skip the check (convenient for local dev).
       - INTERNAL_API_KEY=${INTERNAL_API_KEY:-}
 
+      # Permanent account deletion. Enable only after the database and every backend and AI service
+      # replica run this release; requires INTERNAL_API_KEY.
+      - ACCOUNT_PURGE_ENABLED=${ACCOUNT_PURGE_ENABLED:-false}
+
       # --- CAPTCHA / Human Verification ---
       # Slider CAPTCHA settings consumed by CaptchaProperties in the backend.
       - CAPTCHA_ENABLED=${CAPTCHA_ENABLED:-true}

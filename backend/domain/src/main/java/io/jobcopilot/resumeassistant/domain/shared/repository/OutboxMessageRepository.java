@@ -21,6 +21,15 @@ public interface OutboxMessageRepository {
 
     Optional<OutboxMessage> findById(String id);
 
+    /** Claims a due message in one conditional update. @return false when somebody else holds or finished it */
+    boolean tryClaim(String id, String claimId, String workerId, LocalDateTime now);
+
+    /** Writes the message's new state only while {@code claimId} is still its current claim. */
+    boolean finishClaim(OutboxMessage message, String claimId);
+
+    /** Puts a still-pending message off without spending one of its attempts. */
+    void postpone(String id, LocalDateTime nextAttemptAt);
+
     List<OutboxMessage> findDueForDelivery(LocalDateTime now, int limit);
 
     List<OutboxMessage> findStaleProcessing(LocalDateTime cutoff, int limit);

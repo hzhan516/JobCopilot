@@ -16,13 +16,13 @@ import { adminErrorMessage } from '@/utils/adminError';
 interface AdminDeleteUserDialogProps {
   open: boolean;
   email: string;
-  /** Both are recoverable changes; permanent deletion is not offered while it is paused. */
-  mode: 'delete' | 'restore';
+  /** Delete and restore are recoverable; purge is not. */
+  mode: 'delete' | 'restore' | 'purge';
   onOpenChange: (open: boolean) => void;
   onConfirm: (password: string) => Promise<void>;
 }
 
-/** High-risk confirmation: the administrator re-enters their own password before a delete or restore. */
+/** High-risk confirmation: the administrator re-enters their own password before a delete, restore or purge. */
 export function AdminDeleteUserDialog({ open, email, mode, onOpenChange, onConfirm }: AdminDeleteUserDialogProps) {
   const { t } = useTranslation();
   const [password, setPassword] = useState('');

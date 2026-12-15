@@ -6,9 +6,14 @@ import AdminUsers from './AdminUsers';
 const updateUserStatus = vi.fn();
 const deleteUser = vi.fn();
 const restoreUser = vi.fn();
+const purgeUser = vi.fn();
+const listPurges = vi.fn();
+const verifyPurge = vi.fn();
+const deletionAvailable = vi.fn();
 let status = 'ACTIVE';
 let currentUserId = 'admin';
 
+vi.mock('@/utils/i18n', () => ({ formatDateTime: (date: string) => date }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: { userId: currentUserId } }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/store/admin.store', () => ({
@@ -23,7 +28,14 @@ vi.mock('@/store/admin.store', () => ({
     updateUserStatus,
     deleteUser,
     restoreUser,
+    purgeUser,
   }),
+}));
+vi.mock('@/services/adminService', () => ({
+  adminService: { listPurges: () => listPurges(), verifyPurge: (...args: unknown[]) => verifyPurge(...args) },
+}));
+vi.mock('@/services/profileService', () => ({
+  profileService: { deletionAvailable: () => deletionAvailable() },
 }));
 
 function conflict(message: string) {
@@ -46,6 +58,10 @@ describe('AdminUsers', () => {
     updateUserStatus.mockReset().mockResolvedValue(undefined);
     deleteUser.mockReset().mockResolvedValue(undefined);
     restoreUser.mockReset().mockResolvedValue(undefined);
+    purgeUser.mockReset().mockResolvedValue(undefined);
+    verifyPurge.mockReset().mockResolvedValue(undefined);
+    listPurges.mockReset().mockResolvedValue([]);
+    deletionAvailable.mockReset().mockResolvedValue(false);
   });
 
   it('suspends an active account with the version on screen', () => {
@@ -77,14 +93,40 @@ describe('AdminUsers', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('changed elsewhere');
   });
 
-  it('offers only restore for a deleted account, with permanent deletion disabled and explained', () => {
+  it('keeps permanent deletion disabled and explained while it is not enabled', async () => {
     status = 'DELETED';
     render(<AdminUsers />);
+    expect(await screen.findByText('admin.users.purgeUnavailable')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /admin\.users\.(suspend|activate|delete)$/ })).toBeNull();
     expect((screen.getByRole('button', { name: 'admin.users.deletePermanently' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText('admin.users.purgeUnavailable')).toBeTruthy();
     confirmWithPassword('admin.users.restore', 'admin.users.restoreDialog.confirm');
     expect(restoreUser).toHaveBeenCalledWith('u1', 'pw', 3);
+  });
+
+  it('purges a deleted account with the version on screen once enabled', async () => {
+    status = 'DELETED';
+    deletionAvailable.mockResolvedValue(true);
+    render(<AdminUsers />);
+    const purge = screen.getByRole('button', { name: 'admin.users.deletePermanently' }) as HTMLButtonElement;
+    await waitFor(() => expect(purge.disabled).toBe(false));
+    confirmWithPassword('admin.users.deletePermanently', 'admin.users.purgeDialog.confirm');
+    expect(purgeUser).toHaveBeenCalledWith('u1', 'pw', 3);
+  });
+
+  it('offers no change to an account that is being purged and verifies it with evidence', async () => {
+    status = 'DELETED';
+    listPurges.mockResolvedValue([{
+      userId: 'u1', origin: 'ADMIN', state: 'NEEDS_VERIFICATION', requestedAt: '2026-01-01T00:00:00',
+      completedAt: null, pendingReason: 'UNRESOLVED_WORK', openWork: 1, unresolvedWork: 1,
+    }]);
+    render(<AdminUsers />);
+    expect(await screen.findByText('purgeState.NEEDS_VERIFICATION')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'admin.users.restore' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'admin.purges.verify' }));
+    fireEvent.change(screen.getByLabelText('admin.users.deleteDialog.passwordLabel'), { target: { value: 'pw' } });
+    fireEvent.change(screen.getByLabelText('admin.purges.evidenceLabel'), { target: { value: 'relay restarted' } });
+    fireEvent.click(screen.getByRole('button', { name: 'admin.purges.confirm' }));
+    await waitFor(() => expect(verifyPurge).toHaveBeenCalledWith('u1', 'pw', 'relay restarted'));
   });
 
   it('soft deletes with the version on screen', () => {

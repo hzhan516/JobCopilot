@@ -1,5 +1,8 @@
 package io.jobcopilot.resumeassistant.application.job.service;
 
+import io.jobcopilot.resumeassistant.api.job.dto.request.JobScoreRequest;
+import io.jobcopilot.resumeassistant.domain.user.exception.AccountRestrictedException;
+import io.jobcopilot.resumeassistant.api.user.facade.WorkPermitFacade;
 import io.jobcopilot.resumeassistant.domain.job.valueobject.JobStatus;
 import io.jobcopilot.resumeassistant.domain.admin.repository.OperationalErrorRepository;
 import io.jobcopilot.resumeassistant.api.job.dto.request.SubmitJobRequest;
@@ -30,6 +33,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -67,6 +73,9 @@ class JobApplicationServiceTest {
     @Mock
     private AiScoringPort aiScoringPort;
 
+    @Mock
+    private WorkPermitFacade permits;
+
     private JobApplicationService jobApplicationService;
 
     // 准备 / Given
@@ -86,7 +95,21 @@ class JobApplicationServiceTest {
                 jobRepository, jobScoreRepository, aiMessagePublisherPort,
                 new VectorGenerationService(vectorFacade), vectorSimilarityService, aiScoringPort,
                 datasetSyncService, contextLoader, resultSaver, accessControl,
-                submissionService, resultTransactionService);
+                submissionService, resultTransactionService, permits);
+    }
+
+    @Test
+    @DisplayName("Scoring sends nothing for an account that is refused a work permit")
+    void scoreJob_RefusedPermit_SendsNothing() {
+        JobScoringContextLoader loader = mock(JobScoringContextLoader.class);
+        JobApplicationService service = new JobApplicationService(jobRepository, jobScoreRepository,
+                aiMessagePublisherPort, new VectorGenerationService(vectorFacade), vectorSimilarityService,
+                aiScoringPort, null, loader, null, null, null, null, permits);
+        when(permits.begin(anyString(), anyString(), anyString(), isNull())).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.scoreJob("job", UUID.randomUUID(), new JobScoreRequest("version")))
+                .isInstanceOf(AccountRestrictedException.class);
+        verifyNoInteractions(aiScoringPort);
     }
 
     @Test

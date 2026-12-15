@@ -30,6 +30,12 @@ spring:
       connect-timeout: 2s
       timeout: 3s
 
+  # A sender or cleanup waiting on a dead connection must not stall the other scheduled jobs.
+  task:
+    scheduling:
+      pool:
+        size: 4
+
   # Jackson 序列化配置 / Jackson serialization config
   jackson:
     serialization:
@@ -46,6 +52,9 @@ server:
 app:
   version: ${APP_VERSION:0.1.0}
   internal-api-key: ${INTERNAL_API_KEY:}
+  account-purge:
+    # Enable only after every backend and AI service replica runs this release.
+    enabled: ${ACCOUNT_PURGE_ENABLED:false}
   admin:
     # Mandatory: the backend refuses to start without an administrator account.
     email: ${ADMIN_EMAIL:}

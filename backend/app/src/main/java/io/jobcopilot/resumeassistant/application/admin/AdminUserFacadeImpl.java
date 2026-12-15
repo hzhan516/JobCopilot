@@ -1,5 +1,13 @@
 package io.jobcopilot.resumeassistant.application.admin;
 
+import io.jobcopilot.resumeassistant.api.admin.dto.PurgeStatusResponse;
+import io.jobcopilot.resumeassistant.application.user.AccountPurgeSettings;
+import io.jobcopilot.resumeassistant.domain.shared.repository.StoredFileRepository;
+import io.jobcopilot.resumeassistant.domain.user.entity.AccountPurge;
+import io.jobcopilot.resumeassistant.domain.user.entity.AccountWorkSummary;
+import io.jobcopilot.resumeassistant.domain.user.repository.AccountPurgeRepository;
+import io.jobcopilot.resumeassistant.domain.user.repository.AccountWorkRepository;
+import io.jobcopilot.resumeassistant.types.enums.PurgeOrigin;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserListRequest;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserResponse;
 import io.jobcopilot.resumeassistant.api.admin.facade.AdminUserFacade;
@@ -35,8 +43,15 @@ import java.util.UUID;
 @Transactional
 public class AdminUserFacadeImpl implements AdminUserFacade {
 
+    private static final int LISTED_PURGES = 100;
+    private static final int MAX_EVIDENCE_LENGTH = 500;
+
     private static final String PURGE_INTENT = "PERMANENT_PURGE";
 
+    private final AccountPurgeRepository purges;
+    private final AccountWorkRepository works;
+    private final StoredFileRepository files;
+    private final AccountPurgeSettings purgeSettings;
     private final UserRepository userRepository;
     private final UserCredentialRepository userCredentialRepository;
     private final PasswordEncoder passwordEncoder;
@@ -119,6 +134,9 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
         User user = lockAndLoadTarget(id, adminUserId);
         requireAdminPassword(adminUserId, adminPassword);
         requireConfirmedDeletedTarget(user, expectedVersion);
+        if (purges.find(id).isPresent()) {
+            throw new AdminOperationException(AdminOperationException.Reason.CONFLICT, "admin.user.purging");
+        }
         user.updateStatus(UserStatus.SUSPENDED);
         var saved = userRepository.save(user);
         audit(adminUserId, "RESTORE_USER", "user", id.toString(), null);
@@ -133,8 +151,48 @@ public class AdminUserFacadeImpl implements AdminUserFacade {
             throw new AdminOperationException("admin.user.confirmation.incomplete");
         }
         requireConfirmedDeletedTarget(user, expectedVersion);
-        // Paused until the cleanup checks of permanent deletion pass; then purge and audit here.
-        throw new PurgeUnavailableException();
+        if (!purgeSettings.enabled()) {
+            throw new PurgeUnavailableException();
+        }
+        if (purges.accept(id, PurgeOrigin.ADMIN)) {
+            audit(adminUserId, "PURGE_USER", "user", id.toString(), "origin=ADMIN");
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PurgeStatusResponse> listPurges(UUID adminUserId) {
+        requireActingAdmin(adminUserId);
+        return purges.list(LISTED_PURGES).stream().map(this::toPurgeStatus).toList();
+    }
+
+    @Override
+    public void verifyPurge(UUID userId, UUID adminUserId, String adminPassword, String evidence) {
+        rejectOwnAccount(userId, adminUserId);
+        userRepository.lockForAdminChange(List.of(adminUserId));
+        requireActingAdmin(adminUserId);
+        requireAdminPassword(adminUserId, adminPassword);
+        if (evidence == null || evidence.isBlank() || evidence.length() > MAX_EVIDENCE_LENGTH) {
+            throw new AdminOperationException("admin.user.purge.evidence.required");
+        }
+        if (purges.find(userId).isEmpty()) {
+            throw new AdminUserNotFoundException();
+        }
+        LocalDateTime unresolvedBefore = purgeSettings.unresolvedBefore(LocalDateTime.now());
+        int work = works.resolve(userId, unresolvedBefore);
+        int uploads = files.resolveUnfinished(userId, unresolvedBefore);
+        purges.retryNow(userId);
+        audit(adminUserId, "VERIFY_PURGE", "user", userId.toString(),
+                "work=" + work + ", uploads=" + uploads + ", evidence=" + evidence.strip());
+    }
+
+    private PurgeStatusResponse toPurgeStatus(AccountPurge task) {
+        LocalDateTime unresolvedBefore = purgeSettings.unresolvedBefore(LocalDateTime.now());
+        AccountWorkSummary work = works.summarize(task.userId(), unresolvedBefore);
+        return new PurgeStatusResponse(task.userId(), task.origin().name(), task.state().name(), task.requestedAt(),
+                task.completedAt(), task.pendingReason(),
+                work.open() + files.countUnfinished(task.userId()),
+                work.unresolved() + files.countUnresolved(task.userId(), unresolvedBefore));
     }
 
     /** Locks before the first read, so nothing checked here can change until the transaction ends. */

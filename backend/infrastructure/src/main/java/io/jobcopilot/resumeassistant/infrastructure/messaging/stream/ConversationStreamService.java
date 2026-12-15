@@ -12,6 +12,7 @@ import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
@@ -190,5 +191,10 @@ public class ConversationStreamService implements ConversationStreamPort, Messag
             log.warn("Failed remote stream reply for conversation: {}, error: {}", conversationId, payload);
         }
         redisTemplate.delete(PENDING_PREFIX + conversationId);
+    }
+
+    @Override
+    public void discard(String conversationId) {
+        redisTemplate.delete(List.of(PENDING_PREFIX + conversationId, EARLY_PREFIX + conversationId));
     }
 }

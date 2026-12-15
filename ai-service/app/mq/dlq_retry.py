@@ -9,6 +9,9 @@ from pika.exceptions import NackError, UnroutableError
 # other-queue messages ahead hide the rest; use per-queue DLQs if that happens.
 MAX_MESSAGES = 1000
 MAX_SECONDS = 20.0
+# Shared with the backend's account purge. An exclusive queue rather than a lease: the
+# broker frees it exactly when its holder's connection, and unacked messages, are gone.
+SWEEP_LOCK = "purge.queue-sweep"
 
 
 def _origin(properties: pika.BasicProperties | None) -> str | None:
@@ -42,7 +45,24 @@ def retry_dead_letters(
 
     Delivery is at least once: a crash between the broker's confirm and the ACK
     leaves a copy in both queues, so consumers must tolerate a repeat.
+
+    Refused by the broker (``ChannelClosedByBroker``) while a purge holds the queues.
     """
+    channel.queue_declare(queue=SWEEP_LOCK, exclusive=True, auto_delete=True)
+    try:
+        return _retry_pass(channel, queue, dlq, max_messages, max_seconds)
+    finally:
+        if channel.is_open:
+            channel.queue_delete(queue=SWEEP_LOCK)
+
+
+def _retry_pass(
+    channel: pika.adapters.blocking_connection.BlockingChannel,
+    queue: str,
+    dlq: str,
+    max_messages: int,
+    max_seconds: float,
+) -> dict[str, int]:
     total = channel.queue_declare(queue=dlq, passive=True).method.message_count
     channel.confirm_delivery()
     deadline = time.monotonic() + max_seconds

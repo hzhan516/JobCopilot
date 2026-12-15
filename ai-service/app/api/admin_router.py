@@ -38,7 +38,7 @@ from app.config import (
     RESUME_PARSE_RESULT_QUEUE,
 )
 from app.infrastructure.minio.client import get_minio_client
-from app.infrastructure.redis.client import get_redis_client
+from app.infrastructure.redis.client import RedisBuffer, get_redis_client
 from app.mq.dlq_retry import retry_dead_letters
 from app.worker.scheduler.trainer import get_trainer
 from app import main as app_main
@@ -389,6 +389,18 @@ async def flush_cache(_=Depends(verify_internal_key)):
         raise HTTPException(
             status_code=500, detail=f"Cache flush failed: {exc}"
         ) from exc
+
+
+@router.delete("/feedback-samples/{user_id}")
+async def remove_feedback_samples(
+    user_id: str, _: bool = Depends(verify_internal_key)
+) -> dict[str, int]:
+    """Part of an account purge: drop the account's not yet trained samples."""
+    buffer = RedisBuffer()
+    try:
+        return {"removed": await buffer.remove_user(user_id)}
+    finally:
+        await buffer.redis.aclose()
 
 
 # ─── Config hot-reload ───

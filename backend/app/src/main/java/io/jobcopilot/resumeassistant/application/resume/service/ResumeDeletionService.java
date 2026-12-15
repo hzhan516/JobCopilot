@@ -4,7 +4,7 @@ import io.jobcopilot.resumeassistant.domain.resume.entity.ResumeGroup;
 import io.jobcopilot.resumeassistant.domain.resume.entity.ResumeVersion;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeGroupRepository;
 import io.jobcopilot.resumeassistant.domain.resume.repository.ResumeVersionRepository;
-import io.jobcopilot.resumeassistant.domain.shared.service.FileStorageService;
+import io.jobcopilot.resumeassistant.domain.shared.repository.StoredFileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -24,17 +24,13 @@ public class ResumeDeletionService {
 
     private final ResumeGroupRepository groupRepository;
     private final ResumeVersionRepository versionRepository;
-    private final FileStorageService fileStorageService;
+    private final StoredFileRepository files;
 
     @Transactional(timeout = 30)
     public void deleteGroup(UUID groupId) {
         List<ResumeVersion> versions = versionRepository.findAllByGroupId(groupId);
-        for (ResumeVersion v : versions) {
-            if (v.getStoragePath() != null) {
-                try { fileStorageService.delete(v.getStoragePath()); }
-                catch (Exception e) { log.warn("Failed to delete file: {}", v.getStoragePath(), e); }
-            }
-        }
+        groupRepository.findById(groupId).ifPresent(group -> versions.forEach(
+                version -> scheduleFileDeletion(version, group.getUserId())));
         versionRepository.deleteAllByGroupId(groupId);
         groupRepository.delete(groupId);
         log.info("Resume group deleted: groupId={}", groupId);
@@ -42,11 +38,16 @@ public class ResumeDeletionService {
 
     @Transactional(timeout = 30)
     public void deleteVersion(ResumeVersion version) {
-        if (version.getStoragePath() != null) {
-            try { fileStorageService.delete(version.getStoragePath()); }
-            catch (Exception e) { log.warn("Failed to delete file: {}", version.getStoragePath(), e); }
-        }
+        groupRepository.findById(version.getGroupId())
+                .ifPresent(group -> scheduleFileDeletion(version, group.getUserId()));
         versionRepository.delete(version.getId());
         log.info("Resume version deleted: versionId={}", version.getId());
+    }
+
+    // Removed by the background worker after this transaction commits, so a rollback keeps the file.
+    private void scheduleFileDeletion(ResumeVersion version, UUID userId) {
+        if (version.getStoragePath() != null) {
+            files.markForDeletion(version.getStoragePath(), userId);
+        }
     }
 }

@@ -6,7 +6,7 @@ import uuid
 import pika
 import pytest
 
-from app.mq.dlq_retry import retry_dead_letters
+from app.mq.dlq_retry import SWEEP_LOCK, retry_dead_letters
 
 URL = os.getenv("TEST_RABBITMQ_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="TEST_RABBITMQ_URL is not set")
@@ -131,3 +131,19 @@ def test_an_interruption_after_confirm_redelivers_rather_than_loses(broker):
 
     check = connection.channel()
     assert (depth(check, a), depth(check, dlq)) == (1, 1)
+
+
+def test_is_refused_while_a_purge_is_going_through_the_queues(broker):
+    connection, (a, _), dlq = broker
+    dead_letter(connection.channel(), a, "held")
+    with pika.BlockingConnection(pika.URLParameters(URL)) as purge:
+        purge.channel().queue_declare(SWEEP_LOCK, exclusive=True, auto_delete=True)
+
+        with pytest.raises(pika.exceptions.ChannelClosedByBroker):
+            retry_dead_letters(connection.channel(), a, dlq)
+
+        assert depth(connection.channel(), dlq) == 1
+    assert retry_dead_letters(connection.channel(), a, dlq)["requeued"] == 1
+    # The lock is given back with the pass, not only with the connection.
+    with pika.BlockingConnection(pika.URLParameters(URL)) as purge:
+        purge.channel().queue_declare(SWEEP_LOCK, exclusive=True, auto_delete=True)

@@ -1,5 +1,8 @@
+import { profileService } from '@/services/profileService'
+import { tokenStorage } from '@/services/tokenStorage'
+import { AxiosError } from 'axios'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Profile from './Profile'
 
@@ -20,6 +23,7 @@ vi.mock('react-i18next', () => ({
 }))
 
 const mockLogout = vi.fn()
+const assign = vi.fn()
 let mockAuth = {
   user: { userId: 'u1', email: 'test@example.com', name: 'Test User' },
   logout: mockLogout,
@@ -63,8 +67,12 @@ vi.mock('@/utils/i18n', () => ({
   formatDateTime: (date: string) => date,
 }))
 
+vi.mock('@/services/tokenStorage', () => ({
+  tokenStorage: { clear: vi.fn() },
+}))
+
 vi.mock('@/services/profileService', () => ({
-  profileService: { deleteAccount: vi.fn() },
+  profileService: { deleteAccount: vi.fn(), deletionAvailable: vi.fn(), deletionProgress: vi.fn() },
 }))
 
 vi.mock('sonner', () => ({
@@ -94,7 +102,8 @@ vi.mock('@/components/ui/card', () => ({
 }))
 
 vi.mock('@/components/profile/DeleteAccountDialog', () => ({
-  DeleteAccountDialog: ({ open }: any) => (open ? <div data-testid="delete-dialog" /> : null),
+  DeleteAccountDialog: ({ open, onConfirm }: any) =>
+    open ? <button data-testid="delete-dialog" onClick={() => onConfirm('me@example.com')} /> : null,
 }))
 
 vi.mock('@/components/ui/badge', () => ({
@@ -144,6 +153,8 @@ vi.mock('lucide-react', () => ({
 describe('Profile page', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // jsdom cannot navigate, so the full page load is observed instead.
+    vi.stubGlobal('location', { ...window.location, assign })
     mockAuth = {
       user: { userId: 'u1', email: 'test@example.com', name: 'Test User' },
       logout: mockLogout,
@@ -157,6 +168,7 @@ describe('Profile page', () => {
       updateAvatar: mockUpdateAvatar,
     }
     mockTimeZone = 'America/Phoenix'
+    vi.mocked(profileService.deletionAvailable).mockResolvedValue(false)
   })
 
   it('renders profile page with title and subtitle', () => {
@@ -170,11 +182,46 @@ describe('Profile page', () => {
     expect(screen.getByText('profile.subtitle')).toBeInTheDocument()
   })
 
-  it('disables account deletion and says why while it is paused', () => {
-    render(<Profile />)
+  it('disables account deletion and says why while it is not enabled', async () => {
+    vi.mocked(profileService.deletionAvailable).mockResolvedValue(false)
+    render(
+      <MemoryRouter>
+        <Profile />
+      </MemoryRouter>
+    )
+    expect(await screen.findByText('profile.deleteAccount.unavailable')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'profile.deleteAccount.open' })).toBeDisabled()
-    expect(screen.getByText('profile.deleteAccount.unavailable')).toBeInTheDocument()
-    expect(screen.queryByTestId('delete-dialog')).toBeNull()
+  })
+
+  async function confirmDeletion() {
+    vi.mocked(profileService.deletionAvailable).mockResolvedValue(true)
+    render(<Profile />)
+    const open = screen.getByRole('button', { name: 'profile.deleteAccount.open' })
+    await waitFor(() => expect(open).toBeEnabled())
+    fireEvent.click(open)
+    fireEvent.click(screen.getByTestId('delete-dialog'))
+  }
+
+  it('goes to the progress page once the deletion is accepted', async () => {
+    vi.mocked(profileService.deleteAccount).mockResolvedValue(undefined)
+    await confirmDeletion()
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/account-deletion'))
+    expect(tokenStorage.clear).toHaveBeenCalled()
+    // A server logout would be refused for a closed account and redirect to the sign-in page.
+    expect(mockLogout).not.toHaveBeenCalled()
+    expect(profileService.deleteAccount).toHaveBeenCalledWith('me@example.com')
+  })
+
+  it('checks the progress when the answer to the deletion is lost', async () => {
+    vi.mocked(profileService.deleteAccount).mockRejectedValue(new AxiosError('Network Error'))
+    vi.mocked(profileService.deletionProgress).mockResolvedValue({
+      state: 'ACCEPTED', requestedAt: '2026-01-01T00:00:00', completedAt: null,
+    })
+    await confirmDeletion()
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/account-deletion'))
+    expect(tokenStorage.clear).toHaveBeenCalled()
+    // A server logout would be refused for a closed account and redirect to the sign-in page.
+    expect(mockLogout).not.toHaveBeenCalled()
   })
 
   it('fetches profile on mount', () => {

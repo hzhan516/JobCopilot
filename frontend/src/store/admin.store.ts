@@ -45,6 +45,7 @@ interface AdminState {
   updateUserStatus: (id: string, status: string, version: number) => Promise<void>;
   deleteUser: (id: string, password: string, version: number) => Promise<void>;
   restoreUser: (id: string, password: string, version: number) => Promise<void>;
+  purgeUser: (id: string, password: string, version: number) => Promise<void>;
 
   fetchConfigs: () => Promise<void>;
   updateConfig: (key: string, value: string | number | boolean) => Promise<void>;
@@ -145,6 +146,15 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   restoreUser: async (id, password, version) => {
     try {
       await adminService.restoreUser(id, password, version);
+    } finally {
+      // Also after a failure: a conflict or a lost response leaves the list out of date.
+      get().fetchUsers();
+    }
+  },
+
+  purgeUser: async (id, password, version) => {
+    try {
+      await adminService.purgeUser(id, password, version);
     } finally {
       // Also after a failure: a conflict or a lost response leaves the list out of date.
       get().fetchUsers();

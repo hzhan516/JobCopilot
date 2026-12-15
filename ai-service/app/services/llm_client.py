@@ -10,6 +10,7 @@ from typing import Any
 import litellm
 from litellm import completion
 
+from app.mq import work_guard
 from app.config import (
     LLM_TEXT_MODEL,
     LLM_VISION_MODEL,
@@ -242,6 +243,7 @@ def _generate_text(
         }
         if response_format is not None:
             kwargs["response_format"] = response_format
+        work_guard.ensure_still_permitted()
         try:
             with _llm_semaphore:
                 response = completion(**kwargs)

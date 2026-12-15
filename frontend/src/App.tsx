@@ -13,6 +13,7 @@ import AdminLayout from '@/components/admin/AdminLayout';
 import Login from '@/pages/auth/Login';
 import Register from '@/pages/auth/Register';
 import AdminLogin from '@/pages/auth/AdminLogin';
+import AccountDeletion from '@/pages/auth/AccountDeletion';
 import Dashboard from '@/pages/Dashboard';
 import ResumesPage from '@/pages/resumes/ResumesPage';
 import ResumeEdit from '@/pages/resumes/ResumeEdit';
@@ -52,6 +53,9 @@ function App() {
                 </PublicRoute>
               }
             />
+
+            {/* Reachable without a session: the account being removed cannot sign in */}
+            <Route path="/account-deletion" element={<AccountDeletion />} />
 
             {/* Admin portal sign-in: email and password only */}
             <Route path="/admin/login" element={<AdminLogin />} />

@@ -20,6 +20,7 @@ Python 3.11, FastAPI, LiteLLM, RabbitMQ consumers, LightGBM. Root rules in [../A
 - `llm_client` owns retries within the request deadline; pass `max_retries=0` to the provider SDK.
 - Log through the root logger configured by `app/logging_setup.py`: below WARNING goes to stdout, the rest to stderr.
 - Keep the real token usage of a provider call even when its reply cannot be parsed.
+- Consumers register their work with the backend through `app/mq/work_guard.py` before running, and every model call with user data calls `ensure_still_permitted()` first. Without an answer the work waits; never assume permission.
 - Consumers run under `app/mq/supervisor.py`, which reconnects forever. `/health/live` is the process, `/health/consumer` is the queue consumption; a broker outage must not fail liveness.
 - All AI queues share `ai.dlq.queue`; retry by `x-death` origin and acknowledge only after the publish is confirmed (`app/mq/dlq_retry.py`). Its real-broker tests need `TEST_RABBITMQ_URL`.
 

@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.application.conversation.service;
 
+import org.springframework.transaction.annotation.Propagation;
 import io.jobcopilot.resumeassistant.application.conversation.command.CreateConversationCommand;
 import io.jobcopilot.resumeassistant.application.conversation.command.SendMessageCommand;
 import io.jobcopilot.resumeassistant.domain.conversation.entity.Conversation;
@@ -53,7 +54,8 @@ public class ConversationApplicationService {
         return messageService.retryAiReply(conversationId, userId);
     }
 
-    @Transactional(timeout = 30)
+    // Overrides the class's read-only transaction: nothing here may hold a connection across the file write.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public String uploadAttachment(UUID conversationId, UUID userId, InputStream inputStream,
                                     long size, String contentType, String fileName) {
         return attachmentService.uploadAttachment(conversationId, userId, inputStream, size, contentType, fileName);

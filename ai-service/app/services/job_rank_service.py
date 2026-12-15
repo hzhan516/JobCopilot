@@ -8,6 +8,7 @@ from tenacity import (
     retry_if_exception_type,
 )
 
+from app.mq import work_guard
 from app.config import LLM_REQUEST_TIMEOUT_SECONDS, LLM_TEXT_MODEL
 from app.schemas import (
     JobRankCommand,
@@ -48,6 +49,7 @@ def _fallback_rank_score(features: dict[str, float]) -> float:
     ),
 )
 def _safe_llm_call(prompt: str) -> str:
+    work_guard.ensure_still_permitted()
     response = litellm.completion(
         model=LLM_TEXT_MODEL,
         messages=[{"role": "user", "content": prompt}],

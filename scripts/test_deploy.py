@@ -195,6 +195,11 @@ class ComposeFilesTest(unittest.TestCase):
         for key in ("JWT_SECRET", "ADMIN_PASSWORD", "SMTP_PASSWORD", "POSTGRES_PASSWORD"):
             self.assertNotIn(key, ai)
 
+    def test_the_backend_receives_the_account_purge_switch(self) -> None:
+        env = valid_env(ACCOUNT_PURGE_ENABLED="true")
+
+        self.assertEqual(deploy.service_env("backend", env)["ACCOUNT_PURGE_ENABLED"], "true")
+
     def test_database_upgrade_runs_from_the_backend_image_before_the_backend(self) -> None:
         env = valid_env(SPRING_PROFILES_ACTIVE="prod", LLM_EMBEDDING_MODEL_DIMENSION="768",
                         FLYWAY_BASELINE_ON_MIGRATE="false")

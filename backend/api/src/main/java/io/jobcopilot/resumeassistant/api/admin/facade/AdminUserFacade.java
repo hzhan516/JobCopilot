@@ -4,6 +4,9 @@ import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserListRequest;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserResponse;
 import io.jobcopilot.resumeassistant.types.common.PageResult;
 
+import io.jobcopilot.resumeassistant.api.admin.dto.PurgeStatusResponse;
+
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -24,6 +27,17 @@ public interface AdminUserFacade {
     /** Brings a deleted account back as SUSPENDED, so access returns only through an explicit activation. */
     AdminUserResponse restoreUser(UUID id, UUID adminUserId, String adminPassword, Long expectedVersion);
 
-    /** Validates a permanent deletion request and then refuses it: permanent deletion is paused. */
+    /**
+     * Accepts a permanent deletion of an already deleted account; the data is removed afterwards. Repeating it
+     * changes nothing.
+     */
     void purgeUser(UUID id, UUID adminUserId, String adminPassword, Long expectedVersion, String intent);
+
+    List<PurgeStatusResponse> listPurges(UUID adminUserId);
+
+    /**
+     * Records an administrator's evidence that the unresolved senders, consumers or writers of a purge can no
+     * longer act, and lets it continue.
+     */
+    void verifyPurge(UUID userId, UUID adminUserId, String adminPassword, String evidence);
 }

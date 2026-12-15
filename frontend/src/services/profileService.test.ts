@@ -5,6 +5,7 @@ const apiMock = vi.hoisted(() => ({
   get: vi.fn(),
   put: vi.fn(),
   delete: vi.fn(),
+  post: vi.fn(),
 }))
 
 vi.mock('./api', () => ({
@@ -102,7 +103,15 @@ describe('profileService', () => {
 
     await profileService.deleteAccount('me@example.com')
 
+    expect(apiMock.post).toHaveBeenCalledWith('/v1/profile/account/progress-ticket')
     expect(apiMock.delete).toHaveBeenCalledWith('/v1/profile/account', { data: { email: 'me@example.com' } })
+    expect(apiMock.post.mock.invocationCallOrder[0]).toBeLessThan(apiMock.delete.mock.invocationCallOrder[0])
+  })
+
+  it('reports no deletion when this browser holds no progress secret', async () => {
+    apiMock.get.mockRejectedValue({ isAxiosError: true, response: { status: 404 } })
+
+    await expect(profileService.deletionProgress()).resolves.toBeNull()
   })
 
   it('deleteAccount surfaces a refusal', async () => {

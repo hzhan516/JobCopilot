@@ -15,6 +15,7 @@ React 19, Vite 7, TypeScript, Tailwind, Vitest, Playwright. Root rules in [../AG
 - Call the backend only through `src/services/` via the `/api` proxy. Never store refresh tokens in `localStorage`; the backend sets an HttpOnly cookie.
 - Colocate tests as `*.test.tsx` next to the component.
 - Formatting follows `prettier.config.js`; linting follows `eslint.config.js`.
+- `/account-deletion` is public on purpose: the account being removed cannot sign in and follows progress through an HttpOnly cookie. Never put that secret or a user id in the URL or in storage.
 - Admin pages show failures with `adminErrorMessage` (`src/utils/adminError.ts`): stale or unknown data is labelled, never shown as healthy or empty.
 - `nginx.conf` proxies through a variable so a restarted backend is resolved again; keep `resolver.conf.template` with it.
 - Check admin changes in a real browser against a running stack; unit tests do not cover routing and load timing.

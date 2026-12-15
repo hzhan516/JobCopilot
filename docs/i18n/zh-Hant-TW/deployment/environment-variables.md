@@ -485,6 +485,8 @@ openssl rand -base64 32
 
 若留空，後端攔截器和 AI 服務中介軟體均跳過檢查。這便於本地開發，但**絕不可**用於生產環境。
 
+當 `SPRING_PROFILES_ACTIVE=prod` 時，未設定該金鑰後端將拒絕啟動。
+
 ## K. JWT 令牌生命週期
 
 ### `JWT_ACCESS_EXPIRATION`

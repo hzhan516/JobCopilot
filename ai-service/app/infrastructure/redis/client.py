@@ -25,6 +25,21 @@ class RedisBuffer:
     async def append(self, item: dict[str, Any]):
         await self.redis.lpush(self.buffer_key, json.dumps(item, ensure_ascii=False))
 
+    async def size(self) -> int:
+        return await self.redis.llen(self.buffer_key)
+
+    async def remove_user(self, user_id: str) -> int:
+        """Drop one account's buffered samples; the others keep their order."""
+        removed = 0
+        for raw in await self.redis.lrange(self.buffer_key, 0, -1):
+            try:
+                sample = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(sample, dict) and sample.get("user_id") == user_id:
+                removed += await self.redis.lrem(self.buffer_key, 0, raw)
+        return removed
+
     async def drain(self) -> list[dict[str, Any]]:
         pipe = self.redis.pipeline()
         pipe.lrange(self.buffer_key, 0, -1)

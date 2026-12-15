@@ -141,7 +141,7 @@ public class AuthController {
                 .toString();
     }
 
-    private String clearRefreshTokenCookie(boolean secure) {
+    static String clearRefreshTokenCookie(boolean secure) {
         return ResponseCookie.from("refreshToken", "")
                 .httpOnly(true)
                 .sameSite("Strict")

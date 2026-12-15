@@ -50,7 +50,27 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
                     ('outbox_message', 'locked_at'),
                     ('outbox_message', 'worker_id'),
                     ('admin_audit_log', 'details'),
-                    ('operational_error_events', 'attempt_id')
+                    ('operational_error_events', 'attempt_id'),
+                    ('outbox_message', 'owner_user_id'),
+                    ('outbox_message', 'claim_id'),
+                    ('account_purge', 'progress_token_hash'),
+                    ('account_work', 'state'),
+                    ('stored_file', 'state'),
+                    ('retired_entity', 'entity_id'),
+                    ('retired_entity', 'user_id'),
+                    ('retired_entity', 'kind')
+            ), required_triggers(table_name, trigger_name) AS (
+                -- Without its fences a purge would not stop late writers.
+                SELECT name, 'trg_' || name || '_purge_fence' FROM unnest(ARRAY[
+                    'users', 'user_profiles', 'user_credentials', 'user_oauth_bindings', 'resume_groups',
+                    'resume_versions', 'resume_vectors', 'jobs', 'job_vectors', 'job_scores', 'job_match_results',
+                    'conversations', 'messages', 'application_trackings', 'account_work', 'stored_file',
+                    'job_dataset']) AS name
+                UNION ALL
+                -- Without these a purge would miss copies of what the user deleted earlier.
+                SELECT name, 'trg_' || name || '_retired' FROM unnest(ARRAY[
+                    'resume_groups', 'resume_versions', 'jobs', 'job_match_results', 'conversations']) AS name
+                UNION ALL VALUES ('outbox_message', 'trg_outbox_attribute')
             ), required_indexes(index_name) AS (
                 VALUES
                     ('idx_conversations_ai_reply_pending'),
@@ -60,7 +80,8 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
                     ('uk_operational_error_attempt'),
                     ('idx_audit_log_admin'),
                     ('idx_audit_log_created'),
-                    ('idx_job_vectors_fts')
+                    ('idx_job_vectors_fts'),
+                    ('uk_account_purge_token')
             ), history_references(table_name, column_name) AS (
                 -- A user's deletion must null these references instead of failing or removing history.
                 VALUES
@@ -81,6 +102,15 @@ public class AiChatSchemaHealthIndicator implements HealthIndicator {
               ON actual.schemaname = 'public'
              AND actual.indexname = required.index_name
             WHERE actual.indexname IS NULL
+            UNION ALL
+            SELECT 'trigger:' || required.trigger_name
+            FROM required_triggers required
+            WHERE NOT EXISTS (
+                SELECT 1 FROM pg_trigger actual
+                WHERE actual.tgrelid = to_regclass('public.' || required.table_name)
+                  AND actual.tgname = required.trigger_name
+                  AND actual.tgenabled <> 'D'
+            )
             UNION ALL
             SELECT 'foreign-key:' || required.table_name || '.' || required.column_name
             FROM history_references required

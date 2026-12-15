@@ -1,15 +1,26 @@
 package io.jobcopilot.resumeassistant.application.embedding.service;
 
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.stream.Stream;
+import jakarta.annotation.PreDestroy;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronization;
 import io.jobcopilot.resumeassistant.api.embedding.config.EmbeddingConfig;
+import io.jobcopilot.resumeassistant.api.user.facade.WorkPermitFacade;
 import io.jobcopilot.resumeassistant.domain.embedding.entity.JobVector;
 import io.jobcopilot.resumeassistant.domain.embedding.entity.ResumeVector;
 import io.jobcopilot.resumeassistant.domain.embedding.port.VectorEmbeddingPort;
 import io.jobcopilot.resumeassistant.domain.embedding.repository.JobVectorRepository;
 import io.jobcopilot.resumeassistant.domain.embedding.repository.ResumeVectorRepository;
+import io.jobcopilot.resumeassistant.domain.user.exception.AccountRestrictedException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -28,6 +39,29 @@ public class VectorApplicationService {
     private final EmbeddingConfig embeddingConfig;
     private final VectorEmbeddingPort vectorEmbeddingPort;
     private final FailedVectorPersistenceService failedVectorPersistenceService;
+    private final WorkPermitFacade permits;
+
+    private static final long SHUTDOWN_WAIT_SECONDS = 30;
+    private static final int LOCK_STRIPES = 64;
+
+    private final ExecutorService background = Executors.newVirtualThreadPerTaskExecutor();
+    // ponytail: orders embeddings of one entity within this replica only; across replicas the last write still
+    // wins. Store the content version with the vector if that ever matters.
+    private final ReentrantLock[] locks = Stream.generate(() -> new ReentrantLock(true))
+            .limit(LOCK_STRIPES).toArray(ReentrantLock[]::new);
+
+    /** Lets embeddings on their way finish, so that a redeploy leaves no permit open. */
+    @PreDestroy
+    public void close() {
+        background.shutdown();
+        try {
+            if (!background.awaitTermination(SHUTDOWN_WAIT_SECONDS, TimeUnit.SECONDS)) {
+                log.warn("Shutting down with embeddings still running; their work permits stay open");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
 
     /**
      * Validates dimension alignment, then persists the result. Dimension mismatches are treated as hard failures
@@ -39,6 +73,56 @@ public class VectorApplicationService {
      * @param text        Text to embed / 待嵌入文本
      */
     public void generateAndSaveVector(String referenceId, String entityType, String text) {
+        // Never inside the caller's transaction: the permit is committed on a connection of its own and must see
+        // the row it is for, and a provider call must not keep the caller's connection waiting.
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    background.execute(() -> generateInBackground(referenceId, entityType, text));
+                }
+            });
+            return;
+        }
+        generateNow(referenceId, entityType, text);
+    }
+
+    private void generateInBackground(String referenceId, String entityType, String text) {
+        try {
+            generateNow(referenceId, entityType, text);
+        } catch (RuntimeException e) {
+            log.error("Background embedding failed: entityType={}, referenceId={}", entityType, referenceId, e);
+        }
+    }
+
+    private void generateNow(String referenceId, String entityType, String text) {
+        // Fair, so that waiting texts of one entity are embedded in the order they arrived.
+        ReentrantLock lock = locks[Math.floorMod(referenceId.hashCode(), LOCK_STRIPES)];
+        lock.lock();
+        try {
+            generateWithPermit(referenceId, entityType, text);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private void generateWithPermit(String referenceId, String entityType, String text) {
+        boolean resume = isResumeEntity(entityType);
+        // Held until the vector is written, so that a purge sees the text on its way to the provider.
+        Optional<String> permit = permits.begin(null, resume ? referenceId : null, resume ? null : referenceId, null);
+        if (permit.isEmpty()) {
+            log.info("Not embedding for an account that is gone or being purged: entityType={}, referenceId={}",
+                    entityType, referenceId);
+            return;
+        }
+        try {
+            embedAndSave(referenceId, entityType, text);
+        } finally {
+            permits.finish(permit.get());
+        }
+    }
+
+    private void embedAndSave(String referenceId, String entityType, String text) {
         try {
             float[] embedding = vectorEmbeddingPort.generate(text);
 
@@ -56,6 +140,12 @@ public class VectorApplicationService {
             log.info("Vector generated and saved for {}: {}", entityType, referenceId);
 
         } catch (Exception e) {
+            // Accepted while the text was at the provider: the refused write is the intended outcome, and there
+            // is no failure to record.
+            if (AccountRestrictedException.caused(e)) {
+                log.info("Discarding an embedding of an account that is being purged: referenceId={}", referenceId, e);
+                return;
+            }
             log.error("向量生成失败: referenceId={}, entityType={}", referenceId, entityType, e);
             saveFailedVector(referenceId, entityType, e.getMessage());
         }

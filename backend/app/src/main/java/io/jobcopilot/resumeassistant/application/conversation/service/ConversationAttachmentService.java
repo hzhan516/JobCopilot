@@ -1,5 +1,6 @@
 package io.jobcopilot.resumeassistant.application.conversation.service;
 
+import io.jobcopilot.resumeassistant.application.user.TrackedFileStore;
 import io.jobcopilot.resumeassistant.domain.conversation.entity.Conversation;
 import io.jobcopilot.resumeassistant.domain.conversation.exception.ConversationException;
 import io.jobcopilot.resumeassistant.domain.conversation.repository.ConversationRepository;
@@ -8,7 +9,6 @@ import io.jobcopilot.resumeassistant.domain.shared.service.StorageReferencePolic
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.io.InputStream;
 import java.net.URLDecoder;
@@ -41,9 +41,9 @@ public class ConversationAttachmentService {
     private final ConversationRepository conversationRepository;
     private final ConversationLifecycleService lifecycleService;
     private final FileStorageService fileStorageService;
+    private final TrackedFileStore fileStore;
     private final StorageReferencePolicy storageReferencePolicy;
 
-    @Transactional(timeout = 30)
     public String uploadAttachment(UUID conversationId, UUID userId, InputStream inputStream,
                                     long size, String contentType, String fileName) {
         log.info("Uploading attachment for conversation: {}", conversationId);
@@ -65,7 +65,7 @@ public class ConversationAttachmentService {
                 .replaceAll("\\.\\.+", "_")
                 .replaceAll("[\\x00-\\x1f\\x7f]", "_");
         String objectKey = "conversations/" + conversationId + "/" + UUID.randomUUID() + "_" + safeFileName;
-        fileStorageService.upload(objectKey, inputStream, size, contentType);
+        fileStore.upload(objectKey, userId, inputStream, size, contentType);
 
         int expiryHours = storageReferencePolicy.presignedUrlExpirationHours();
         String fileUrl = fileStorageService.generatePresignedUrl(objectKey, Duration.ofHours(expiryHours));

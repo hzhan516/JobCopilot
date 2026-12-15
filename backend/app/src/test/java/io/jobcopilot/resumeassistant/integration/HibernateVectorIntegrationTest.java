@@ -55,6 +55,7 @@ class HibernateVectorIntegrationTest extends AbstractIntegrationTest {
     @BeforeEach
     void createVectorSchema() {
         jdbcTemplate.execute("CREATE EXTENSION IF NOT EXISTS vector");
+        jdbcTemplate.execute("DROP TABLE job_vectors");
         jdbcTemplate.execute("""
                 CREATE TABLE job_vectors (
                     id VARCHAR(64) PRIMARY KEY,

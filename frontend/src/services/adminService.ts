@@ -1,3 +1,4 @@
+import type { PurgeTask } from '@/types';
 import apiClient from './api';
 import type { ApiResponse } from '@/types';
 
@@ -138,6 +139,17 @@ export const adminService = {
   },
   restoreUser: async (id: string, password: string, expectedVersion: number) => {
     await apiClient.post(`/api/admin/v1/users/${id}/restore`, { password, expectedVersion });
+  },
+  /** Accepted, not finished: the data is removed in the background. */
+  purgeUser: async (id: string, password: string, expectedVersion: number) => {
+    await apiClient.post(`/api/admin/v1/users/${id}/purge`, { password, expectedVersion, intent: 'PERMANENT_PURGE' });
+  },
+  listPurges: async () => {
+    const res = await apiClient.get<ApiResponse<PurgeTask[]>>('/api/admin/v1/purges');
+    return res.data.data;
+  },
+  verifyPurge: async (userId: string, password: string, evidence: string) => {
+    await apiClient.post(`/api/admin/v1/purges/${userId}/verify`, { password, evidence });
   },
 
   // ─── System ───

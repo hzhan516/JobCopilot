@@ -2,6 +2,10 @@ package io.jobcopilot.resumeassistant.application.shared.scheduler;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.jobcopilot.resumeassistant.domain.shared.entity.OutboxMessage;
+import io.jobcopilot.resumeassistant.domain.user.exception.AccountRestrictedException;
+import io.jobcopilot.resumeassistant.domain.user.repository.AccountWorkRepository;
+import org.springframework.amqp.AmqpConnectException;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import io.jobcopilot.resumeassistant.domain.shared.repository.OutboxMessageRepository;
 import io.jobcopilot.resumeassistant.types.enums.OutboxStatus;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -26,41 +31,73 @@ import java.util.concurrent.TimeUnit;
 class OutboxRelayTransactionService {
 
     private final OutboxMessageRepository outboxMessageRepository;
+    private final AccountWorkRepository works;
 
+    /**
+     * Claims a due message and records the send before any I/O, so a purge accepted afterwards still knows a
+     * copy may leave the process.
+     */
     @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 10)
     public OutboxMessage claim(String messageId, String workerId, LocalDateTime now) {
-        OutboxMessage message = outboxMessageRepository.findById(messageId).orElse(null);
-        if (message == null
-                || (message.getStatus() != OutboxStatus.PENDING && message.getStatus() != OutboxStatus.FAILED)
-                || (message.getNextAttemptAt() != null && message.getNextAttemptAt().isAfter(now))) {
+        String claimId = UUID.randomUUID().toString();
+        if (!outboxMessageRepository.tryClaim(messageId, claimId, workerId, now)) {
             return null;
         }
-        message.markProcessing(workerId, now);
-        return outboxMessageRepository.save(message);
+        OutboxMessage message = outboxMessageRepository.findById(messageId)
+                .orElseThrow(() -> new IllegalStateException("Outbox message disappeared: " + messageId));
+        Optional<UUID> owner = works.ownerOfMessage(messageId);
+        if (owner.isEmpty()) {
+            message.abandonUnattributed();
+            outboxMessageRepository.finishClaim(message, claimId);
+            return null;
+        }
+        works.openSend(claimId, owner.get());
+        return message;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 10)
-    public void markSent(String messageId) {
-        OutboxMessage message = outboxMessageRepository.findById(messageId)
-                .orElseThrow(() -> new IllegalStateException("Outbox message disappeared: " + messageId));
-        message.markSent();
-        outboxMessageRepository.save(message);
+    public void markSent(OutboxMessage claimed) {
+        String claimId = claimed.getClaimId();
+        works.close(claimId);
+        claimed.markSent();
+        // A recovered or purged message is no longer this claim's to finish.
+        outboxMessageRepository.finishClaim(claimed, claimId);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 10)
-    public void markFailed(String messageId, String errorCode, LocalDateTime nextAttemptAt, int maxAttempts) {
-        OutboxMessage message = outboxMessageRepository.findById(messageId)
-                .orElseThrow(() -> new IllegalStateException("Outbox message disappeared: " + messageId));
-        message.markFailed(errorCode, nextAttemptAt, maxAttempts);
-        outboxMessageRepository.save(message);
+    public void markFailed(OutboxMessage claimed, boolean outcomeKnown, String errorCode,
+                           LocalDateTime nextAttemptAt, int maxAttempts) {
+        String claimId = claimed.getClaimId();
+        if (outcomeKnown) {
+            works.close(claimId);
+        } else {
+            works.markUncertain(claimId);
+        }
+        claimed.markFailed(errorCode, nextAttemptAt, maxAttempts);
+        outboxMessageRepository.finishClaim(claimed, claimId);
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 10)
+    public void postpone(String messageId, LocalDateTime nextAttemptAt) {
+        outboxMessageRepository.postpone(messageId, nextAttemptAt);
+    }
+
+    /** Frees the message for another sender. The old send stays on record until its sender ends it. */
     @Transactional(propagation = Propagation.REQUIRES_NEW, timeout = 10)
     public void recoverStale(String messageId, LocalDateTime now) {
         outboxMessageRepository.findById(messageId).ifPresent(message -> {
+            String claimId = message.getClaimId();
             message.recoverStaleClaim(now);
-            outboxMessageRepository.save(message);
+            outboxMessageRepository.finishClaim(message, claimId);
         });
+    }
+}
+
+/** The broker answered and did not keep the message. */
+class PublishRejectedException extends IllegalStateException {
+
+    PublishRejectedException(String message) {
+        super(message);
     }
 }
 
@@ -80,10 +117,15 @@ class OutboxRabbitPublisher {
         CorrelationData.Confirm confirm = correlationData.getFuture()
                 .get(confirmTimeoutSeconds, TimeUnit.SECONDS);
         if (!confirm.isAck()) {
-            throw new IllegalStateException("RabbitMQ NACK: " + confirm.getReason());
+            // The broker's own NACK has no cause. One with a cause is Spring giving up on a closed channel, and
+            // the broker may well have the message.
+            if (confirm.getReason() != null) {
+                throw new IllegalStateException("RabbitMQ confirm lost: " + confirm.getReason());
+            }
+            throw new PublishRejectedException("RabbitMQ NACK");
         }
         if (correlationData.getReturned() != null) {
-            throw new IllegalStateException("RabbitMQ returned unroutable message");
+            throw new PublishRejectedException("RabbitMQ returned unroutable message");
         }
     }
 }
@@ -116,7 +158,9 @@ public class OutboxRelayScheduler {
     private long confirmTimeoutSeconds;
 
     @Scheduled(fixedDelayString = "${app.outbox.relay-interval-ms:2000}")
-    @SchedulerLock(name = "OutboxRelay", lockAtMostFor = "5m", lockAtLeastFor = "1s")
+    // A name of its own: a replica of the previous release cannot claim since V34, yet would starve this one of a
+    // shared lock for minutes during a rolling upgrade.
+    @SchedulerLock(name = "OutboxRelayFenced", lockAtMostFor = "5m", lockAtLeastFor = "1s")
     public void relayPendingMessages() {
         LocalDateTime now = LocalDateTime.now();
         recoverStaleClaims(now);
@@ -130,24 +174,43 @@ public class OutboxRelayScheduler {
         int sent = 0;
         int failed = 0;
         for (OutboxMessage candidate : dueMessages) {
-            OutboxMessage claimed = transactionService.claim(candidate.getId(), workerId, LocalDateTime.now());
+            OutboxMessage claimed = claimUnlessRestricted(candidate.getId(), workerId);
             if (claimed == null) {
                 continue;
             }
             try {
                 publisher.publish(claimed, confirmTimeoutSeconds);
-                transactionService.markSent(claimed.getId());
+                transactionService.markSent(claimed);
                 sent++;
             } catch (Exception e) {
                 failed++;
                 String errorCode = classifyError(e);
                 LocalDateTime nextAttempt = LocalDateTime.now().plusSeconds(backoffSeconds(claimed.getAttemptCount()));
-                transactionService.markFailed(claimed.getId(), errorCode, nextAttempt, maxAttempts);
                 log.error("Outbox publish failed: id={}, attempt={}, errorCode={}",
                         claimed.getId(), claimed.getAttemptCount(), errorCode, e);
+                transactionService.markFailed(claimed, leftNoCopy(e), errorCode, nextAttempt, maxAttempts);
             }
         }
         log.info("Outbox relay completed: sent={}, failed={}", sent, failed);
+    }
+
+    /** A purge accepted since the message was queued refuses the send permit, which rolls the claim back. */
+    private OutboxMessage claimUnlessRestricted(String messageId, String workerId) {
+        try {
+            return transactionService.claim(messageId, workerId, LocalDateTime.now());
+        } catch (AccountRestrictedException refused) {
+            log.info("Not sending a command of an account that is being purged: id={}", messageId);
+            // Left due, these would fill every batch and starve everybody else until the purge finishes.
+            transactionService.postpone(messageId,
+                    LocalDateTime.now().plusSeconds(BACKOFF_SECONDS[BACKOFF_SECONDS.length - 1]));
+            return null;
+        }
+    }
+
+    /** True only when the failure proves the broker holds no copy of this send. */
+    private static boolean leftNoCopy(Exception failure) {
+        return failure instanceof PublishRejectedException || failure instanceof AmqpConnectException
+                || failure instanceof JsonProcessingException;
     }
 
     private void recoverStaleClaims(LocalDateTime now) {

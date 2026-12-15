@@ -1,5 +1,9 @@
 package io.jobcopilot.resumeassistant.application.admin;
 
+import io.jobcopilot.resumeassistant.application.user.AccountPurgeSettings;
+import io.jobcopilot.resumeassistant.domain.shared.repository.StoredFileRepository;
+import io.jobcopilot.resumeassistant.domain.user.repository.AccountPurgeRepository;
+import io.jobcopilot.resumeassistant.domain.user.repository.AccountWorkRepository;
 import io.jobcopilot.resumeassistant.api.admin.dto.AdminUserListRequest;
 import io.jobcopilot.resumeassistant.domain.admin.exception.AdminUserNotFoundException;
 import io.jobcopilot.resumeassistant.domain.admin.repository.AuditLogRepository;
@@ -47,6 +51,10 @@ class AdminUserFacadeImplTest {
     private static final UUID USER_ID = UUID.randomUUID();
 
     @Mock private UserRepository userRepository;
+    @Mock private AccountPurgeRepository purges;
+    @Mock private AccountWorkRepository works;
+    @Mock private StoredFileRepository files;
+    @Mock private AccountPurgeSettings purgeSettings;
     @Mock private UserCredentialRepository userCredentialRepository;
     @Mock private PasswordEncoder passwordEncoder;
     @Mock private AuditLogRepository auditLogRepository;

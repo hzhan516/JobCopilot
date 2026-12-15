@@ -5,20 +5,36 @@ import { useAdminStore } from '@/store/admin.store';
 import { useAuth } from '@/hooks/useAuth';
 import { AdminDeleteUserDialog } from '@/components/admin/AdminDeleteUserDialog';
 import { adminErrorMessage } from '@/utils/adminError';
-import type { AdminUser } from '@/services/adminService';
+import { PurgeTasks } from '@/components/admin/PurgeTasks';
+import { adminService, type AdminUser } from '@/services/adminService';
+import { profileService } from '@/services/profileService';
+import type { PurgeTask } from '@/types';
 
 export default function AdminUsers() {
-  const { users, userPage, userFilters, loading, fetchUsers, setUserFilters, updateUserRole, updateUserStatus, deleteUser, restoreUser } = useAdminStore();
+  const { users, userPage, userFilters, loading, fetchUsers, setUserFilters, updateUserRole, updateUserStatus, deleteUser, restoreUser, purgeUser } = useAdminStore();
   const { t } = useTranslation();
   const { user: currentUser } = useAuth();
   // The version is captured when the dialog opens, so a confirmation never applies to a newer state.
-  const [confirmation, setConfirmation] = useState<{ user: AdminUser; mode: 'delete' | 'restore' } | null>(null);
+  const [confirmation, setConfirmation] = useState<{ user: AdminUser; mode: 'delete' | 'restore' | 'purge' } | null>(null);
   const [pending, setPending] = useState(false);
   const [failure, setFailure] = useState('');
 
+  const describe = (error: unknown) => adminErrorMessage(error, t, t('admin.users.changeFailed'));
+
+  const [purgeAvailable, setPurgeAvailable] = useState(false);
+  const [purges, setPurges] = useState<PurgeTask[]>([]);
+  const purging = new Set(purges.map(task => task.userId));
+
+  const loadPurges = () => {
+    adminService.listPurges().then(setPurges).catch(error => setFailure(describe(error)));
+  };
+
   useEffect(() => { fetchUsers(); }, [userFilters.page, userFilters.size]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const describe = (error: unknown) => adminErrorMessage(error, t, t('admin.users.changeFailed'));
+  useEffect(() => {
+    profileService.deletionAvailable().then(setPurgeAvailable).catch(() => setPurgeAvailable(false));
+    loadPurges();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async (change: () => Promise<void>) => {
     setPending(true);
@@ -38,7 +54,7 @@ export default function AdminUsers() {
   const handleStatusToggle = (u: AdminUser) =>
     run(() => updateUserStatus(u.id, u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE', u.version));
 
-  const openConfirmation = (user: AdminUser, mode: 'delete' | 'restore') => {
+  const openConfirmation = (user: AdminUser, mode: 'delete' | 'restore' | 'purge') => {
     setFailure('');
     setConfirmation({ user, mode });
   };
@@ -47,19 +63,27 @@ export default function AdminUsers() {
     if (!confirmation) return;
     const { user, mode } = confirmation;
     try {
-      await (mode === 'delete' ? deleteUser : restoreUser)(user.id, password, user.version);
+      const change = { delete: deleteUser, restore: restoreUser, purge: purgeUser }[mode];
+      await change(user.id, password, user.version);
     } catch (error) {
       // Retrying a conflict with the same version can never succeed, so the dialog closes.
       if (!isAxiosError(error) || error.response?.status !== 409) throw error;
       setFailure(describe(error));
+    } finally {
+      if (mode === 'purge') loadPurges();
     }
+  };
+
+  const handleVerify = async (userId: string, password: string, evidence: string) => {
+    await adminService.verifyPurge(userId, password, evidence);
+    loadPurges();
   };
 
   return (
     <div>
       <h1 className="text-2xl font-bold mb-4">👥 Users</h1>
       {failure && <p role="alert" className="mb-3 text-sm text-red-600">{failure}</p>}
-      {users.some(u => u.status === 'DELETED') && (
+      {!purgeAvailable && users.some(u => u.status === 'DELETED') && (
         <p className="mb-3 text-sm text-gray-600">{t('admin.users.purgeUnavailable')}</p>
       )}
 
@@ -122,6 +146,8 @@ export default function AdminUsers() {
                                 {t('admin.users.delete')}
                               </button>
                             </>
+                          ) : purging.has(u.id) ? (
+                            <span className="text-xs text-gray-500">{t('admin.users.purging')}</span>
                           ) : (
                             <>
                               <button
@@ -132,9 +158,10 @@ export default function AdminUsers() {
                                 {t('admin.users.restore')}
                               </button>
                               <button
-                                disabled
-                                title={t('admin.users.purgeUnavailable')}
-                                className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 disabled:opacity-30"
+                                onClick={() => openConfirmation(u, 'purge')}
+                                disabled={pending || !purgeAvailable}
+                                title={purgeAvailable ? undefined : t('admin.users.purgeUnavailable')}
+                                className="text-xs px-2 py-1 rounded border border-red-300 text-red-600 hover:bg-red-50 disabled:opacity-30"
                               >
                                 {t('admin.users.deletePermanently')}
                               </button>
@@ -175,6 +202,7 @@ export default function AdminUsers() {
           </div>
         </>
       )}
+      <PurgeTasks tasks={purges} onRefresh={loadPurges} onVerify={handleVerify} />
       <AdminDeleteUserDialog
         open={confirmation !== null}
         email={confirmation?.user.email ?? ''}
