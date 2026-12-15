@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-12-11T04:05:18Z",
-  "updated_at": "2026-12-14T22:03:02Z",
+  "updated_at": "2026-12-15T03:04:19Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -11,9 +11,9 @@
     },
     ".env.example": {
       "role": "index",
-      "sha256": "d8d1067849fbd49c2f6dd605b35ea580e5350bb6e0af13a03b99f693794a4fbb",
-      "size": 32878,
-      "normalized_sha256": "d8d1067849fbd49c2f6dd605b35ea580e5350bb6e0af13a03b99f693794a4fbb"
+      "sha256": "79bc5ef59e0c7a3dc62d603519270ff8c9c906183cefac1937877544bc435c8f",
+      "size": 33194,
+      "normalized_sha256": "79bc5ef59e0c7a3dc62d603519270ff8c9c906183cefac1937877544bc435c8f"
     },
     ".gitattributes": {
       "role": "index",
@@ -173,9 +173,9 @@
     },
     ".skill/jobcopilot-codebase/backend-architecture.md": {
       "role": "index",
-      "sha256": "b1a6cca166375efb191757849c085768aa037549d0216c964318592c29e0e789",
-      "size": 11316,
-      "normalized_sha256": "b1a6cca166375efb191757849c085768aa037549d0216c964318592c29e0e789"
+      "sha256": "d8d0ad4fd9b5293aa381c97f72b9030f943f351c7b34e23ac6ff817310b092ae",
+      "size": 11343,
+      "normalized_sha256": "d8d0ad4fd9b5293aa381c97f72b9030f943f351c7b34e23ac6ff817310b092ae"
     },
     ".skill/jobcopilot-codebase/conventions.md": {
       "role": "index",
@@ -197,9 +197,9 @@
     },
     "AGENTS.md": {
       "role": "index",
-      "sha256": "d891e2bcc8519971416023353ecd772ad931bfb91e0f3f89658bb5fe9d52295e",
-      "size": 5509,
-      "normalized_sha256": "d891e2bcc8519971416023353ecd772ad931bfb91e0f3f89658bb5fe9d52295e"
+      "sha256": "d1c5de5e74f509ad2492f67c289541a4554553fe8c96a70e1b4c5b058cad6e0e",
+      "size": 5701,
+      "normalized_sha256": "d1c5de5e74f509ad2492f67c289541a4554553fe8c96a70e1b4c5b058cad6e0e"
     },
     "CHANGELOG.md": {
       "role": "index",
@@ -245,9 +245,9 @@
     },
     "ai-service/AGENTS.md": {
       "role": "index",
-      "sha256": "3b5448f07e876ec03aa09d0983e5b0340fd92854c868758c2c6afef815e5b0ee",
-      "size": 1831,
-      "normalized_sha256": "3b5448f07e876ec03aa09d0983e5b0340fd92854c868758c2c6afef815e5b0ee"
+      "sha256": "f46cf3879155ff1501a4789ede18a66023a5c014cb25ae9a0d2acecdcdaa0477",
+      "size": 2062,
+      "normalized_sha256": "f46cf3879155ff1501a4789ede18a66023a5c014cb25ae9a0d2acecdcdaa0477"
     },
     "ai-service/Dockerfile": {
       "role": "index",
@@ -263,9 +263,9 @@
     },
     "ai-service/app/api/admin_router.py": {
       "role": "index",
-      "sha256": "1578739cf0256764728f449c07de93e88fa953d4005d8beecb3d0e347d8a6a5b",
-      "size": 14272,
-      "normalized_sha256": "1578739cf0256764728f449c07de93e88fa953d4005d8beecb3d0e347d8a6a5b"
+      "sha256": "3eabad36821f515a5f130c11e4d14c0a9a9c611a37d4f4ef3266f6d502260e3f",
+      "size": 14673,
+      "normalized_sha256": "3eabad36821f515a5f130c11e4d14c0a9a9c611a37d4f4ef3266f6d502260e3f"
     },
     "ai-service/app/api/model_manager.py": {
       "role": "index",
@@ -299,9 +299,9 @@
     },
     "ai-service/app/infrastructure/redis/client.py": {
       "role": "index",
-      "sha256": "e037c88c554d0e62171e3d079684c4ef5e49b6a2fe29a6f5eca0579a0fc3d061",
-      "size": 1889,
-      "normalized_sha256": "e037c88c554d0e62171e3d079684c4ef5e49b6a2fe29a6f5eca0579a0fc3d061"
+      "sha256": "922ffe91f2a46180949c6ab89cb34a40c00df8fbce864298b9f33069e524ea41",
+      "size": 2499,
+      "normalized_sha256": "922ffe91f2a46180949c6ab89cb34a40c00df8fbce864298b9f33069e524ea41"
     },
     "ai-service/app/logging_setup.py": {
       "role": "index",
@@ -317,15 +317,15 @@
     },
     "ai-service/app/mq/consumer.py": {
       "role": "index",
-      "sha256": "63c1d77b65f5f8db6c3f700fe264062a8bad30de621f63f177d374e10be9de39",
-      "size": 17738,
-      "normalized_sha256": "63c1d77b65f5f8db6c3f700fe264062a8bad30de621f63f177d374e10be9de39"
+      "sha256": "83b09f43bf8c1142d88b7a32c638d033e515efdc0ac2dca8844d984f28daac0b",
+      "size": 18833,
+      "normalized_sha256": "83b09f43bf8c1142d88b7a32c638d033e515efdc0ac2dca8844d984f28daac0b"
     },
     "ai-service/app/mq/dlq_retry.py": {
       "role": "index",
-      "sha256": "b198cbdfdf3082529c59d8ca7b6344b4fb83d444c2b26307b2f04e251e340164",
-      "size": 3086,
-      "normalized_sha256": "b198cbdfdf3082529c59d8ca7b6344b4fb83d444c2b26307b2f04e251e340164"
+      "sha256": "61dfdd5fff310522e7ac1d738f9c4eb06386fcbdd75c7c131ca708775ab38b33",
+      "size": 3816,
+      "normalized_sha256": "61dfdd5fff310522e7ac1d738f9c4eb06386fcbdd75c7c131ca708775ab38b33"
     },
     "ai-service/app/mq/publisher.py": {
       "role": "index",
@@ -338,6 +338,12 @@
       "sha256": "dbbf449e2d6ca3722a9e3a26f6d5f92198144d0fe54cec2f189b40c665d7c2b7",
       "size": 5507,
       "normalized_sha256": "dbbf449e2d6ca3722a9e3a26f6d5f92198144d0fe54cec2f189b40c665d7c2b7"
+    },
+    "ai-service/app/mq/work_guard.py": {
+      "role": "index",
+      "sha256": "50799031dbc80b90f9d9503cbd434e699cf0c360c554db1cf6f280f4c144c624",
+      "size": 3529,
+      "normalized_sha256": "50799031dbc80b90f9d9503cbd434e699cf0c360c554db1cf6f280f4c144c624"
     },
     "ai-service/app/schemas.py": {
       "role": "index",
@@ -383,15 +389,15 @@
     },
     "ai-service/app/services/job_rank_service.py": {
       "role": "index",
-      "sha256": "9aa508dabeca264c0e427ef0063b52bf91960e06bf50f33c62a788021e63c68f",
-      "size": 5836,
-      "normalized_sha256": "9aa508dabeca264c0e427ef0063b52bf91960e06bf50f33c62a788021e63c68f"
+      "sha256": "f4d7ef826bf7829bee2e550cfb2499044233e2d88947a875e4be197481ae97ac",
+      "size": 5906,
+      "normalized_sha256": "f4d7ef826bf7829bee2e550cfb2499044233e2d88947a875e4be197481ae97ac"
     },
     "ai-service/app/services/llm_client.py": {
       "role": "index",
-      "sha256": "f801d109adae935e4190992286e5a34310f8ac0b887437539199c02e51100a4d",
-      "size": 16532,
-      "normalized_sha256": "f801d109adae935e4190992286e5a34310f8ac0b887437539199c02e51100a4d"
+      "sha256": "356bc56d983055cc5c3fbfd98b285d385ed8ef4024e33c726cdc53b998bf5ce1",
+      "size": 16606,
+      "normalized_sha256": "356bc56d983055cc5c3fbfd98b285d385ed8ef4024e33c726cdc53b998bf5ce1"
     },
     "ai-service/app/services/provider_readiness.py": {
       "role": "index",
@@ -419,9 +425,9 @@
     },
     "ai-service/app/services/vector_service.py": {
       "role": "index",
-      "sha256": "22544e8c7cee530c1c99cefb89b98f0447189a735d81acc83138454ca25fc206",
-      "size": 3387,
-      "normalized_sha256": "22544e8c7cee530c1c99cefb89b98f0447189a735d81acc83138454ca25fc206"
+      "sha256": "282707a68244c30f57834569a6972c0db4bb0f2312726d8bf585a592e3deeeb1",
+      "size": 3457,
+      "normalized_sha256": "282707a68244c30f57834569a6972c0db4bb0f2312726d8bf585a592e3deeeb1"
     },
     "ai-service/app/services/web_scraper.py": {
       "role": "index",
@@ -431,9 +437,9 @@
     },
     "ai-service/app/worker/consumers/feedback.py": {
       "role": "index",
-      "sha256": "665bae2d6433eec69d0b62eeab7467739f0bf92e72dbcbdbfb8910ea1a75c8a0",
-      "size": 1604,
-      "normalized_sha256": "665bae2d6433eec69d0b62eeab7467739f0bf92e72dbcbdbfb8910ea1a75c8a0"
+      "sha256": "41bcfdf13f2cd29bd975ee320c8a167b0625688475542d3fa269d9f156b00ede",
+      "size": 2026,
+      "normalized_sha256": "41bcfdf13f2cd29bd975ee320c8a167b0625688475542d3fa269d9f156b00ede"
     },
     "ai-service/app/worker/consumers/rabbitmq_setup.py": {
       "role": "index",
@@ -443,9 +449,9 @@
     },
     "ai-service/app/worker/scheduler/trainer.py": {
       "role": "index",
-      "sha256": "95e3743ca4afb813f5bd439106580fac070ad09bcc57080c84e533877d46b70e",
-      "size": 5108,
-      "normalized_sha256": "95e3743ca4afb813f5bd439106580fac070ad09bcc57080c84e533877d46b70e"
+      "sha256": "6ecf6e9d2effede665bfe60390006020cddc5aa371149d03cab3cc8fe513535c",
+      "size": 5182,
+      "normalized_sha256": "6ecf6e9d2effede665bfe60390006020cddc5aa371149d03cab3cc8fe513535c"
     },
     "ai-service/app/worker_main.py": {
       "role": "index",
@@ -497,9 +503,9 @@
     },
     "ai-service/tests/conftest.py": {
       "role": "observe",
-      "sha256": "30475e1229a8c3b6ef940e90c45c9ae698058792b2786d9f7c63506329bf8ff0",
-      "size": 13160,
-      "normalized_sha256": "30475e1229a8c3b6ef940e90c45c9ae698058792b2786d9f7c63506329bf8ff0"
+      "sha256": "a77d399f62dabd2496d169987100e685f1a21c370bda0d83d12db1a830e6107e",
+      "size": 13556,
+      "normalized_sha256": "a77d399f62dabd2496d169987100e685f1a21c370bda0d83d12db1a830e6107e"
     },
     "ai-service/tests/domain/__init__.py": {
       "role": "observe",
@@ -563,9 +569,9 @@
     },
     "ai-service/tests/mq/test_dlq_retry_broker.py": {
       "role": "observe",
-      "sha256": "16664e995032dd1001b7a333bd942c05a13866dc6ae94c4887bcf6296834509b",
-      "size": 4107,
-      "normalized_sha256": "16664e995032dd1001b7a333bd942c05a13866dc6ae94c4887bcf6296834509b"
+      "sha256": "380a09188acb0b2215274fe539bc600c09c81b05d483449e68ecfb2352aa3e09",
+      "size": 4916,
+      "normalized_sha256": "380a09188acb0b2215274fe539bc600c09c81b05d483449e68ecfb2352aa3e09"
     },
     "ai-service/tests/mq/test_publisher.py": {
       "role": "observe",
@@ -578,6 +584,12 @@
       "sha256": "76065a692b64139ebf9b33b31c25c3978bc01d0e2e3b897bbc32d987e23d317e",
       "size": 3640,
       "normalized_sha256": "76065a692b64139ebf9b33b31c25c3978bc01d0e2e3b897bbc32d987e23d317e"
+    },
+    "ai-service/tests/mq/test_work_guard.py": {
+      "role": "observe",
+      "sha256": "a7b9c1ac61b4384188dbc9503fd5f03bfffd43e95038fa2f86746b37041d5bcd",
+      "size": 3863,
+      "normalized_sha256": "a7b9c1ac61b4384188dbc9503fd5f03bfffd43e95038fa2f86746b37041d5bcd"
     },
     "ai-service/tests/services/test_compaction_service.py": {
       "role": "observe",
@@ -711,6 +723,12 @@
       "size": 2855,
       "normalized_sha256": "7fe67a75756c6c26660e507a90309a02c81453bbedf95ed8e8c994cd96e6d9fa"
     },
+    "ai-service/tests/test_feedback_removal.py": {
+      "role": "observe",
+      "sha256": "eeb0ccaffce94f157c4df3fdc4beb2ee39d41e5601de584bd999e0aa8f0d6a4a",
+      "size": 1109,
+      "normalized_sha256": "eeb0ccaffce94f157c4df3fdc4beb2ee39d41e5601de584bd999e0aa8f0d6a4a"
+    },
     "ai-service/tests/test_logging_setup.py": {
       "role": "observe",
       "sha256": "0cecc789a3a8f2215177c455e889a91ea50fa1127528e90cd9b79fdc8d1dceb3",
@@ -743,9 +761,9 @@
     },
     "ai-service/tests/worker/test_trainer.py": {
       "role": "observe",
-      "sha256": "404ff1598262d160af7812a563a5d855df233f48c1c76de95d2a0700ffff612b",
-      "size": 7638,
-      "normalized_sha256": "404ff1598262d160af7812a563a5d855df233f48c1c76de95d2a0700ffff612b"
+      "sha256": "eefae38dae7dc909c57107b4c6d363b5d726204cb8d22408305b0d54819eab03",
+      "size": 7749,
+      "normalized_sha256": "eefae38dae7dc909c57107b4c6d363b5d726204cb8d22408305b0d54819eab03"
     },
     "ai-service/tests/worker/test_worker_main.py": {
       "role": "observe",
@@ -755,9 +773,9 @@
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "cc2296f206de2805bdc9f642f37895f058dd18405054f33b7e75f8fcce42aa7c",
-      "size": 362630,
-      "normalized_sha256": "cc2296f206de2805bdc9f642f37895f058dd18405054f33b7e75f8fcce42aa7c"
+      "sha256": "bce9816134ea7bd4b3480165d53c5504a9295ac5d496c38d66e7ebb206430a88",
+      "size": 377931,
+      "normalized_sha256": "bce9816134ea7bd4b3480165d53c5504a9295ac5d496c38d66e7ebb206430a88"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -779,9 +797,9 @@
     },
     "backend/AGENTS.md": {
       "role": "index",
-      "sha256": "e3e67879d5fbb768bd37dea7d150ba00ee7c3b4bffa6aea0e0dec3890a203f88",
-      "size": 3032,
-      "normalized_sha256": "e3e67879d5fbb768bd37dea7d150ba00ee7c3b4bffa6aea0e0dec3890a203f88"
+      "sha256": "af29ee3cc5d2f1b6d692b948d81b1fa663cd153e91f375d061618c3eb8065403",
+      "size": 4111,
+      "normalized_sha256": "af29ee3cc5d2f1b6d692b948d81b1fa663cd153e91f375d061618c3eb8065403"
     },
     "backend/Dockerfile": {
       "role": "index",
@@ -824,6 +842,12 @@
       "sha256": "08f951714938b6ba2f112eff7931da7d880bb1549783e3e4d5dc6992a3f2384d",
       "size": 427,
       "normalized_sha256": "08f951714938b6ba2f112eff7931da7d880bb1549783e3e4d5dc6992a3f2384d"
+    },
+    "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/admin/dto/PurgeStatusResponse.java": {
+      "role": "index",
+      "sha256": "12d2a0ef09a9ba2eba651d98ea651524e4258e6369b3cc360712aea7af6a6736",
+      "size": 458,
+      "normalized_sha256": "12d2a0ef09a9ba2eba651d98ea651524e4258e6369b3cc360712aea7af6a6736"
     },
     "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/admin/dto/SystemStatsResponse.java": {
       "role": "index",
@@ -875,9 +899,9 @@
     },
     "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/admin/facade/AdminUserFacade.java": {
       "role": "index",
-      "sha256": "6cbab4e79fe90bd23f79ac83d75108b32536024a6123fa9ee1953ad019f1bae9",
-      "size": 1566,
-      "normalized_sha256": "6cbab4e79fe90bd23f79ac83d75108b32536024a6123fa9ee1953ad019f1bae9"
+      "sha256": "6387a749ac2807ef15214406ddc08a4a0ddd2b489fd4b2ead17ceef8266554e1",
+      "size": 2035,
+      "normalized_sha256": "6387a749ac2807ef15214406ddc08a4a0ddd2b489fd4b2ead17ceef8266554e1"
     },
     "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/common/dto/ApiResponse.java": {
       "role": "index",
@@ -929,9 +953,9 @@
     },
     "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/conversation/port/ConversationStreamPort.java": {
       "role": "index",
-      "sha256": "a85043f3114a75d069144c7047fedf9bb6d5a95125574a62b92006810d59c5be",
-      "size": 1048,
-      "normalized_sha256": "a85043f3114a75d069144c7047fedf9bb6d5a95125574a62b92006810d59c5be"
+      "sha256": "f043c8fd7d6a796f584c4adde4b5eee69dbfd58aee96dde8c92cb6794174ba76",
+      "size": 1179,
+      "normalized_sha256": "f043c8fd7d6a796f584c4adde4b5eee69dbfd58aee96dde8c92cb6794174ba76"
     },
     "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/embedding/config/EmbeddingConfig.java": {
       "role": "index",
@@ -1263,11 +1287,17 @@
       "size": 867,
       "normalized_sha256": "9c452d24fa3c618b4f1057877dd02cfe3d38ed037e70c3eb56b0dc248a7407c6"
     },
+    "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/user/dto/response/PurgeProgressResponse.java": {
+      "role": "index",
+      "sha256": "058e6cd80e9c76aa850bfe1598189b3bf8f19e46d910ebd62de0dfaff4e4344c",
+      "size": 306,
+      "normalized_sha256": "058e6cd80e9c76aa850bfe1598189b3bf8f19e46d910ebd62de0dfaff4e4344c"
+    },
     "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/user/facade/AccountFacade.java": {
       "role": "index",
-      "sha256": "06e4f997937d95844c7342027891c7a6ae5c49bdd1005a70b83228c525e25f0e",
-      "size": 485,
-      "normalized_sha256": "06e4f997937d95844c7342027891c7a6ae5c49bdd1005a70b83228c525e25f0e"
+      "sha256": "71f1f177704ae89bbc269c96f9ff5654178df4785080ff37d09f710c571d2430",
+      "size": 832,
+      "normalized_sha256": "71f1f177704ae89bbc269c96f9ff5654178df4785080ff37d09f710c571d2430"
     },
     "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/user/facade/AuthFacade.java": {
       "role": "index",
@@ -1286,6 +1316,12 @@
       "sha256": "ef96b5c77dbb3483acec2d90f5b38bfc5a644254f3519afa241588c2e6f5ce91",
       "size": 1268,
       "normalized_sha256": "ef96b5c77dbb3483acec2d90f5b38bfc5a644254f3519afa241588c2e6f5ce91"
+    },
+    "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/user/facade/WorkPermitFacade.java": {
+      "role": "index",
+      "sha256": "63c6d552a9fb392a819cbcca9d7daf6570302858c4c5b8d986adccc69c5c0f1f",
+      "size": 490,
+      "normalized_sha256": "63c6d552a9fb392a819cbcca9d7daf6570302858c4c5b8d986adccc69c5c0f1f"
     },
     "backend/api/src/main/java/io/jobcopilot/resumeassistant/api/user/service/AccountStatusService.java": {
       "role": "index",
@@ -1355,9 +1391,9 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/admin/AdminUserFacadeImpl.java": {
       "role": "index",
-      "sha256": "3ed6a87bb5beecd573a701bdb4d3f438398ce86dc6c010b1686ce17d5fc4dc80",
-      "size": 12376,
-      "normalized_sha256": "3ed6a87bb5beecd573a701bdb4d3f438398ce86dc6c010b1686ce17d5fc4dc80"
+      "sha256": "229ccb1466c6bc656078e803777d64606d92d1398fe42b1a2c850553dc5f3f63",
+      "size": 15446,
+      "normalized_sha256": "229ccb1466c6bc656078e803777d64606d92d1398fe42b1a2c850553dc5f3f63"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/admin/AdminUserInitializer.java": {
       "role": "index",
@@ -1427,9 +1463,9 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/scheduler/AiReplyTimeoutScheduler.java": {
       "role": "index",
-      "sha256": "df69fcf31c847e22c346e733bae8fb48e4ac5f09a26f9265e8594c887908b830",
-      "size": 2314,
-      "normalized_sha256": "df69fcf31c847e22c346e733bae8fb48e4ac5f09a26f9265e8594c887908b830"
+      "sha256": "8ffeaec0c7f633720f6e746465f2c46c61765d6defb0064a94f5b73b117404c8",
+      "size": 2667,
+      "normalized_sha256": "8ffeaec0c7f633720f6e746465f2c46c61765d6defb0064a94f5b73b117404c8"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/AiOptimizedResumeService.java": {
       "role": "index",
@@ -1439,15 +1475,15 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationApplicationService.java": {
       "role": "index",
-      "sha256": "5d40d099531b1529e8b188b1ad63f8660777e6d77245a0a3601381d4119e8bb9",
-      "size": 3289,
-      "normalized_sha256": "5d40d099531b1529e8b188b1ad63f8660777e6d77245a0a3601381d4119e8bb9"
+      "sha256": "8ce247006067b398a5d93663393877fbe5e21a116e3980660564cd1e4eee6401",
+      "size": 3489,
+      "normalized_sha256": "8ce247006067b398a5d93663393877fbe5e21a116e3980660564cd1e4eee6401"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationAttachmentService.java": {
       "role": "index",
-      "sha256": "cede0789019777ef4f72ad9f0ddaf41208dba748c84a57429745a3e4f8400aee",
-      "size": 4829,
-      "normalized_sha256": "cede0789019777ef4f72ad9f0ddaf41208dba748c84a57429745a3e4f8400aee"
+      "sha256": "707071a09574efc8e07dc5af8b34d2e5d460352369db673ca22f66647ae95917",
+      "size": 4848,
+      "normalized_sha256": "707071a09574efc8e07dc5af8b34d2e5d460352369db673ca22f66647ae95917"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationCompactionService.java": {
       "role": "index",
@@ -1457,9 +1493,9 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationContextService.java": {
       "role": "index",
-      "sha256": "3b0b0cc3af58fc3d2b0d32bf49ee3eb431ab24de26bcab00fc8ba64da2f4bbe7",
-      "size": 9542,
-      "normalized_sha256": "3b0b0cc3af58fc3d2b0d32bf49ee3eb431ab24de26bcab00fc8ba64da2f4bbe7"
+      "sha256": "e07446504563281219577f0d77262a34c3d41d0a2df6081f537367bef68d704d",
+      "size": 8655,
+      "normalized_sha256": "e07446504563281219577f0d77262a34c3d41d0a2df6081f537367bef68d704d"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationFailureMessageResolver.java": {
       "role": "index",
@@ -1529,9 +1565,9 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/embedding/service/VectorApplicationService.java": {
       "role": "index",
-      "sha256": "7bedc03cf52c05c22ec863fffa7a39d3c43ffb32cb7f6a3360da92fa893d2b82",
-      "size": 4346,
-      "normalized_sha256": "7bedc03cf52c05c22ec863fffa7a39d3c43ffb32cb7f6a3360da92fa893d2b82"
+      "sha256": "55a3f0696ef100850dc2041b9b25b415c3c4a80417a39052b0ad84f57f5a6894",
+      "size": 8636,
+      "normalized_sha256": "55a3f0696ef100850dc2041b9b25b415c3c4a80417a39052b0ad84f57f5a6894"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/job/JobFacadeImpl.java": {
       "role": "index",
@@ -1559,9 +1595,9 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/job/service/JobApplicationService.java": {
       "role": "index",
-      "sha256": "43ffe5caf77893f6c35f5e65bb4b7cc257ca639870ad7604551623fc84005c9a",
-      "size": 7629,
-      "normalized_sha256": "43ffe5caf77893f6c35f5e65bb4b7cc257ca639870ad7604551623fc84005c9a"
+      "sha256": "0f7fd1e7a025222587bdd869e41eab85602e29de019d950710919683a27e633d",
+      "size": 8312,
+      "normalized_sha256": "0f7fd1e7a025222587bdd869e41eab85602e29de019d950710919683a27e633d"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/job/service/JobDatasetSyncService.java": {
       "role": "index",
@@ -1685,15 +1721,15 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeApplicationService.java": {
       "role": "index",
-      "sha256": "89d0ac1038a8e0a5703ab18bc3f439667162da502c1f44beaf2a240ebc35b9b9",
-      "size": 7795,
-      "normalized_sha256": "89d0ac1038a8e0a5703ab18bc3f439667162da502c1f44beaf2a240ebc35b9b9"
+      "sha256": "6f77fd9a851997d49387deb82039a78947c832b5434057696532c60a094b98f0",
+      "size": 6416,
+      "normalized_sha256": "6f77fd9a851997d49387deb82039a78947c832b5434057696532c60a094b98f0"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeDeletionService.java": {
       "role": "index",
-      "sha256": "bea73012aef974986417c4f050e075fce6a0f939967ebe711e97fde33bc37f2b",
-      "size": 2159,
-      "normalized_sha256": "bea73012aef974986417c4f050e075fce6a0f939967ebe711e97fde33bc37f2b"
+      "sha256": "3f6cb8e7d61d414a68064b134503e187cf69125e4948fd7a1f84cb5e3ffd3d12",
+      "size": 2244,
+      "normalized_sha256": "3f6cb8e7d61d414a68064b134503e187cf69125e4948fd7a1f84cb5e3ffd3d12"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeDownloadService.java": {
       "role": "index",
@@ -1709,9 +1745,9 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeUploadHandler.java": {
       "role": "index",
-      "sha256": "ada908e3d784f8659065a1a981cbf98999dbe6e72a2a44f4d950b4ec608be32a",
-      "size": 4183,
-      "normalized_sha256": "ada908e3d784f8659065a1a981cbf98999dbe6e72a2a44f4d950b4ec608be32a"
+      "sha256": "171654b15bcbf5e84f3cec1e0bfe77244619be872249c54d000474edd876d627",
+      "size": 5167,
+      "normalized_sha256": "171654b15bcbf5e84f3cec1e0bfe77244619be872249c54d000474edd876d627"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeVersionChainManager.java": {
       "role": "index",
@@ -1745,9 +1781,9 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/shared/scheduler/OutboxRelayScheduler.java": {
       "role": "index",
-      "sha256": "9e50643276de0817cf144ab39cf88a227a49addba6572bbb5cee682430db64a6",
-      "size": 7635,
-      "normalized_sha256": "9e50643276de0817cf144ab39cf88a227a49addba6572bbb5cee682430db64a6"
+      "sha256": "dcf2195fd35353e41c2dff653ea84999efb5e8f8adeac35480425050cab7bc40",
+      "size": 10529,
+      "normalized_sha256": "dcf2195fd35353e41c2dff653ea84999efb5e8f8adeac35480425050cab7bc40"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/tracking/TrackingFacadeImpl.java": {
       "role": "index",
@@ -1809,17 +1845,29 @@
       "size": 2814,
       "normalized_sha256": "61747dd638f91b6b0aa8352699c177a5f76305b0326a74a970f5d594624badee"
     },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/AccountDataCleaner.java": {
+      "role": "index",
+      "sha256": "b5f35e8b070319277cfbbd6366c618dbd486748860cf62f6ad55d9c18eac3b78",
+      "size": 2476,
+      "normalized_sha256": "b5f35e8b070319277cfbbd6366c618dbd486748860cf62f6ad55d9c18eac3b78"
+    },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/AccountDeletionService.java": {
       "role": "index",
-      "sha256": "5ccfd681eecaa65c5246debc9e7ce9a6a91e386de7c4256e31899e3760a06147",
-      "size": 1865,
-      "normalized_sha256": "5ccfd681eecaa65c5246debc9e7ce9a6a91e386de7c4256e31899e3760a06147"
+      "sha256": "619900cec435bfc07b8bc25fe6e1baa01ba713ab58f3318f0013350829a63577",
+      "size": 4317,
+      "normalized_sha256": "619900cec435bfc07b8bc25fe6e1baa01ba713ab58f3318f0013350829a63577"
     },
-    "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/AccountPurgeService.java": {
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/AccountPurgeSettings.java": {
       "role": "index",
-      "sha256": "7df106a58fd324d6290f49e17cd470e1181de74ef8a63708c6249ea6f186be7e",
-      "size": 1845,
-      "normalized_sha256": "7df106a58fd324d6290f49e17cd470e1181de74ef8a63708c6249ea6f186be7e"
+      "sha256": "b8c047f78187e90946612a222ee621847797dfcee2abcc5b313b3fd4eaca89bd",
+      "size": 1634,
+      "normalized_sha256": "b8c047f78187e90946612a222ee621847797dfcee2abcc5b313b3fd4eaca89bd"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/AccountPurgeWorker.java": {
+      "role": "index",
+      "sha256": "7b0e6e7930583a87560b01b8325cfeffa26a13539e433474e0b7331d14f5c115",
+      "size": 6812,
+      "normalized_sha256": "7b0e6e7930583a87560b01b8325cfeffa26a13539e433474e0b7331d14f5c115"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/AccountStatusServiceImpl.java": {
       "role": "index",
@@ -1844,6 +1892,24 @@
       "sha256": "1b75696cabfb42f725dc54e43b9401e4ab31a92eb63fe70b4f02db8e321dd02f",
       "size": 2808,
       "normalized_sha256": "1b75696cabfb42f725dc54e43b9401e4ab31a92eb63fe70b4f02db8e321dd02f"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/PurgeBlockedException.java": {
+      "role": "index",
+      "sha256": "4c053259277ea349bcfad08adb979b76263b2b5dc94e39f62cba77a76a2987cd",
+      "size": 389,
+      "normalized_sha256": "4c053259277ea349bcfad08adb979b76263b2b5dc94e39f62cba77a76a2987cd"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/TrackedFileStore.java": {
+      "role": "index",
+      "sha256": "9c9725cf4287a670780d32c4641a3b8ee89d45420a4f5536696adab83f68e157",
+      "size": 1930,
+      "normalized_sha256": "9c9725cf4287a670780d32c4641a3b8ee89d45420a4f5536696adab83f68e157"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/WorkPermitService.java": {
+      "role": "index",
+      "sha256": "684de5e02c686e78042123936785938dc85f086cf2d1afa5812686c3233bd55c",
+      "size": 2324,
+      "normalized_sha256": "684de5e02c686e78042123936785938dc85f086cf2d1afa5812686c3233bd55c"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/application/user/command/LoginByEmailCommand.java": {
       "role": "index",
@@ -1913,33 +1979,81 @@
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/config/security/SecurityConfig.java": {
       "role": "index",
-      "sha256": "74abd8ae61a809d397b90e09d34e3988920128698f83885e1dfbd22e150be826",
-      "size": 2907,
-      "normalized_sha256": "74abd8ae61a809d397b90e09d34e3988920128698f83885e1dfbd22e150be826"
+      "sha256": "9d0d9286b40f01e0240f6cdf8b06ad290d9cab59794e8c53aaa2c42a3420d085",
+      "size": 3335,
+      "normalized_sha256": "9d0d9286b40f01e0240f6cdf8b06ad290d9cab59794e8c53aaa2c42a3420d085"
     },
     "backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/AiChatSchemaHealthIndicator.java": {
       "role": "index",
-      "sha256": "8de95bec82b906c3feb47476d4df1e08f32bb7cb35c55edaf40294d183591bca",
-      "size": 4324,
-      "normalized_sha256": "8de95bec82b906c3feb47476d4df1e08f32bb7cb35c55edaf40294d183591bca"
+      "sha256": "cc5f533bce07cf36cc55357c01a077c2f230d217d021e158684c4b4de5b84cc7",
+      "size": 7828,
+      "normalized_sha256": "cc5f533bce07cf36cc55357c01a077c2f230d217d021e158684c4b4de5b84cc7"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/schema/KnownSchemas.java": {
+      "role": "index",
+      "sha256": "89aa31ad7fbd0f18a46adb620ee682fd16c22c7317b11806658710a258bb1f78",
+      "size": 3069,
+      "normalized_sha256": "89aa31ad7fbd0f18a46adb620ee682fd16c22c7317b11806658710a258bb1f78"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/schema/SchemaCatalog.java": {
+      "role": "index",
+      "sha256": "5d4f6307df776cfdec5370984db6fe8233ca12de7fe5ffc43fcc93376e5e5ead",
+      "size": 5953,
+      "normalized_sha256": "5d4f6307df776cfdec5370984db6fe8233ca12de7fe5ffc43fcc93376e5e5ead"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/schema/SchemaUpgradeCommand.java": {
+      "role": "index",
+      "sha256": "370505323f69cc0ee74bf5cd0b52f5f9c03c9875b50e343295f534def311bb3a",
+      "size": 1811,
+      "normalized_sha256": "370505323f69cc0ee74bf5cd0b52f5f9c03c9875b50e343295f534def311bb3a"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/schema/SchemaUpgradeConfiguration.java": {
+      "role": "index",
+      "sha256": "2d4157dc315f12fa089f5bde2201f6932ee4a3d99c52892208e37941e9eb3578",
+      "size": 1040,
+      "normalized_sha256": "2d4157dc315f12fa089f5bde2201f6932ee4a3d99c52892208e37941e9eb3578"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/schema/SchemaUpgradeException.java": {
+      "role": "index",
+      "sha256": "91a4ae24bbf21aecf17e60b3bcb30f8a310a875071023ce31ba6dc102a469dce",
+      "size": 417,
+      "normalized_sha256": "91a4ae24bbf21aecf17e60b3bcb30f8a310a875071023ce31ba6dc102a469dce"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/schema/SchemaUpgrader.java": {
+      "role": "index",
+      "sha256": "f8acb5e076e4a5e0b8d7b0e1800e0087be6877b80e5d456ae0e8da16ba78c668",
+      "size": 12878,
+      "normalized_sha256": "f8acb5e076e4a5e0b8d7b0e1800e0087be6877b80e5d456ae0e8da16ba78c668"
+    },
+    "backend/app/src/main/java/io/jobcopilot/resumeassistant/configuration/schema/UpgradeSettings.java": {
+      "role": "index",
+      "sha256": "022f960f4db6a37795073c4d4e189fe64d9f2b3a63542a9f3578c176f785b465",
+      "size": 3404,
+      "normalized_sha256": "022f960f4db6a37795073c4d4e189fe64d9f2b3a63542a9f3578c176f785b465"
+    },
+    "backend/app/src/main/resources/META-INF/spring.factories": {
+      "role": "index",
+      "sha256": "7289e52501e4d51e14a9e8ea658797d56e47fce2aeea01ae18c462737bc0657c",
+      "size": 119,
+      "normalized_sha256": "7289e52501e4d51e14a9e8ea658797d56e47fce2aeea01ae18c462737bc0657c"
     },
     "backend/app/src/main/resources/application-dev.yml": {
       "role": "index",
-      "sha256": "f947d3170903b5c6c5887b70ab984e9624c21726b3aea609c518ea02d6e77052",
-      "size": 9111,
-      "normalized_sha256": "f947d3170903b5c6c5887b70ab984e9624c21726b3aea609c518ea02d6e77052"
+      "sha256": "ac63dbffacca847980d134384264fa2cc5d289dc29db54aae2f07a84754fd88d",
+      "size": 8842,
+      "normalized_sha256": "ac63dbffacca847980d134384264fa2cc5d289dc29db54aae2f07a84754fd88d"
     },
     "backend/app/src/main/resources/application-prod.yml": {
       "role": "index",
-      "sha256": "b6a306140779dd5cb3d0044ccc2400e58f1eca81fb506c1ea2e02bd2fc22b5c4",
-      "size": 5875,
-      "normalized_sha256": "b6a306140779dd5cb3d0044ccc2400e58f1eca81fb506c1ea2e02bd2fc22b5c4"
+      "sha256": "55f4d8c4e424952a4fc32785bf7c499ec9c418e52da8490f572f55fb0a304716",
+      "size": 5229,
+      "normalized_sha256": "55f4d8c4e424952a4fc32785bf7c499ec9c418e52da8490f572f55fb0a304716"
     },
     "backend/app/src/main/resources/application.yml": {
       "role": "index",
-      "sha256": "14dc899dc7a66a5a4369b334d62a94c126176aef55eb50dc68f70f89b1f18eb9",
-      "size": 2090,
-      "normalized_sha256": "14dc899dc7a66a5a4369b334d62a94c126176aef55eb50dc68f70f89b1f18eb9"
+      "sha256": "6decf367c7d441b7e407181970b0265c4cc22c948646d7d04bad6290696896bf",
+      "size": 2779,
+      "normalized_sha256": "6decf367c7d441b7e407181970b0265c4cc22c948646d7d04bad6290696896bf"
     },
     "backend/app/src/main/resources/db/init-db.sh": {
       "role": "index",
@@ -1949,15 +2063,15 @@
     },
     "backend/app/src/main/resources/db/init.sql": {
       "role": "index",
-      "sha256": "3eda2cd511e572ad33b3a58ba54380454ed5e164810c06923d4ab5083f27812c",
-      "size": 26561,
-      "normalized_sha256": "3eda2cd511e572ad33b3a58ba54380454ed5e164810c06923d4ab5083f27812c"
+      "sha256": "9c7a230071a63b3d98e2dc0e9bf0988e7a2cf3391f99671e1ceab87b32defec9",
+      "size": 39795,
+      "normalized_sha256": "9c7a230071a63b3d98e2dc0e9bf0988e7a2cf3391f99671e1ceab87b32defec9"
     },
     "backend/app/src/main/resources/db/migration/README.md": {
       "role": "index",
-      "sha256": "a51487d05f58756b8f0abfe533c5c3a3b2aa772d3e2d6a77d2bedab167e1c11f",
-      "size": 1377,
-      "normalized_sha256": "a51487d05f58756b8f0abfe533c5c3a3b2aa772d3e2d6a77d2bedab167e1c11f"
+      "sha256": "49ea1094948acfda62b8b15d352f3df050bb14fe89b44517f5eb4d1dd19bdf2e",
+      "size": 1912,
+      "normalized_sha256": "49ea1094948acfda62b8b15d352f3df050bb14fe89b44517f5eb4d1dd19bdf2e"
     },
     "backend/app/src/main/resources/db/migration/V10__init_job_match_results.sql": {
       "role": "index",
@@ -2109,6 +2223,18 @@
       "size": 714,
       "normalized_sha256": "1aa01dc6ff8976a5aba35ec5ebd6f80b1c7779686f0e9e0cc364f492778edc02"
     },
+    "backend/app/src/main/resources/db/migration/V33__converge_legacy_schemas.sql": {
+      "role": "index",
+      "sha256": "052cfbd6668fa3d5bae2ece8f056c9ecc3cd8c000a54b32c8b8637100c9f0b6a",
+      "size": 3366,
+      "normalized_sha256": "052cfbd6668fa3d5bae2ece8f056c9ecc3cd8c000a54b32c8b8637100c9f0b6a"
+    },
+    "backend/app/src/main/resources/db/migration/V34__account_purge.sql": {
+      "role": "index",
+      "sha256": "7c9a529a15dc83a4b9f84cd608ca61762ebb724c3502d47a490fab64b036d3db",
+      "size": 12387,
+      "normalized_sha256": "7c9a529a15dc83a4b9f84cd608ca61762ebb724c3502d47a490fab64b036d3db"
+    },
     "backend/app/src/main/resources/db/migration/V3__init_job.sql": {
       "role": "index",
       "sha256": "7444ae1610766f43caec43442b45832c5f35e4cbe7e403bc2523a7e6c059f4ec",
@@ -2151,6 +2277,12 @@
       "size": 1943,
       "normalized_sha256": "aaee38410bf4b4b8a7f3517bc94b753520c221087afc229a5549021a5c5b9924"
     },
+    "backend/app/src/main/resources/db/schema/known-states.txt": {
+      "role": "index",
+      "sha256": "76450ad68c3674d38d6448b7cb60b91e0dd6f517d6405bf52a0716424f0bd5b5",
+      "size": 40912,
+      "normalized_sha256": "76450ad68c3674d38d6448b7cb60b91e0dd6f517d6405bf52a0716424f0bd5b5"
+    },
     "backend/app/src/main/resources/logback-spring.xml": {
       "role": "index",
       "sha256": "0c589270aaf6793aaf2a0daff1a5b421d5ec7a2faf9ee436fd83edf520605588",
@@ -2159,27 +2291,27 @@
     },
     "backend/app/src/main/resources/messages.properties": {
       "role": "index",
-      "sha256": "cb06392c9cb54af3224fb00fadc23d8716ee6e9fb5daa0adbdeaf1fd0132aa3c",
-      "size": 6850,
-      "normalized_sha256": "cb06392c9cb54af3224fb00fadc23d8716ee6e9fb5daa0adbdeaf1fd0132aa3c"
+      "sha256": "a3ce7da71fed9a1c979d8f84bf8aa7986f1d9f88cd70096decc6e95a06bfeb20",
+      "size": 7019,
+      "normalized_sha256": "a3ce7da71fed9a1c979d8f84bf8aa7986f1d9f88cd70096decc6e95a06bfeb20"
     },
     "backend/app/src/main/resources/messages_en.properties": {
       "role": "index",
-      "sha256": "f596f5ef7cc3ab994b50fe758746682854a9c79da8a55026f5e67880a688a743",
-      "size": 5910,
-      "normalized_sha256": "f596f5ef7cc3ab994b50fe758746682854a9c79da8a55026f5e67880a688a743"
+      "sha256": "534fc7bbdad6da30eb22e8d67ebcb60457b4fe66dca96a9a7515a9cf7114ff10",
+      "size": 6079,
+      "normalized_sha256": "534fc7bbdad6da30eb22e8d67ebcb60457b4fe66dca96a9a7515a9cf7114ff10"
     },
     "backend/app/src/main/resources/messages_zh_CN.properties": {
       "role": "index",
-      "sha256": "51e4a68235f24f7623b48a789f4cfbcf860fc8f08389f10e93cb1e5b27150d26",
-      "size": 6323,
-      "normalized_sha256": "51e4a68235f24f7623b48a789f4cfbcf860fc8f08389f10e93cb1e5b27150d26"
+      "sha256": "6ddc159bbd3da6d65ec088358e3ffa62689a71c59c16f6ade97b3b043f506ffe",
+      "size": 6468,
+      "normalized_sha256": "6ddc159bbd3da6d65ec088358e3ffa62689a71c59c16f6ade97b3b043f506ffe"
     },
     "backend/app/src/main/resources/messages_zh_TW.properties": {
       "role": "index",
-      "sha256": "e1b50ecd50e79d7078f52796ce7b9be20db9e32157efd13ceda12fc60994a1ad",
-      "size": 6283,
-      "normalized_sha256": "e1b50ecd50e79d7078f52796ce7b9be20db9e32157efd13ceda12fc60994a1ad"
+      "sha256": "740a632409e39cecffc0989adb4ae4cf60bc6d919317ffe320371a1d8269e2ae",
+      "size": 6428,
+      "normalized_sha256": "740a632409e39cecffc0989adb4ae4cf60bc6d919317ffe320371a1d8269e2ae"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/admin/AdminConfigFacadeImplTest.java": {
       "role": "index",
@@ -2201,9 +2333,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/admin/AdminUserFacadeImplTest.java": {
       "role": "index",
-      "sha256": "ed7f771fba125e80dafc319d94ba8250c1d407d35aa82e72a07915277b89e8e2",
-      "size": 12955,
-      "normalized_sha256": "ed7f771fba125e80dafc319d94ba8250c1d407d35aa82e72a07915277b89e8e2"
+      "sha256": "68a139b00238228c0821524e0cec3c3d245e5fdbb0eb43a60be11657ca86b49e",
+      "size": 13478,
+      "normalized_sha256": "68a139b00238228c0821524e0cec3c3d245e5fdbb0eb43a60be11657ca86b49e"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/admin/AdminUserInitializerTest.java": {
       "role": "index",
@@ -2231,9 +2363,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/conversation/AiReplyFailureRecordingTest.java": {
       "role": "index",
-      "sha256": "9a7fb140d7bd58185e140bcdf7a30a1ba889d1da0e8ece6ad6c42645fdbb8e37",
-      "size": 3259,
-      "normalized_sha256": "9a7fb140d7bd58185e140bcdf7a30a1ba889d1da0e8ece6ad6c42645fdbb8e37"
+      "sha256": "95601ae51935feacddab19b88e6eaf1801643d9447221ccaf327974c64e853ba",
+      "size": 3396,
+      "normalized_sha256": "95601ae51935feacddab19b88e6eaf1801643d9447221ccaf327974c64e853ba"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/conversation/ConversationFacadeImplTest.java": {
       "role": "index",
@@ -2243,15 +2375,15 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationApplicationServiceTest.java": {
       "role": "index",
-      "sha256": "ac009841c4b3d3d5268e9f632b51bfa36c5790b2ccd90379290dce91a8ef5f59",
-      "size": 31434,
-      "normalized_sha256": "ac009841c4b3d3d5268e9f632b51bfa36c5790b2ccd90379290dce91a8ef5f59"
+      "sha256": "c64024f18f5ebec83ac66bbe14ba28ef215a05586c467be77805ab0358a29430",
+      "size": 31682,
+      "normalized_sha256": "c64024f18f5ebec83ac66bbe14ba28ef215a05586c467be77805ab0358a29430"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationContextServiceTest.java": {
       "role": "index",
-      "sha256": "8d2d4ad23fe11724ecfaa3cc2f5a64e5a1c3e8000d123604cd3931703b3e5d1c",
-      "size": 4696,
-      "normalized_sha256": "8d2d4ad23fe11724ecfaa3cc2f5a64e5a1c3e8000d123604cd3931703b3e5d1c"
+      "sha256": "c0bffbf3b99ef8e15024f8db2b52ab6d46fdbfbce6aacdf8bd349ca763e4c344",
+      "size": 3597,
+      "normalized_sha256": "c0bffbf3b99ef8e15024f8db2b52ab6d46fdbfbce6aacdf8bd349ca763e4c344"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/conversation/service/ConversationFailureMessageResolverTest.java": {
       "role": "index",
@@ -2303,9 +2435,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/embedding/service/VectorApplicationServiceTest.java": {
       "role": "index",
-      "sha256": "f479fdd1638a8613ce7eff31c464763a1c1009bb7d9f9cac5d877e5109c55b17",
-      "size": 6960,
-      "normalized_sha256": "f479fdd1638a8613ce7eff31c464763a1c1009bb7d9f9cac5d877e5109c55b17"
+      "sha256": "77c799987d1aab1b0b7aae961c9c9dbd6e462b37fea76ada6f64d37a425ec63c",
+      "size": 10749,
+      "normalized_sha256": "77c799987d1aab1b0b7aae961c9c9dbd6e462b37fea76ada6f64d37a425ec63c"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/job/service/JobAccessControlTest.java": {
       "role": "index",
@@ -2315,9 +2447,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/job/service/JobApplicationServiceTest.java": {
       "role": "index",
-      "sha256": "f63afc2f676696de61a03df6fe8b27f175e0cf7f8720eead7e9ed5fd003ea7cc",
-      "size": 12178,
-      "normalized_sha256": "f63afc2f676696de61a03df6fe8b27f175e0cf7f8720eead7e9ed5fd003ea7cc"
+      "sha256": "e89567b7e017061e66169b1306f4d3d46c661179ed2c419bb44fd3fb3d6d55ce",
+      "size": 13485,
+      "normalized_sha256": "e89567b7e017061e66169b1306f4d3d46c661179ed2c419bb44fd3fb3d6d55ce"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/job/service/JobDatasetSyncServiceTest.java": {
       "role": "index",
@@ -2357,15 +2489,15 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeApplicationServiceTest.java": {
       "role": "index",
-      "sha256": "23126bcb496f341234e437640072246b1ec3a0f26e7d68b527cebce34be978c2",
-      "size": 27806,
-      "normalized_sha256": "23126bcb496f341234e437640072246b1ec3a0f26e7d68b527cebce34be978c2"
+      "sha256": "2c847eda0765978520d90fd0b1a61758314c65afd179fbda6b85ce9d631051c9",
+      "size": 28213,
+      "normalized_sha256": "2c847eda0765978520d90fd0b1a61758314c65afd179fbda6b85ce9d631051c9"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeDeletionServiceTest.java": {
       "role": "index",
-      "sha256": "8028f603d8c7cd8d4c633d98451db8fc07e6747aefc8170ded283b3183c34e01",
-      "size": 5966,
-      "normalized_sha256": "8028f603d8c7cd8d4c633d98451db8fc07e6747aefc8170ded283b3183c34e01"
+      "sha256": "5597794542386b4683970fb30130740a32585585c6334bfa41ff3b5fcc75a242",
+      "size": 5014,
+      "normalized_sha256": "5597794542386b4683970fb30130740a32585585c6334bfa41ff3b5fcc75a242"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeDownloadServiceTest.java": {
       "role": "index",
@@ -2381,9 +2513,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeUploadHandlerTest.java": {
       "role": "index",
-      "sha256": "4619190e5ee17c670f4d3b46700ee97fa2ec81307df47c3f5b567602f8edc756",
-      "size": 13694,
-      "normalized_sha256": "4619190e5ee17c670f4d3b46700ee97fa2ec81307df47c3f5b567602f8edc756"
+      "sha256": "162a598b9186ef4e941981c4d27f3d751cb147561a8ed21f9d5f6da7962e4917",
+      "size": 15477,
+      "normalized_sha256": "162a598b9186ef4e941981c4d27f3d751cb147561a8ed21f9d5f6da7962e4917"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/resume/service/ResumeVersionChainManagerTest.java": {
       "role": "index",
@@ -2405,9 +2537,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/shared/scheduler/OutboxRelaySchedulerTest.java": {
       "role": "index",
-      "sha256": "656066bfa27478171c244d03737fee783b59c4997dc661f8192d1a6a2852b4bd",
-      "size": 4444,
-      "normalized_sha256": "656066bfa27478171c244d03737fee783b59c4997dc661f8192d1a6a2852b4bd"
+      "sha256": "019abd1307d91d14d848b4a94d1e2287df29b3a1937c48c8f69e0877d7cd835b",
+      "size": 7398,
+      "normalized_sha256": "019abd1307d91d14d848b4a94d1e2287df29b3a1937c48c8f69e0877d7cd835b"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/tracking/TrackingFacadeImplTest.java": {
       "role": "index",
@@ -2429,15 +2561,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/user/AccountDeletionServiceTest.java": {
       "role": "index",
-      "sha256": "f986a45724db291efc6c0a0e915bc806dcdbed9f01c607553b67b4a9543d5601",
-      "size": 2234,
-      "normalized_sha256": "f986a45724db291efc6c0a0e915bc806dcdbed9f01c607553b67b4a9543d5601"
-    },
-    "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/user/AccountPurgeServiceTest.java": {
-      "role": "index",
-      "sha256": "885d983b49c63c9789d57f5a549cb0b3839123796144a047d82af6dc17c6b85a",
-      "size": 1638,
-      "normalized_sha256": "885d983b49c63c9789d57f5a549cb0b3839123796144a047d82af6dc17c6b85a"
+      "sha256": "d0be095a9ccb3971cf34853c1a14578e131322c414664cf3cce701b84aa29f99",
+      "size": 3742,
+      "normalized_sha256": "d0be095a9ccb3971cf34853c1a14578e131322c414664cf3cce701b84aa29f99"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/user/AccountStatusServiceImplTest.java": {
       "role": "index",
@@ -2450,6 +2576,12 @@
       "sha256": "65bfc84393b1e137c98797c958eaa91d187e0ed0303a5b1418492326eb668e08",
       "size": 7821,
       "normalized_sha256": "65bfc84393b1e137c98797c958eaa91d187e0ed0303a5b1418492326eb668e08"
+    },
+    "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/user/InternalWorkKeyTest.java": {
+      "role": "index",
+      "sha256": "92a37f23859457d6c78fa770bcd30d94f5f5a2ccf605a1d4dd7c570a0c58c038",
+      "size": 1174,
+      "normalized_sha256": "92a37f23859457d6c78fa770bcd30d94f5f5a2ccf605a1d4dd7c570a0c58c038"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/application/user/ProfileFacadeImplTest.java": {
       "role": "index",
@@ -2489,9 +2621,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/configuration/DatabaseReadTimeoutConfigTest.java": {
       "role": "index",
-      "sha256": "91da6b0ee03005c390aa85094a8823ced1abfc40f06758bbfed4b53d9968c0f7",
-      "size": 1868,
-      "normalized_sha256": "91da6b0ee03005c390aa85094a8823ced1abfc40f06758bbfed4b53d9968c0f7"
+      "sha256": "c8236dfe248f9ac6edfe842ec96306e8b8a2af0a4d34a812f68c95b37cb06430",
+      "size": 2013,
+      "normalized_sha256": "c8236dfe248f9ac6edfe842ec96306e8b8a2af0a4d34a812f68c95b37cb06430"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/configuration/LogStreamRoutingTest.java": {
       "role": "index",
@@ -2499,11 +2631,47 @@
       "size": 1797,
       "normalized_sha256": "7f7ebd3ccef6412465d116f758b15b6a1e065ef81cd69eac85aaf1652c815db7"
     },
+    "backend/app/src/test/java/io/jobcopilot/resumeassistant/configuration/schema/FlywayMigrationCompatibilityTest.java": {
+      "role": "index",
+      "sha256": "4d6f4911e708e4363a46eb9b4adfc9f1e7cadc6238ef9fac161832fee3f32ba6",
+      "size": 22618,
+      "normalized_sha256": "4d6f4911e708e4363a46eb9b4adfc9f1e7cadc6238ef9fac161832fee3f32ba6"
+    },
+    "backend/app/src/test/java/io/jobcopilot/resumeassistant/configuration/schema/KnownSchemasTest.java": {
+      "role": "index",
+      "sha256": "e394bd750213e1ca16684f9630a0fc7bd5acc99e25dbe75fac9c6bcb03ab0a72",
+      "size": 7095,
+      "normalized_sha256": "e394bd750213e1ca16684f9630a0fc7bd5acc99e25dbe75fac9c6bcb03ab0a72"
+    },
+    "backend/app/src/test/java/io/jobcopilot/resumeassistant/configuration/schema/SchemaUpgradeEntryPointTest.java": {
+      "role": "index",
+      "sha256": "bbc7a414d512c2c3b49d76612f8c42b5866b600a552bd9c0db43cce50b0d33d5",
+      "size": 4211,
+      "normalized_sha256": "bbc7a414d512c2c3b49d76612f8c42b5866b600a552bd9c0db43cce50b0d33d5"
+    },
+    "backend/app/src/test/java/io/jobcopilot/resumeassistant/configuration/schema/UpgradeSettingsTest.java": {
+      "role": "index",
+      "sha256": "dfe619a458fa7b579c7747e02477af71f26dcdc1b9578d0354995dc0c963086f",
+      "size": 3722,
+      "normalized_sha256": "dfe619a458fa7b579c7747e02477af71f26dcdc1b9578d0354995dc0c963086f"
+    },
+    "backend/app/src/test/java/io/jobcopilot/resumeassistant/infrastructure/messaging/BrokerPurgeAdapterTest.java": {
+      "role": "index",
+      "sha256": "3f8b83612d670612b7052fadeb48243b64f06aa7ad1a8818cb63b85423aa900f",
+      "size": 3444,
+      "normalized_sha256": "3f8b83612d670612b7052fadeb48243b64f06aa7ad1a8818cb63b85423aa900f"
+    },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/integration/AbstractIntegrationTest.java": {
       "role": "index",
-      "sha256": "7efb50432275c628951aa0b90521cdb490043d97770f140c70de75f3c09b3d7b",
-      "size": 4690,
-      "normalized_sha256": "7efb50432275c628951aa0b90521cdb490043d97770f140c70de75f3c09b3d7b"
+      "sha256": "689f04814fbec9ebc0a2a1e4679dda7951fede96e77c7259176dc389c3879a61",
+      "size": 4924,
+      "normalized_sha256": "689f04814fbec9ebc0a2a1e4679dda7951fede96e77c7259176dc389c3879a61"
+    },
+    "backend/app/src/test/java/io/jobcopilot/resumeassistant/integration/AccountPurgeIntegrationTest.java": {
+      "role": "index",
+      "sha256": "9ab403449e21d5e7e32ceefe7246364a0baced66e8bffcb7860c430f03809ea1",
+      "size": 57029,
+      "normalized_sha256": "9ab403449e21d5e7e32ceefe7246364a0baced66e8bffcb7860c430f03809ea1"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/integration/AdminAuthorityConcurrencyIntegrationTest.java": {
       "role": "index",
@@ -2513,9 +2681,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/integration/AdminConfigPersistenceIntegrationTest.java": {
       "role": "index",
-      "sha256": "7204786501910b7f2bb81717a7a920456ba79f0456af876da8ccc7f1e90ad435",
-      "size": 1828,
-      "normalized_sha256": "7204786501910b7f2bb81717a7a920456ba79f0456af876da8ccc7f1e90ad435"
+      "sha256": "87e334d0e5ff71c443688bcdfef7788c710536b113a27224e0c531f2ae43c27f",
+      "size": 1935,
+      "normalized_sha256": "87e334d0e5ff71c443688bcdfef7788c710536b113a27224e0c531f2ae43c27f"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/integration/AdminDeletionAndAuthorityHttpIntegrationTest.java": {
       "role": "index",
@@ -2535,17 +2703,11 @@
       "size": 6167,
       "normalized_sha256": "1f0c8ef828eca43e469ca2129fd0de8a20b37c6d53bb11dadbe858376a5f2c58"
     },
-    "backend/app/src/test/java/io/jobcopilot/resumeassistant/integration/FlywayMigrationCompatibilityTest.java": {
-      "role": "index",
-      "sha256": "8a46e344be7f8774239b279b0489f8c95c6129a5254d0b1a0dba0b826eb57093",
-      "size": 6197,
-      "normalized_sha256": "8a46e344be7f8774239b279b0489f8c95c6129a5254d0b1a0dba0b826eb57093"
-    },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/integration/HibernateVectorIntegrationTest.java": {
       "role": "index",
-      "sha256": "aa57a178c4e223c31e1ded7443d20213f4768a8bf37c95df34e9f9623d87e0e7",
-      "size": 6151,
-      "normalized_sha256": "aa57a178c4e223c31e1ded7443d20213f4768a8bf37c95df34e9f9623d87e0e7"
+      "sha256": "b80ddcdf37fccd91a25b65e892dab980eeb1491bb071baa5491c55678692ab93",
+      "size": 6207,
+      "normalized_sha256": "b80ddcdf37fccd91a25b65e892dab980eeb1491bb071baa5491c55678692ab93"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/integration/OperationalErrorIntegrationTest.java": {
       "role": "index",
@@ -2573,9 +2735,9 @@
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/integration/UserDataPurgerIntegrationTest.java": {
       "role": "index",
-      "sha256": "b699f1f75e82b2b162515668245ef6e94180fec4396c28575d300ce7018382c6",
-      "size": 8101,
-      "normalized_sha256": "b699f1f75e82b2b162515668245ef6e94180fec4396c28575d300ce7018382c6"
+      "sha256": "21c60ad9a4d8bbbd1e6a4860f116cb2740415fc8294919490e3f470de91fda6e",
+      "size": 7870,
+      "normalized_sha256": "21c60ad9a4d8bbbd1e6a4860f116cb2740415fc8294919490e3f470de91fda6e"
     },
     "backend/app/src/test/java/io/jobcopilot/resumeassistant/trigger/http/controller/job/JobControllerTest.java": {
       "role": "index",
@@ -3011,9 +3173,9 @@
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/entity/OutboxMessage.java": {
       "role": "index",
-      "sha256": "ee0e500e18c3316f27ad9809a4c4515ee37abe94a0d3170e0bcb72e62ddab1f0",
-      "size": 4036,
-      "normalized_sha256": "ee0e500e18c3316f27ad9809a4c4515ee37abe94a0d3170e0bcb72e62ddab1f0"
+      "sha256": "d126fe492de895098a69d750f96f857330cd7a37a9f22046aa8f5d235037dac2",
+      "size": 4755,
+      "normalized_sha256": "d126fe492de895098a69d750f96f857330cd7a37a9f22046aa8f5d235037dac2"
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/event/ai/AiResultEvent.java": {
       "role": "index",
@@ -3099,11 +3261,29 @@
       "size": 1460,
       "normalized_sha256": "4f2845ffeebffd7b86a12a893d88f5c0cf19db63269523b4da9cdbd418d99d02"
     },
+    "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/port/BrokerPurgePort.java": {
+      "role": "index",
+      "sha256": "70919c15798be599eb363b621267aff7d8ad9855ab5ceb20741ef870116532da",
+      "size": 351,
+      "normalized_sha256": "70919c15798be599eb363b621267aff7d8ad9855ab5ceb20741ef870116532da"
+    },
+    "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/port/FeedbackSamplePort.java": {
+      "role": "index",
+      "sha256": "3e2bd13b84a2a08b0b31f2f2466fd1dcbabe38e2627497620ea875ab2f079e5b",
+      "size": 246,
+      "normalized_sha256": "3e2bd13b84a2a08b0b31f2f2466fd1dcbabe38e2627497620ea875ab2f079e5b"
+    },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/repository/OutboxMessageRepository.java": {
       "role": "index",
-      "sha256": "757f5091e80251ddd37a7c15f467fad03ab052425850ac009292db9ad69616ea",
-      "size": 1096,
-      "normalized_sha256": "757f5091e80251ddd37a7c15f467fad03ab052425850ac009292db9ad69616ea"
+      "sha256": "b18ea62b484885f6974a061cdebb22db100b8d1ff876d2b76cc34d8b8c7d3718",
+      "size": 1599,
+      "normalized_sha256": "b18ea62b484885f6974a061cdebb22db100b8d1ff876d2b76cc34d8b8c7d3718"
+    },
+    "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/repository/StoredFileRepository.java": {
+      "role": "index",
+      "sha256": "69f86ebf458e798cbb015384b8a6a2bf3ac81062a9acc55e0fcbfb96ecdf390d",
+      "size": 1843,
+      "normalized_sha256": "69f86ebf458e798cbb015384b8a6a2bf3ac81062a9acc55e0fcbfb96ecdf390d"
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/service/DocumentFormatConverter.java": {
       "role": "index",
@@ -3113,9 +3293,9 @@
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/service/FileStorageService.java": {
       "role": "index",
-      "sha256": "be9d8cc2be0c9f77a94b3673cdcf7f91be6c6aa68f080db1f3316e6e6abfa72e",
-      "size": 794,
-      "normalized_sha256": "be9d8cc2be0c9f77a94b3673cdcf7f91be6c6aa68f080db1f3316e6e6abfa72e"
+      "sha256": "119b3c2a6c67e2117bf9988cf1ac1025813f57a4b1cb95d40134f16cee48adf4",
+      "size": 936,
+      "normalized_sha256": "119b3c2a6c67e2117bf9988cf1ac1025813f57a4b1cb95d40134f16cee48adf4"
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/shared/service/MessageProvider.java": {
       "role": "index",
@@ -3171,6 +3351,18 @@
       "size": 1335,
       "normalized_sha256": "8c0739fb08167c35869f79731beef10a910429e1bdffc0fe579fb4d312bf04f2"
     },
+    "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/entity/AccountPurge.java": {
+      "role": "index",
+      "sha256": "c09d64b59cdf7afbb2e840e97c1f7759de1cf0399a45c66a31b4aa81c1dbe372",
+      "size": 522,
+      "normalized_sha256": "c09d64b59cdf7afbb2e840e97c1f7759de1cf0399a45c66a31b4aa81c1dbe372"
+    },
+    "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/entity/AccountWorkSummary.java": {
+      "role": "index",
+      "sha256": "9a6cee091838a48493721e05499ff8bd8f1f6fb0adc75defcd2c124a50810968",
+      "size": 372,
+      "normalized_sha256": "9a6cee091838a48493721e05499ff8bd8f1f6fb0adc75defcd2c124a50810968"
+    },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/entity/User.java": {
       "role": "index",
       "sha256": "d003cddc354beebda98398d4245ddca0fdf5ccb5d445ce1ec351e9086845b406",
@@ -3201,6 +3393,12 @@
       "size": 398,
       "normalized_sha256": "9c27bfaf0133407fbd63a2b85fd5e7e5a77e07f9e15feb474cdb28657bc40c65"
     },
+    "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/exception/AccountRestrictedException.java": {
+      "role": "index",
+      "sha256": "53e0b23e6e19a72ac483672aae0808292fd970de27cd653e55529f17e77acdd9",
+      "size": 809,
+      "normalized_sha256": "53e0b23e6e19a72ac483672aae0808292fd970de27cd653e55529f17e77acdd9"
+    },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/exception/AuthException.java": {
       "role": "index",
       "sha256": "1af1a46320187f1e778ac40012305ce344d29945906ee0d22a026c013e96ecb3",
@@ -3218,6 +3416,12 @@
       "sha256": "efea38914bd65021abf92719f1f0eff310cad8a485be9897c47beea96bc6bcef",
       "size": 419,
       "normalized_sha256": "efea38914bd65021abf92719f1f0eff310cad8a485be9897c47beea96bc6bcef"
+    },
+    "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/exception/QueueSweepBusyException.java": {
+      "role": "index",
+      "sha256": "0f4a5773a6ad197033d122389885be94fafe3bb8c4f0239ed6bf8550d7639b5c",
+      "size": 361,
+      "normalized_sha256": "0f4a5773a6ad197033d122389885be94fafe3bb8c4f0239ed6bf8550d7639b5c"
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/port/CaptchaStorePort.java": {
       "role": "index",
@@ -3237,6 +3441,18 @@
       "size": 1402,
       "normalized_sha256": "350b46c66aacdedd846fac81768a271e1ae18d454fb52b78c92dca15f176534c"
     },
+    "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/repository/AccountPurgeRepository.java": {
+      "role": "index",
+      "sha256": "982b35387e92cb95eb25a9a952f2886d48b271ea30c58df6a9ab5d9348364583",
+      "size": 1694,
+      "normalized_sha256": "982b35387e92cb95eb25a9a952f2886d48b271ea30c58df6a9ab5d9348364583"
+    },
+    "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/repository/AccountWorkRepository.java": {
+      "role": "index",
+      "sha256": "79b613ba77686b240c57469695f9a9bdc4355706f73df447d9935b2c53b24dcf",
+      "size": 1646,
+      "normalized_sha256": "79b613ba77686b240c57469695f9a9bdc4355706f73df447d9935b2c53b24dcf"
+    },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/repository/UserCredentialRepository.java": {
       "role": "index",
       "sha256": "a27eecb52c286c52fa825e8e19160781e60eef276b5ee1fa6074bb4be954a4f2",
@@ -3245,9 +3461,9 @@
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/repository/UserDataPurger.java": {
       "role": "index",
-      "sha256": "ceefd886aa33b34758a73fafbc79ef0c8d4bfd038654a661f55486515bc26c2f",
-      "size": 553,
-      "normalized_sha256": "ceefd886aa33b34758a73fafbc79ef0c8d4bfd038654a661f55486515bc26c2f"
+      "sha256": "834e5ebd1927db784670217cae9937d26af76d6a8bbfa4d256b1273b22d1f631",
+      "size": 772,
+      "normalized_sha256": "834e5ebd1927db784670217cae9937d26af76d6a8bbfa4d256b1273b22d1f631"
     },
     "backend/domain/src/main/java/io/jobcopilot/resumeassistant/domain/user/repository/UserOAuthBindingRepository.java": {
       "role": "index",
@@ -3519,11 +3735,17 @@
       "size": 4157,
       "normalized_sha256": "48c205f62ca70eee046f4b73d2942a4dcb37ffce94b291cfada83c57c124d998"
     },
+    "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/messaging/publisher/BrokerPurgeAdapter.java": {
+      "role": "index",
+      "sha256": "c0985ea914c75c5afc32015bdc4fbbee4b0ce344889afbb5bf7f1513f26e281f",
+      "size": 6175,
+      "normalized_sha256": "c0985ea914c75c5afc32015bdc4fbbee4b0ce344889afbb5bf7f1513f26e281f"
+    },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/messaging/stream/ConversationStreamService.java": {
       "role": "index",
-      "sha256": "122d7b1ab5f6832f2bd239c089cce41106a7174facca31bd317c4fdbfb4489c4",
-      "size": 9220,
-      "normalized_sha256": "122d7b1ab5f6832f2bd239c089cce41106a7174facca31bd317c4fdbfb4489c4"
+      "sha256": "072e0f4a59472bab7f58a1fdeea79e867c48b9aa5957c882bf8abbb6e159058e",
+      "size": 9416,
+      "normalized_sha256": "072e0f4a59472bab7f58a1fdeea79e867c48b9aa5957c882bf8abbb6e159058e"
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/config/EmbeddingConfigImpl.java": {
       "role": "index",
@@ -3617,9 +3839,9 @@
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/entity/shared/OutboxMessageJpaEntity.java": {
       "role": "index",
-      "sha256": "0f8b50974f28494094d3630902ba918c9f6ad2ace216248526c1c55e19c0e5f3",
-      "size": 1673,
-      "normalized_sha256": "0f8b50974f28494094d3630902ba918c9f6ad2ace216248526c1c55e19c0e5f3"
+      "sha256": "641b2079356c190e2a05d79416d7836754af49751b366127ceda31c3b5cf3c9d",
+      "size": 1746,
+      "normalized_sha256": "641b2079356c190e2a05d79416d7836754af49751b366127ceda31c3b5cf3c9d"
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/entity/tracking/ApplicationTrackingJpaEntity.java": {
       "role": "index",
@@ -3917,15 +4139,21 @@
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/repository/shared/JpaOutboxMessageRepository.java": {
       "role": "index",
-      "sha256": "1aafd22555605b7d9b648bd1e0579213e7358c1baeaeafd9bf432245e701a042",
-      "size": 1679,
-      "normalized_sha256": "1aafd22555605b7d9b648bd1e0579213e7358c1baeaeafd9bf432245e701a042"
+      "sha256": "9601e1270f50041f663f9c1a36b06732a05f4d766a9933a51a488343fd1bdc87",
+      "size": 3523,
+      "normalized_sha256": "9601e1270f50041f663f9c1a36b06732a05f4d766a9933a51a488343fd1bdc87"
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/repository/shared/OutboxMessageRepositoryImpl.java": {
       "role": "index",
-      "sha256": "2fd0b9d60435898d8989d0555a01f885103ad3c550545234d697f711d2cee86c",
-      "size": 2231,
-      "normalized_sha256": "2fd0b9d60435898d8989d0555a01f885103ad3c550545234d697f711d2cee86c"
+      "sha256": "e97851fabb418f32b6732ac1cedec35d6033dfb4b72e33a9ce9c0f12a98e896f",
+      "size": 2858,
+      "normalized_sha256": "e97851fabb418f32b6732ac1cedec35d6033dfb4b72e33a9ce9c0f12a98e896f"
+    },
+    "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/repository/shared/StoredFileRepositoryImpl.java": {
+      "role": "index",
+      "sha256": "8f4f0d7e699d44bd44ffec234ce7ef58aedabbb95cafe14d152a4d946c562800",
+      "size": 5398,
+      "normalized_sha256": "8f4f0d7e699d44bd44ffec234ce7ef58aedabbb95cafe14d152a4d946c562800"
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/repository/tracking/ApplicationTrackingRepositoryImpl.java": {
       "role": "index",
@@ -3938,6 +4166,18 @@
       "sha256": "7a38f992c0a0523b70bb22a8aafffbc7feb6b3187e21ce555d81fea4fd5b72a0",
       "size": 943,
       "normalized_sha256": "7a38f992c0a0523b70bb22a8aafffbc7feb6b3187e21ce555d81fea4fd5b72a0"
+    },
+    "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/repository/user/AccountPurgeRepositoryImpl.java": {
+      "role": "index",
+      "sha256": "38a56e8ee86abb6032ff7f782dd4229eaaab7c58aa78274acdbe973e50d80568",
+      "size": 5358,
+      "normalized_sha256": "38a56e8ee86abb6032ff7f782dd4229eaaab7c58aa78274acdbe973e50d80568"
+    },
+    "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/repository/user/AccountWorkRepositoryImpl.java": {
+      "role": "index",
+      "sha256": "3fba492d1da9fe18b9e8db31c4ece1ab0d02089b9fb6c503793e296adce7f910",
+      "size": 4946,
+      "normalized_sha256": "3fba492d1da9fe18b9e8db31c4ece1ab0d02089b9fb6c503793e296adce7f910"
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/repository/user/JpaUserCredentialRepository.java": {
       "role": "index",
@@ -3965,9 +4205,9 @@
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/repository/user/UserDataPurgerImpl.java": {
       "role": "index",
-      "sha256": "a6a04d466f20289b84666435fdad96ea86bf055671c5203e4cb0f36262509ebd",
-      "size": 3927,
-      "normalized_sha256": "a6a04d466f20289b84666435fdad96ea86bf055671c5203e4cb0f36262509ebd"
+      "sha256": "08b85bcceddbc14d3882e23c4d41d9f38093502a4c7c075a8cfc986b176aeb50",
+      "size": 4519,
+      "normalized_sha256": "08b85bcceddbc14d3882e23c4d41d9f38093502a4c7c075a8cfc986b176aeb50"
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/persistence/repository/user/UserOAuthBindingJpaRepository.java": {
       "role": "index",
@@ -3992,6 +4232,12 @@
       "sha256": "dfcffc99322f6dad3ad5c8982fc53f0736841dfeca221fba590e92b93a0f409f",
       "size": 2831,
       "normalized_sha256": "dfcffc99322f6dad3ad5c8982fc53f0736841dfeca221fba590e92b93a0f409f"
+    },
+    "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/rest/FeedbackSampleAdapter.java": {
+      "role": "index",
+      "sha256": "dcf40e90db31b8dec8d3c1c005feb4e68c5caeebbfc417d5b8382f187941ca93",
+      "size": 908,
+      "normalized_sha256": "dcf40e90db31b8dec8d3c1c005feb4e68c5caeebbfc417d5b8382f187941ca93"
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/rest/InternalApiKeyInterceptor.java": {
       "role": "index",
@@ -4049,15 +4295,15 @@
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/storage/service/LocalFileStorageService.java": {
       "role": "index",
-      "sha256": "e6f0dee052a4c12d6f7fba91733f57eb97432975be54561bc581adb1278f934b",
-      "size": 6295,
-      "normalized_sha256": "e6f0dee052a4c12d6f7fba91733f57eb97432975be54561bc581adb1278f934b"
+      "sha256": "8d9be6f99c73e0870f9d6c3f6abbeb2eede054c6a6d441dc1ad8649904504776",
+      "size": 8568,
+      "normalized_sha256": "8d9be6f99c73e0870f9d6c3f6abbeb2eede054c6a6d441dc1ad8649904504776"
     },
     "backend/infrastructure/src/main/java/io/jobcopilot/resumeassistant/infrastructure/storage/service/MinioFileStorageService.java": {
       "role": "index",
-      "sha256": "f3d683b37b7ffeec73e67743a2a12840cf1cc566de3990d50394cedf803841f9",
-      "size": 6846,
-      "normalized_sha256": "f3d683b37b7ffeec73e67743a2a12840cf1cc566de3990d50394cedf803841f9"
+      "sha256": "cd24fad9f34826c957ad7a762b89fd701768c92cbcbdae9f42d3d4681fa4844d",
+      "size": 7695,
+      "normalized_sha256": "cd24fad9f34826c957ad7a762b89fd701768c92cbcbdae9f42d3d4681fa4844d"
     },
     "backend/infrastructure/src/test/java/io/jobcopilot/resumeassistant/infrastructure/cache/config/DynamicConfigCacheTest.java": {
       "role": "index",
@@ -4281,6 +4527,12 @@
       "size": 2376,
       "normalized_sha256": "2594be3852e6573722e5e60e3f6fd22834a350cf2d82ad8f7600cf92f52d3ff8"
     },
+    "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/admin/AdminPurgeController.java": {
+      "role": "index",
+      "sha256": "f195a2e67fd39e5acd60a91e7a1f08e2a6838acd0a78370858ecffe4750328b6",
+      "size": 1743,
+      "normalized_sha256": "f195a2e67fd39e5acd60a91e7a1f08e2a6838acd0a78370858ecffe4750328b6"
+    },
     "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/admin/AdminSystemController.java": {
       "role": "index",
       "sha256": "f20e069b1dd9c7c1d6e2eef073b9e7992360a5bbd44e3d2b1bd7811172890ae7",
@@ -4289,9 +4541,9 @@
     },
     "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/admin/AdminUserController.java": {
       "role": "index",
-      "sha256": "8a4192b9dc7dfb9f9a45b452ef13cc9b4ca2612282e4fc9d7328dbdbb5be30aa",
-      "size": 3684,
-      "normalized_sha256": "8a4192b9dc7dfb9f9a45b452ef13cc9b4ca2612282e4fc9d7328dbdbb5be30aa"
+      "sha256": "150b8282312982c69cbf6ea62185d9000771d5908da31d46482e5cc2ff819779",
+      "size": 3841,
+      "normalized_sha256": "150b8282312982c69cbf6ea62185d9000771d5908da31d46482e5cc2ff819779"
     },
     "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/admin/AiAdminProxy.java": {
       "role": "index",
@@ -4316,6 +4568,12 @@
       "sha256": "8665ebe378e82c956d87d85fb94377484fd20779dd90caa69070fbea11f8c575",
       "size": 1955,
       "normalized_sha256": "8665ebe378e82c956d87d85fb94377484fd20779dd90caa69070fbea11f8c575"
+    },
+    "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/internal/InternalWorkController.java": {
+      "role": "index",
+      "sha256": "7d8bae6d05ed6d8046246e17b1a2d7fd149d97a31baf0df41a032c1f0a98ba50",
+      "size": 4194,
+      "normalized_sha256": "7d8bae6d05ed6d8046246e17b1a2d7fd149d97a31baf0df41a032c1f0a98ba50"
     },
     "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/job/JobController.java": {
       "role": "index",
@@ -4343,9 +4601,9 @@
     },
     "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/user/AuthController.java": {
       "role": "index",
-      "sha256": "b0958cdaed61d8d1a72f52b1c45038189d0b18c04195c4ad57b2dd538c9d6a19",
-      "size": 7746,
-      "normalized_sha256": "b0958cdaed61d8d1a72f52b1c45038189d0b18c04195c4ad57b2dd538c9d6a19"
+      "sha256": "f35adf6ef38e4b493c62d4b7752a8e50a68b76ed168f584861eba53edd6444db",
+      "size": 7745,
+      "normalized_sha256": "f35adf6ef38e4b493c62d4b7752a8e50a68b76ed168f584861eba53edd6444db"
     },
     "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/user/CaptchaController.java": {
       "role": "index",
@@ -4355,9 +4613,9 @@
     },
     "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/user/ProfileController.java": {
       "role": "index",
-      "sha256": "34fa1a303d94023cca623cdf2dd796c488884b5031eea4a05b2150bc0eba2561",
-      "size": 3142,
-      "normalized_sha256": "34fa1a303d94023cca623cdf2dd796c488884b5031eea4a05b2150bc0eba2561"
+      "sha256": "2e20a91946d302f8b9b9ac24650e06904644f82807a328d3f0894037e7933bae",
+      "size": 6907,
+      "normalized_sha256": "2e20a91946d302f8b9b9ac24650e06904644f82807a328d3f0894037e7933bae"
     },
     "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/http/controller/version/VersionController.java": {
       "role": "index",
@@ -4385,9 +4643,9 @@
     },
     "backend/trigger/src/main/java/io/jobcopilot/resumeassistant/trigger/listener/ai/AiResultMessageListener.java": {
       "role": "index",
-      "sha256": "a9cd68d46d1da56d7c861c53a1720170f51c3f7839a28df8dec2a1988fc8df4c",
-      "size": 14360,
-      "normalized_sha256": "a9cd68d46d1da56d7c861c53a1720170f51c3f7839a28df8dec2a1988fc8df4c"
+      "sha256": "86a8e82ec8c1707ac04f45ee1705fdef461e4d26707ca990e1c99d8e2577d29c",
+      "size": 15310,
+      "normalized_sha256": "86a8e82ec8c1707ac04f45ee1705fdef461e4d26707ca990e1c99d8e2577d29c"
     },
     "backend/trigger/src/test/java/io/jobcopilot/resumeassistant/trigger/http/advice/GlobalExceptionHandlerTest.java": {
       "role": "index",
@@ -4457,9 +4715,9 @@
     },
     "backend/trigger/src/test/java/io/jobcopilot/resumeassistant/trigger/http/controller/user/ProfileControllerTest.java": {
       "role": "index",
-      "sha256": "e362fa5ebe050df030f4b6abc44ea4cc2f913c21eb123552cbfe817711a4fc61",
-      "size": 9463,
-      "normalized_sha256": "e362fa5ebe050df030f4b6abc44ea4cc2f913c21eb123552cbfe817711a4fc61"
+      "sha256": "720da8dafec7dd3537fa6290c5d861b76ad1c06c9cf6a371a2f6a5e78872baaf",
+      "size": 9967,
+      "normalized_sha256": "720da8dafec7dd3537fa6290c5d861b76ad1c06c9cf6a371a2f6a5e78872baaf"
     },
     "backend/trigger/src/test/java/io/jobcopilot/resumeassistant/trigger/http/security/CurrentUserArgumentResolverTest.java": {
       "role": "index",
@@ -4521,6 +4779,18 @@
       "size": 208,
       "normalized_sha256": "fb9b69d76d64a1fd387e147b2e0f3a9477b34334cefad672a14069ddaa9be5da"
     },
+    "backend/types/src/main/java/io/jobcopilot/resumeassistant/types/enums/PurgeOrigin.java": {
+      "role": "index",
+      "sha256": "f46c969fef88483d275e7e274771a6ebda5c0644d32acf3fb29d740ee62f250f",
+      "size": 100,
+      "normalized_sha256": "f46c969fef88483d275e7e274771a6ebda5c0644d32acf3fb29d740ee62f250f"
+    },
+    "backend/types/src/main/java/io/jobcopilot/resumeassistant/types/enums/PurgeState.java": {
+      "role": "index",
+      "sha256": "4f46dd2fd6fdda46411d810ca550440584d1447382da3b20989a530d61b3a2dd",
+      "size": 263,
+      "normalized_sha256": "4f46dd2fd6fdda46411d810ca550440584d1447382da3b20989a530d61b3a2dd"
+    },
     "backend/types/src/main/java/io/jobcopilot/resumeassistant/types/enums/UserRole.java": {
       "role": "index",
       "sha256": "dd493e8db42023441c59de784399d009eb77bf1fab3018267cb5bbb4d5387645",
@@ -4559,9 +4829,9 @@
     },
     "docker-compose.yml": {
       "role": "index",
-      "sha256": "70db96bbd2551ff861decebae266c78bc090c620433b33b965497b80ea55ce91",
-      "size": 35239,
-      "normalized_sha256": "70db96bbd2551ff861decebae266c78bc090c620433b33b965497b80ea55ce91"
+      "sha256": "6318fbe3cbb0e1b182d9de440b8d92ec7fc5edae0a29910ce379c020b6643ce8",
+      "size": 34888,
+      "normalized_sha256": "6318fbe3cbb0e1b182d9de440b8d92ec7fc5edae0a29910ce379c020b6643ce8"
     },
     "docs/BRANCHING_AND_COMMITS.md": {
       "role": "index",
@@ -4691,9 +4961,9 @@
     },
     "docs/deployment/DOCKER_DEPLOY.md": {
       "role": "index",
-      "sha256": "f4c1431a31bdcd04df3c19bcdc77d7975a1d0505cc3f623c5b3b209c5ffd6de0",
-      "size": 11937,
-      "normalized_sha256": "f4c1431a31bdcd04df3c19bcdc77d7975a1d0505cc3f623c5b3b209c5ffd6de0"
+      "sha256": "f364b31fa499b1fdab86695201148afc49d482e65d6720ef8a5901850ceb2340",
+      "size": 15858,
+      "normalized_sha256": "f364b31fa499b1fdab86695201148afc49d482e65d6720ef8a5901850ceb2340"
     },
     "docs/deployment/architecture.md": {
       "role": "index",
@@ -4709,15 +4979,15 @@
     },
     "docs/deployment/env-setup.html": {
       "role": "index",
-      "sha256": "7fa58d24f8c06bed6eb538e3454e2ef9912df3e4037abf037930cae7cb6cbea6",
-      "size": 81732,
-      "normalized_sha256": "7fa58d24f8c06bed6eb538e3454e2ef9912df3e4037abf037930cae7cb6cbea6"
+      "sha256": "3e5119bf54d055e7a10ea22e8154751f954a0c24c26f8403c8c19d687e3d136b",
+      "size": 81753,
+      "normalized_sha256": "3e5119bf54d055e7a10ea22e8154751f954a0c24c26f8403c8c19d687e3d136b"
     },
     "docs/deployment/environment-variables.md": {
       "role": "index",
-      "sha256": "c5f0eef0358ded405a742d00b89d5d059173a55a0ab6fb6b443411a08ed58849",
-      "size": 57474,
-      "normalized_sha256": "c5f0eef0358ded405a742d00b89d5d059173a55a0ab6fb6b443411a08ed58849"
+      "sha256": "1f8e2f4900c6412c065298a8d0c2683dd182087a3ecaaf8dffaabd88e5261c46",
+      "size": 57459,
+      "normalized_sha256": "1f8e2f4900c6412c065298a8d0c2683dd182087a3ecaaf8dffaabd88e5261c46"
     },
     "docs/deployment/k8s/README.md": {
       "role": "index",
@@ -5129,9 +5399,9 @@
     },
     "docs/deployment/one-file-deploy.md": {
       "role": "index",
-      "sha256": "010d27e622fbde42452a7c8263f50b02ba6d0658cdfec4a23927cd3b1d7d8007",
-      "size": 5533,
-      "normalized_sha256": "010d27e622fbde42452a7c8263f50b02ba6d0658cdfec4a23927cd3b1d7d8007"
+      "sha256": "a2d1f2761033c585ae92433e7e547e7bf6cdc255ea2186d5458cb2c004abe9c6",
+      "size": 5828,
+      "normalized_sha256": "a2d1f2761033c585ae92433e7e547e7bf6cdc255ea2186d5458cb2c004abe9c6"
     },
     "docs/i18n/zh-Hans-CN/BRANCHING_AND_COMMITS.md": {
       "role": "index",
@@ -5285,9 +5555,9 @@
     },
     "docs/i18n/zh-Hans-CN/deployment/DOCKER_DEPLOY.md": {
       "role": "index",
-      "sha256": "db72d519e6eb700487995b8fa28c2a8b94e5bcdfa71870eb365c4269fb133fdc",
-      "size": 11359,
-      "normalized_sha256": "db72d519e6eb700487995b8fa28c2a8b94e5bcdfa71870eb365c4269fb133fdc"
+      "sha256": "2b7c22fe988dd17175cf1f9862e2f539a51a2384d51c90812e3bfc11b6e9e3f8",
+      "size": 14664,
+      "normalized_sha256": "2b7c22fe988dd17175cf1f9862e2f539a51a2384d51c90812e3bfc11b6e9e3f8"
     },
     "docs/i18n/zh-Hans-CN/deployment/architecture.md": {
       "role": "index",
@@ -5303,9 +5573,9 @@
     },
     "docs/i18n/zh-Hans-CN/deployment/environment-variables.md": {
       "role": "index",
-      "sha256": "2c256e7180f0698f2da7d19bfc48a9823da4f807817ae88d2a3a46532539e807",
-      "size": 53246,
-      "normalized_sha256": "2c256e7180f0698f2da7d19bfc48a9823da4f807817ae88d2a3a46532539e807"
+      "sha256": "a98055a29841e55307aeae137be145ddf2499efe89d8da6d6eb3a6028f1c019d",
+      "size": 53200,
+      "normalized_sha256": "a98055a29841e55307aeae137be145ddf2499efe89d8da6d6eb3a6028f1c019d"
     },
     "docs/i18n/zh-Hans-CN/deployment/k8s/README.md": {
       "role": "index",
@@ -5339,9 +5609,9 @@
     },
     "docs/i18n/zh-Hans-CN/deployment/one-file-deploy.md": {
       "role": "index",
-      "sha256": "f7646ca94d00cf3402031b10397640cec4ed7732b23751bbaa3a0d2eef669b1b",
-      "size": 5338,
-      "normalized_sha256": "f7646ca94d00cf3402031b10397640cec4ed7732b23751bbaa3a0d2eef669b1b"
+      "sha256": "640f39b0f04f56e9f517259636888040db84d23a33f8acf74f9bda0c670522f1",
+      "size": 5605,
+      "normalized_sha256": "640f39b0f04f56e9f517259636888040db84d23a33f8acf74f9bda0c670522f1"
     },
     "docs/i18n/zh-Hans-CN/log/Logging_System.md": {
       "role": "index",
@@ -5507,9 +5777,9 @@
     },
     "docs/i18n/zh-Hant-TW/deployment/DOCKER_DEPLOY.md": {
       "role": "index",
-      "sha256": "610e118981c8918e4445846b890151505434cd1c56ff8f486f69985917cb3a37",
-      "size": 11470,
-      "normalized_sha256": "610e118981c8918e4445846b890151505434cd1c56ff8f486f69985917cb3a37"
+      "sha256": "59fa4a8b7352aebc0c9d66ecddd1cdc7ba095b7daf0026691215620a27b71b73",
+      "size": 14790,
+      "normalized_sha256": "59fa4a8b7352aebc0c9d66ecddd1cdc7ba095b7daf0026691215620a27b71b73"
     },
     "docs/i18n/zh-Hant-TW/deployment/architecture.md": {
       "role": "index",
@@ -5525,9 +5795,9 @@
     },
     "docs/i18n/zh-Hant-TW/deployment/environment-variables.md": {
       "role": "index",
-      "sha256": "f5fa5fb1de37f09f1a76d87115ec5b2717c85df0fa78bbd04e903c90d7fcccff",
-      "size": 53954,
-      "normalized_sha256": "f5fa5fb1de37f09f1a76d87115ec5b2717c85df0fa78bbd04e903c90d7fcccff"
+      "sha256": "2cc7c7b6f97a7dddefbc8a5788ed4b66559891dc401374b8ed35e000fc16f6dc",
+      "size": 53902,
+      "normalized_sha256": "2cc7c7b6f97a7dddefbc8a5788ed4b66559891dc401374b8ed35e000fc16f6dc"
     },
     "docs/i18n/zh-Hant-TW/deployment/k8s/README.md": {
       "role": "index",
@@ -5561,9 +5831,9 @@
     },
     "docs/i18n/zh-Hant-TW/deployment/one-file-deploy.md": {
       "role": "index",
-      "sha256": "e0e6125f2de4fcbe34fa17dc47c7d9d647086a3547c271db0d3ec1ddeb24fcc5",
-      "size": 5335,
-      "normalized_sha256": "e0e6125f2de4fcbe34fa17dc47c7d9d647086a3547c271db0d3ec1ddeb24fcc5"
+      "sha256": "e3c26092bde84fce181dea02f2d0236d5311039f0b788d85b30d92a35beddef0",
+      "size": 5602,
+      "normalized_sha256": "e3c26092bde84fce181dea02f2d0236d5311039f0b788d85b30d92a35beddef0"
     },
     "docs/i18n/zh-Hant-TW/log/Logging_System.md": {
       "role": "index",
@@ -5669,9 +5939,9 @@
     },
     "frontend/AGENTS.md": {
       "role": "index",
-      "sha256": "216d5b5a853444402b4b681a37590208714c42ea56711436efd58845c76d8d4e",
-      "size": 1425,
-      "normalized_sha256": "216d5b5a853444402b4b681a37590208714c42ea56711436efd58845c76d8d4e"
+      "sha256": "3a429a88b351482be66ae9d4fe7b919c5a7954aab76b6d93c91bcd20749b7808",
+      "size": 1620,
+      "normalized_sha256": "3a429a88b351482be66ae9d4fe7b919c5a7954aab76b6d93c91bcd20749b7808"
     },
     "frontend/Dockerfile": {
       "role": "index",
@@ -5723,9 +5993,9 @@
     },
     "frontend/nginx.conf": {
       "role": "index",
-      "sha256": "50ffb1062ea739817bc6513389f05f0f115772123c608b5977fc6b52e98bb282",
-      "size": 1958,
-      "normalized_sha256": "50ffb1062ea739817bc6513389f05f0f115772123c608b5977fc6b52e98bb282"
+      "sha256": "e2a1d955387af8bdbc897706a50d3bcf252810a575f7e59f978dbc6d5533dc25",
+      "size": 2109,
+      "normalized_sha256": "e2a1d955387af8bdbc897706a50d3bcf252810a575f7e59f978dbc6d5533dc25"
     },
     "frontend/package-lock.json": {
       "role": "observe",
@@ -5771,9 +6041,9 @@
     },
     "frontend/src/App.tsx": {
       "role": "index",
-      "sha256": "f31fd5abe130b21f7ef005343ad1a912a567805bcc3a0f7845ba63d26822a022",
-      "size": 4065,
-      "normalized_sha256": "f31fd5abe130b21f7ef005343ad1a912a567805bcc3a0f7845ba63d26822a022"
+      "sha256": "e3b7997e10c0f78a3c0c25d884d0f83b8e111bd9ba41a3c602093c0f2f2301bb",
+      "size": 4293,
+      "normalized_sha256": "e3b7997e10c0f78a3c0c25d884d0f83b8e111bd9ba41a3c602093c0f2f2301bb"
     },
     "frontend/src/components/AdminRoute.tsx": {
       "role": "index",
@@ -5837,9 +6107,9 @@
     },
     "frontend/src/components/admin/AdminDeleteUserDialog.tsx": {
       "role": "index",
-      "sha256": "810087fae61ecb88277b597cbcbfcb2fa8d1531c03736d24b372ce4566c30f96",
-      "size": 3002,
-      "normalized_sha256": "810087fae61ecb88277b597cbcbfcb2fa8d1531c03736d24b372ce4566c30f96"
+      "sha256": "300ed167e3fa08435940b08202f5388df7b04c628b141c9e39a12ccea8b3ff3f",
+      "size": 2985,
+      "normalized_sha256": "300ed167e3fa08435940b08202f5388df7b04c628b141c9e39a12ccea8b3ff3f"
     },
     "frontend/src/components/admin/AdminLayout.tsx": {
       "role": "index",
@@ -5858,6 +6128,12 @@
       "sha256": "ea1610ff514f0867e510e3cd600edaa956e68a21befa6fb36c9a1d912e9727a9",
       "size": 2195,
       "normalized_sha256": "ea1610ff514f0867e510e3cd600edaa956e68a21befa6fb36c9a1d912e9727a9"
+    },
+    "frontend/src/components/admin/PurgeTasks.tsx": {
+      "role": "index",
+      "sha256": "cfff1d6eee06e63b674e0aee37642c0378ca93297e2e84d634facf18e9eafe95",
+      "size": 4628,
+      "normalized_sha256": "cfff1d6eee06e63b674e0aee37642c0378ca93297e2e84d634facf18e9eafe95"
     },
     "frontend/src/components/admin/RecentErrors.test.tsx": {
       "role": "observe",
@@ -6341,9 +6617,9 @@
     },
     "frontend/src/locales/en.json": {
       "role": "index",
-      "sha256": "e0ef56ec082363df63b556dd334f3674fa4816758f95fc877b7ad9337d7ce476",
-      "size": 29865,
-      "normalized_sha256": "e0ef56ec082363df63b556dd334f3674fa4816758f95fc877b7ad9337d7ce476"
+      "sha256": "06abd8da14528a0b2f8dcbf5747a5d57be2091c55fc94fa0ea0900b3d14db699",
+      "size": 31527,
+      "normalized_sha256": "06abd8da14528a0b2f8dcbf5747a5d57be2091c55fc94fa0ea0900b3d14db699"
     },
     "frontend/src/locales/i18nParity.test.ts": {
       "role": "observe",
@@ -6353,15 +6629,15 @@
     },
     "frontend/src/locales/zh-CN.json": {
       "role": "index",
-      "sha256": "554fd61b16a762ec23e24ca5c89505ba9cdce985612b73d3a3e252d15cce9f97",
-      "size": 28635,
-      "normalized_sha256": "554fd61b16a762ec23e24ca5c89505ba9cdce985612b73d3a3e252d15cce9f97"
+      "sha256": "fe6973e5652db3b24a8487965687683d33f82eda9845f07b64171fbc92fc5e5f",
+      "size": 30198,
+      "normalized_sha256": "fe6973e5652db3b24a8487965687683d33f82eda9845f07b64171fbc92fc5e5f"
     },
     "frontend/src/locales/zh-TW.json": {
       "role": "index",
-      "sha256": "26056dcc8614984df7a3157749fda4682a48124bf2ab29fe923431941135b518",
-      "size": 28773,
-      "normalized_sha256": "26056dcc8614984df7a3157749fda4682a48124bf2ab29fe923431941135b518"
+      "sha256": "734a5661ea7e9790373aa5794dc4aac51fb6d7051286c8f60c33292609513da0",
+      "size": 30327,
+      "normalized_sha256": "734a5661ea7e9790373aa5794dc4aac51fb6d7051286c8f60c33292609513da0"
     },
     "frontend/src/main.tsx": {
       "role": "index",
@@ -6443,15 +6719,27 @@
     },
     "frontend/src/pages/admin/AdminUsers.test.tsx": {
       "role": "observe",
-      "sha256": "4da3a3c0e34b32c3b5cdf0808a525417b07b1fb74d2f19d55413248bbf96bdcb",
-      "size": 4606,
-      "normalized_sha256": "4da3a3c0e34b32c3b5cdf0808a525417b07b1fb74d2f19d55413248bbf96bdcb"
+      "sha256": "8795badbadaad3d6cfe522dd7b0021054b62bbca444e7472efbb5c728a5b1fe8",
+      "size": 6897,
+      "normalized_sha256": "8795badbadaad3d6cfe522dd7b0021054b62bbca444e7472efbb5c728a5b1fe8"
     },
     "frontend/src/pages/admin/AdminUsers.tsx": {
       "role": "index",
-      "sha256": "cb9c7b712ab788f5a3174fa7b99722d469b8c29c1c0c465a606b7e66fb1c4599",
-      "size": 8505,
-      "normalized_sha256": "cb9c7b712ab788f5a3174fa7b99722d469b8c29c1c0c465a606b7e66fb1c4599"
+      "sha256": "6a58158024ffe1b7cc358ff81e8fa67eb0fb37e557fff51248f9498e71f5fbb5",
+      "size": 9912,
+      "normalized_sha256": "6a58158024ffe1b7cc358ff81e8fa67eb0fb37e557fff51248f9498e71f5fbb5"
+    },
+    "frontend/src/pages/auth/AccountDeletion.test.tsx": {
+      "role": "observe",
+      "sha256": "c2d1559dda660c92a8cf7afb5fa7059aedfcd35216c240ddb02c5bab726dfdce",
+      "size": 1318,
+      "normalized_sha256": "c2d1559dda660c92a8cf7afb5fa7059aedfcd35216c240ddb02c5bab726dfdce"
+    },
+    "frontend/src/pages/auth/AccountDeletion.tsx": {
+      "role": "index",
+      "sha256": "c2a0fea9377bb1c56d9bf0cbd9729988f4a0803e975148f02b614f2a4a9451ac",
+      "size": 2230,
+      "normalized_sha256": "c2a0fea9377bb1c56d9bf0cbd9729988f4a0803e975148f02b614f2a4a9451ac"
     },
     "frontend/src/pages/auth/AdminLogin.test.tsx": {
       "role": "observe",
@@ -6587,15 +6875,15 @@
     },
     "frontend/src/pages/profile/Profile.test.tsx": {
       "role": "observe",
-      "sha256": "02231de34fe3288f3b6077832edd5770ed20bec43081a83e1e50b54cdb404508",
-      "size": 10934,
-      "normalized_sha256": "02231de34fe3288f3b6077832edd5770ed20bec43081a83e1e50b54cdb404508"
+      "sha256": "e11199356be678246e35c8cfc827aad45798b422da1d7b0812368355e7245b85",
+      "size": 13134,
+      "normalized_sha256": "e11199356be678246e35c8cfc827aad45798b422da1d7b0812368355e7245b85"
     },
     "frontend/src/pages/profile/Profile.tsx": {
       "role": "index",
-      "sha256": "44d534d6c1676491c314d5719b39e23e79c885031395023f1f35de57839ec238",
-      "size": 16111,
-      "normalized_sha256": "44d534d6c1676491c314d5719b39e23e79c885031395023f1f35de57839ec238"
+      "sha256": "f8e64fdbe9309d37578cf56f58e6f4857792bcbbd5a20c659a1c295192e8a45a",
+      "size": 16915,
+      "normalized_sha256": "f8e64fdbe9309d37578cf56f58e6f4857792bcbbd5a20c659a1c295192e8a45a"
     },
     "frontend/src/pages/resumes/ResumeDetail.test.tsx": {
       "role": "observe",
@@ -6689,9 +6977,9 @@
     },
     "frontend/src/services/adminService.ts": {
       "role": "index",
-      "sha256": "9204968653b217209222f91b4e70e084e3f6f0289bbaa9bbe07cd9f222af06d0",
-      "size": 7798,
-      "normalized_sha256": "9204968653b217209222f91b4e70e084e3f6f0289bbaa9bbe07cd9f222af06d0"
+      "sha256": "2703ab1dd677acde01f75654aea0c2a510fc0bdadaf784dba80898dc4a3ebcec",
+      "size": 8437,
+      "normalized_sha256": "2703ab1dd677acde01f75654aea0c2a510fc0bdadaf784dba80898dc4a3ebcec"
     },
     "frontend/src/services/api.test.ts": {
       "role": "observe",
@@ -6731,15 +7019,15 @@
     },
     "frontend/src/services/profileService.test.ts": {
       "role": "observe",
-      "sha256": "e1e17501329f961cec1036c4320949420cb8638d4eaec21f98fa027ccc0708b2",
-      "size": 3642,
-      "normalized_sha256": "e1e17501329f961cec1036c4320949420cb8638d4eaec21f98fa027ccc0708b2"
+      "sha256": "8b8008ba365aa9df110b8e4c786d91f690cd469ce3df1738ec1f954db2af0b04",
+      "size": 4103,
+      "normalized_sha256": "8b8008ba365aa9df110b8e4c786d91f690cd469ce3df1738ec1f954db2af0b04"
     },
     "frontend/src/services/profileService.ts": {
       "role": "index",
-      "sha256": "d0c1ab30d6e0513f2a1fcb68170edd471b543a927d494494c2e0515df6a1e4bd",
-      "size": 1384,
-      "normalized_sha256": "d0c1ab30d6e0513f2a1fcb68170edd471b543a927d494494c2e0515df6a1e4bd"
+      "sha256": "7f07986ad14678b9e18da5e991a39f7b03c1800b719e68efe4efe6aa7f4eaaa1",
+      "size": 2362,
+      "normalized_sha256": "7f07986ad14678b9e18da5e991a39f7b03c1800b719e68efe4efe6aa7f4eaaa1"
     },
     "frontend/src/services/resumeService.test.ts": {
       "role": "observe",
@@ -6785,9 +7073,9 @@
     },
     "frontend/src/store/admin.store.ts": {
       "role": "index",
-      "sha256": "9aee62f742c46220161af22daec9fc13bba5786eb8eaef52b197d8154bd03a0d",
-      "size": 6200,
-      "normalized_sha256": "9aee62f742c46220161af22daec9fc13bba5786eb8eaef52b197d8154bd03a0d"
+      "sha256": "8d1fafa0e369a86e0648b4c0430dfe2551b5d94f9ad115876e1c90ae1b935ee8",
+      "size": 6540,
+      "normalized_sha256": "8d1fafa0e369a86e0648b4c0430dfe2551b5d94f9ad115876e1c90ae1b935ee8"
     },
     "frontend/src/store/copilot.store.ts": {
       "role": "index",
@@ -6857,9 +7145,9 @@
     },
     "frontend/src/types/index.ts": {
       "role": "index",
-      "sha256": "51379c524916b727a46aad53fd192368e39bb291131f71000ae15e9067dd6c93",
-      "size": 6773,
-      "normalized_sha256": "51379c524916b727a46aad53fd192368e39bb291131f71000ae15e9067dd6c93"
+      "sha256": "c96748b9b317711c6b3c91bf6e64f95c0b1fe45bdfe130365c5640ff08959379",
+      "size": 7161,
+      "normalized_sha256": "c96748b9b317711c6b3c91bf6e64f95c0b1fe45bdfe130365c5640ff08959379"
     },
     "frontend/src/types/resume.ts": {
       "role": "index",
@@ -7001,9 +7289,9 @@
     },
     "scripts/check-ai-chat-schema-sync.py": {
       "role": "index",
-      "sha256": "9f2ac39f32938c07a4bfed2fac6683f5ea01d957602fe5e063c59583f64c10f5",
-      "size": 4639,
-      "normalized_sha256": "9f2ac39f32938c07a4bfed2fac6683f5ea01d957602fe5e063c59583f64c10f5"
+      "sha256": "dbd64ee94f37a481fd78465d850fb79a69cd44011ddd2ebd2a3ae3ea3788b656",
+      "size": 4753,
+      "normalized_sha256": "dbd64ee94f37a481fd78465d850fb79a69cd44011ddd2ebd2a3ae3ea3788b656"
     },
     "scripts/check-markdown-links.py": {
       "role": "index",
@@ -7025,9 +7313,9 @@
     },
     "scripts/deploy.py": {
       "role": "index",
-      "sha256": "7664fba7ff43d26e055a2ee8bce57ba992c2d79beafab413dff5cce0205e39e9",
-      "size": 25995,
-      "normalized_sha256": "7664fba7ff43d26e055a2ee8bce57ba992c2d79beafab413dff5cce0205e39e9"
+      "sha256": "67d15dc2f39e2f75fdd00dfb91a6ced0ec166de0c8a378cd6d5c092bb20c4bc5",
+      "size": 27220,
+      "normalized_sha256": "67d15dc2f39e2f75fdd00dfb91a6ced0ec166de0c8a378cd6d5c092bb20c4bc5"
     },
     "scripts/generate-env-setup.py": {
       "role": "index",
@@ -7055,9 +7343,9 @@
     },
     "scripts/test_deploy.py": {
       "role": "observe",
-      "sha256": "64ddc26e06b9c7e039e148265ccde7b06bb3de07234b7eec1b874c7902694202",
-      "size": 17285,
-      "normalized_sha256": "64ddc26e06b9c7e039e148265ccde7b06bb3de07234b7eec1b874c7902694202"
+      "sha256": "d97b7a2beaf5230c773022aa3e82992926c36bba48ffbed742915cb9dc16602d",
+      "size": 20749,
+      "normalized_sha256": "d97b7a2beaf5230c773022aa3e82992926c36bba48ffbed742915cb9dc16602d"
     },
     "scripts/test_deploy_templates.py": {
       "role": "observe",
